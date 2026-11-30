@@ -52,49 +52,86 @@ export async function handler(event) {
       parts: [{ text: String(message).trim() }]
     });
 
-    const endpoint =
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent";
+    // Try primary model first, then lighter/alternative models if busy or unavailable
+    const candidateModels = [
+      "gemini-3.8-flash",
+      "gemini-2.5-flash-lite",
+      "gemini-2.5-flash"
+    ];
 
-    const response = await fetch(endpoint, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": apiKey
+    const payload = JSON.stringify({
+      systemInstruction: {
+        parts: [{ text: systemInstruction }]
       },
-      body: JSON.stringify({
-        systemInstruction: {
-          parts: [{ text: systemInstruction }]
-        },
-        contents,
-        generationConfig: {
-          temperature: 0.5,
-          maxOutputTokens: 1200
-        }
-      })
+      contents,
+      generationConfig: {
+        temperature: 0.5,
+        maxOutputTokens: 1200
+      }
     });
 
-    const data = await response.json();
+    let lastError = "Gemini API request failed.";
+    let lastStatus = 503;
 
-    if (!response.ok) {
-      return {
-        statusCode: response.status,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          error: data?.error?.message || "Gemini API request failed."
-        })
-      };
+    for (const model of candidateModels) {
+      const endpoint =
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+
+      // Up to 2 quick attempts per model on temporary overload (429 / 503)
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const response = await fetch(endpoint, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey
+          },
+          body: payload
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+          const reply =
+            data?.candidates?.[0]?.content?.parts
+              ?.map((p) => p.text || "")
+              .join("")
+              .trim() || "No response generated.";
+
+          return {
+            statusCode: 200,
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ reply, modelUsed: model })
+          };
+        }
+
+        lastStatus = response.status;
+        lastError = data?.error?.message || `Request failed with ${model}.`;
+
+        const isBusy =
+          response.status === 429 ||
+          response.status === 503 ||
+          /high demand|overloaded|unavailable/i.test(lastError);
+
+        if (!isBusy) {
+          return {
+            statusCode: response.status,
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ error: lastError })
+          };
+        }
+
+        if (attempt === 0) {
+          await new Promise((resolve) => setTimeout(resolve, 600));
+        }
+      }
     }
 
-    const reply =
-      data?.candidates?.[0]?.content?.parts
-        ?.map((p) => p.text || "")
-        .join("")
-        .trim() || "No response generated.";
-
     return {
-      statusCode: 200,
+      statusCode: lastStatus,
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ reply })
+      body: JSON.stringify({
+        error: `Models are busy right now (${lastError}). Please tap Send again in a moment.`
+      })
     };
   } catch (err) {
     return {
