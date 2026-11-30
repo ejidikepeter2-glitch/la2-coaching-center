@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LA2 COACHING CENTER</title>
+  <style>
+    :root {
+      --glass: rgba(255, 255, 255, 0.68);
+      --glass-hi: rgba(255, 255, 255, 0.88);
+      --border: rgba(255, 255, 255, 0.75);
+      --line: rgba(15, 56, 38, 0.12);
+      --emerald: #0a6840;
+      --emerald-deep: #064429;
+      --emerald-tint: rgba(10, 104, 64, 0.11);
+      --gold: #d97706;
+      --gold-tint: rgba(217, 119, 6, 0.13);
+      --ink: #0f2119;
+      --muted: #51665d;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: var(--ink);
+      padding: 20px;
+      background:
+        radial-gradient(circle at 12% 10%, rgba(16, 185, 129, 0.24), transparent 40%),
+        radial-gradient(circle at 88% 15%, rgba(6, 95, 70, 0.16), transparent 42%),
+        radial-gradient(circle at 75% 90%, rgba(217, 119, 6, 0.12), transparent 45%),
+        linear-gradient(155deg, #e4f0ea 0%, #f4f8f6 50%, #e3ece8 100%);
+    }
+
+    .page {
+      max-width: 1160px;
+      margin: 0 auto;
+    }
+
+    .glass-panel {
+      background: var(--glass);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      box-shadow: 0 14px 36px rgba(7, 42, 27, 0.07);
+    }
+
+    .glass-sub {
+      background: var(--glass-hi);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+    }
+
+    /* Header */
+    .nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      padding: 14px 22px;
+      margin-bottom: 20px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--ink);
+    }
+
+    .brand-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      background: linear-gradient(145deg, var(--emerald), var(--emerald-deep));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      box-shadow: 0 8px 18px rgba(10, 104, 64, 0.24);
+      flex-shrink: 0;
+    }
+
+    .brand-name {
+      font-weight: 800;
+      font-size: 1.05rem;
+      letter-spacing: 0.2px;
+      color: var(--emerald-deep);
+    }
+
+    .brand-tag {
+      font-size: 0.76rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 13px;
+      border: none;
+      font-weight: 700;
+      font-size: 0.88rem;
+      text-decoration: none;
+      cursor: pointer;
+      color: #fff;
+      background: linear-gradient(135deg, var(--emerald), var(--emerald-deep));
+      box-shadow: 0 6px 16px rgba(10, 104, 64, 0.22);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+
+    .btn:hover { transform: translateY(-1px); filter: brightness(1.05); }
+    .btn.ghost {
+      background: rgba(255, 255, 255, 0.82);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      box-shadow: none;
+    }
+    .btn.sm { padding: 8px 13px; font-size: 0.82rem; border-radius: 11px; }
+
+    /* Main Split Grid */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(320px, 0.95fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Hero */
+    .hero {
+      padding: 28px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--emerald-tint);
+      color: var(--emerald-deep);
+      font-size: 0.75rem;
+      font-weight: 800;
+      margin-bottom: 14px;
+    }
+
+    .hero h1 {
+      margin: 0 0 10px;
+      font-size: clamp(1.65rem, 3.2vw, 2.35rem);
+      line-height: 1.14;
+      letter-spacing: -0.02em;
+    }
+
+    .hero h1 span { color: var(--emerald); }
+
+    .hero p {
+      margin: 0 0 20px;
+      color: var(--muted);
+      font-size: 0.96rem;
+      line-height: 1.6;
+      max-width: 58ch;
+    }
+
+    .cta-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 22px;
+    }
+
+    .metric {
+      padding: 14px;
+      border-radius: 15px;
+      background: rgba(255, 255, 255, 0.74);
+      border: 1px solid var(--line);
+    }
+
+    .metric-val {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--emerald-deep);
+    }
+
+    .metric-lbl {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 600;
+      margin-top: 3px;
+    }
+
+    /* Lessons Section */
+    .box { padding: 24px; }
+
+    .box-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .box-title {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin: 0;
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: var(--emerald-deep);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 16px;
+    }
+
+    .tab {
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.76);
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 0.8rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .tab.active {
+      background: var(--emerald);
+      color: #fff;
+      border-color: var(--emerald);
+    }
+
+    .lesson-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .lesson-card {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .lesson-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .badge {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      background: var(--emerald-tint);
+      color: var(--emerald-deep);
+    }
+
+    .badge.done {
+      background: rgba(16, 185, 129, 0.18);
+      color: #065f46;
+    }
+
+    .lesson-card h3 {
+      margin: 0 0 6px;
+      font-size: 0.98rem;
+      font-weight: 800;
+    }
+
+    .lesson-card p {
+      margin: 0;
+      font-size: 0.84rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .lesson-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+      font-size: 0.76rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    /* Schedule */
+    .schedule-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .sched-item {
+      padding: 14px 16px;
+    }
+
+    .sched-day {
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: var(--emerald);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .sched-title {
+      font-weight: 700;
+      font-size: 0.92rem;
+      margin: 4px 0 2px;
+    }
+
+    .sched-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    /* Side Leaderboard */
+    .side-board {
+      padding: 22px;
+      position: sticky;
+      top: 20px;
+    }
+
+    .board-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .exam-chip {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--emerald-tint);
+      color: var(--emerald-deep);
+      font-size: 0.75rem;
+      font-weight: 800;
+    }
+
+    .board-caption {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin: 0 0 14px;
+      line-height: 1.45;
+    }
+
+    .locked-box {
+      padding: 15px;
+      border-radius: 15px;
+      background: var(--gold-tint);
+      border: 1px solid rgba(217, 119, 6, 0.3);
+      color: #78350f;
+      font-size: 0.84rem;
+      font-weight: 600;
+      line-height: 1.5;
+    }
+
+    .lb-items {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .lb-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 12px;
+      border-radius: 15px;
+      background: rgba(255, 255, 255, 0.84);
+      border: 1px solid var(--line);
+    }
+
+    .lb-row.first {
+      border-color: rgba(217, 119, 6, 0.55);
+      background: linear-gradient(145deg, rgba(254, 243, 199, 0.85), rgba(255, 255, 255, 0.9));
+    }
+
+    .lb-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .rank-num {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: var(--emerald-tint);
+      color: var(--emerald-deep);
+      font-size: 0.78rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .lb-row.first .rank-num {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    .lb-photo {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      object-fit: cover;
+      border: 1px solid var(--line);
+      background: var(--emerald-tint);
+      color: var(--emerald-deep);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 0.8rem;
+      flex-shrink: 0;
+    }
+
+    .lb-name {
+      font-weight: 700;
+      font-size: 0.9rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .lb-meta {
+      font-size: 0.73rem;
+      color: var(--muted);
+      margin-top: 2px;
+      line-height: 1.3;
+    }
+
+    .lb-score {
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .lb-pts {
+      font-weight: 800;
+      font-size: 0.96rem;
+      color: var(--emerald-deep);
+    }
+
+    .lb-of {
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+
+    /* Lesson Modal */
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(8, 20, 14, 0.62);
+      backdrop-filter: blur(7px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .backdrop.hidden { display: none; }
+
+    .modal-box {
+      width: 100%;
+      max-width: 560px;
+      max-height: 86vh;
+      overflow-y: auto;
+      background: var(--glass-hi);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 22px;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.25);
+    }
+
+    .note-box {
+      padding: 12px 14px;
+      border-radius: 13px;
+      background: var(--emerald-tint);
+      border: 1px solid var(--line);
+      margin: 12px 0;
+      font-size: 0.86rem;
+      line-height: 1.5;
+    }
+
+    .footer {
+      margin-top: 20px;
+      padding: 14px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    @media (max-width: 920px) {
+      .workspace { grid-template-columns: 1fr; }
+      .side-board { position: static; }
+    }
+
+    @media (max-width: 620px) {
+      body { padding: 12px; }
+      .metrics, .lesson-list, .schedule-grid { grid-template-columns: 1fr; }
+      .hero, .box, .side-board { padding: 18px; border-radius: 18px; }
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <!-- TOP BAR WITH LA2 COACHING CENTER ICON -->
+  <header class="glass-panel nav">
+    <a href="home.html" class="brand">
+      <div class="brand-icon" aria-label="LA2 Coaching Center Icon">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+          <path d="M6 12v5c0 2 3 3 6 3s6-1 6-3v-5"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-name">LA2 COACHING CENTER</div>
+        <div class="brand-tag">Coaching • CBT Exam • Leaderboard</div>
+      </div>
+    </a>
+
+    <nav class="nav-links">
+      <a href="#lessons" class="btn ghost sm">Lessons</a>
+      <a href="index.html" id="navCbtLink" class="btn sm">CBT Exam</a>
+      <a href="admin.html" class="btn ghost sm">Admin</a>
+    </nav>
+  </header>
+
+  <!-- MAIN WORKSPACE: LEFT CONTENT + RIGHT LEADERBOARD -->
+  <div class="workspace">
+
+    <div class="stack">
+      <!-- HERO -->
+      <section class="glass-panel hero">
+        <div class="pill">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+            <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+          </svg>
+          <span>LA2 COACHING CENTER</span>
+        </div>
+
+        <h1>Structured Lessons &amp; <span>CBT Testing</span></h1>
+        <p>
+          Study core subject notes, track completed lessons, and take timed computer-based tests for LA2 Coaching Center.
+        </p>
+
+        <div class="cta-row">
+          <a href="index.html" id="heroCbtBtn" class="btn">Open CBT Portal</a>
+          <button type="button" id="syncBtn" class="btn ghost">Refresh Board</button>
+        </div>
+
+        <div class="metrics">
+          <div class="metric">
+            <div class="metric-val" id="doneCount">0 / 6</div>
+            <div class="metric-lbl">Lessons Done</div>
+          </div>
+          <div class="metric">
+            <div class="metric-val" id="mainCodeText">-</div>
+            <div class="metric-lbl">Main Exam Code</div>
+          </div>
+          <div class="metric">
+            <div class="metric-val" id="boardStateText">-</div>
+            <div class="metric-lbl">Leaderboard</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- LESSONS -->
+      <section id="lessons" class="glass-panel box">
+        <div class="box-head">
+          <h2 class="box-title">Lessons</h2>
+          <span style="font-size: 0.8rem; color: var(--muted); font-weight: 600;">Select a lesson to view notes</span>
+        </div>
+
+        <div id="subjectTabs" class="tabs"></div>
+        <div id="lessonGrid" class="lesson-list"></div>
+      </section>
+
+      <!-- CLASS SCHEDULE -->
+      <section class="glass-panel box">
+        <div class="box-head">
+          <h2 class="box-title">Class Schedule</h2>
+        </div>
+
+        <div class="schedule-grid">
+          <div class="glass-sub sched-item">
+            <div class="sched-day">Monday &amp; Tuesday</div>
+            <div class="sched-title">English &amp; Core Sciences</div>
+            <div class="sched-sub">Concept teaching and topic drills</div>
+          </div>
+          <div class="glass-sub sched-item">
+            <div class="sched-day">Wednesday &amp; Thursday</div>
+            <div class="sched-title">Mathematics &amp; Electives</div>
+            <div class="sched-sub">Problem solving and past questions</div>
+          </div>
+          <div class="glass-sub sched-item">
+            <div class="sched-day">Friday</div>
+            <div class="sched-title">Revision &amp; Corrections</div>
+            <div class="sched-sub">Reviewing common mistakes</div>
+          </div>
+          <div class="glass-sub sched-item">
+            <div class="sched-day">Saturday</div>
+            <div class="sched-title">Main CBT Assessment</div>
+            <div class="sched-sub">Timed test and released rankings</div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- SIDEBAR: STUDENT LEADERBOARD -->
+    <aside class="glass-panel side-board">
+      <div class="board-top">
+        <h2 class="box-title">Leaderboard</h2>
+        <span id="sideCodeBadge" class="exam-chip">-</span>
+      </div>
+      <p class="board-caption">
+        Active main exam students. Resets automatically when a new main exam starts.
+      </p>
+      <div id="sideBoardList" class="lb-items">
+        <div class="glass-sub" style="padding: 14px; font-size: 0.84rem; color: var(--muted);">Loading...</div>
+      </div>
+    </aside>
+
+  </div>
+
+  <footer class="glass-panel footer">
+    <div><strong>LA2 COACHING CENTER</strong></div>
+    <div>
+      <a href="index.html" style="color: var(--emerald-deep); font-weight: 700; text-decoration: none; margin-right: 14px;">CBT Portal</a>
+      <a href="admin.html" style="color: var(--muted); font-weight: 700; text-decoration: none;">Tutor Admin</a>
+    </div>
+  </footer>
+
+</div>
+
+<!-- LESSON MODAL -->
+<div id="lessonModal" class="backdrop hidden">
+  <div class="modal-box">
+    <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+      <span id="mSubject" class="badge">Subject</span>
+      <button type="button" id="closeModalBtn" class="btn ghost sm">Close</button>
+    </div>
+
+    <h3 id="mTitle" style="margin: 12px 0 4px; font-size: 1.18rem; color: var(--emerald-deep);"></h3>
+    <div id="mDuration" style="font-size: 0.78rem; color: var(--muted); font-weight: 600; margin-bottom: 12px;"></div>
+
+    <p id="mBody" style="margin: 0; font-size: 0.92rem; line-height: 1.6;"></p>
+
+    <div class="note-box">
+      <strong>Key Formula / Rule:</strong>
+      <div id="mKey" style="margin-top: 4px; font-weight: 600;"></div>
+    </div>
+
+    <div style="display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 16px;">
+      <button type="button" id="mDoneBtn" class="btn ghost sm">Mark Completed</button>
+      <a href="index.html" class="btn sm">Go to CBT</a>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Reliable navigation fallback for CBT portal links
+  ["navCbtLink", "heroCbtBtn"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.addEventListener("click", (e) => {
+        const href = el.getAttribute("href");
+        if (href) {
+          e.preventDefault();
+          window.location.href = href;
+        }
+      });
+    }
+  });
+</script>
+
+<script type="module">
+  import { db } from "./firebase-config.js";
+  import {
+    doc,
+    getDoc,
+    collection,
+    getDocs,
+    query,
+    where
+  } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+  const LESSONS = [
+    {
+      id: "l1",
+      subject: "English",
+      title: "Concord & Sentence Structure",
+      duration: "25 mins",
+      summary: "Agreement between subject and verb across compound and intervening phrases.",
+      body: "Match the verb strictly to the true subject noun rather than words placed between the subject and the verb. Pay close attention to collective nouns, indefinite pronouns, and paired conjunctions.",
+      key: "Subjects joined by 'with', 'as well as', or 'in addition to' keep agreement with the leading subject."
+    },
+    {
+      id: "l2",
+      subject: "Mathematics",
+      title: "Indices & Logarithms",
+      duration: "30 mins",
+      summary: "Laws of exponents, base conversion, and solving exponential equations.",
+      body: "Rewrite terms using common bases whenever possible, apply product and quotient laws carefully, and convert between index and logarithm form to solve equations cleanly.",
+      key: "log_a(xy) = log_a(x) + log_a(y),   log_a(x/y) = log_a(x) - log_a(y),   log_a(x^n) = n·log_a(x)."
+    },
+    {
+      id: "l3",
+      subject: "Chemistry",
+      title: "Matter, Atoms & Relative Atomic Mass",
+      duration: "25 mins",
+      summary: "Isotopes, subatomic particles, and weighted relative atomic mass calculations.",
+      body: "Isotopes of an element have equal proton numbers but different neutron numbers. Relative atomic mass reflects the weighted average of naturally occurring isotopes.",
+      key: "Ar = (m1 × p1 + m2 × p2) / 100"
+    },
+    {
+      id: "l4",
+      subject: "Physics",
+      title: "Motion, Forces & Work",
+      duration: "30 mins",
+      summary: "Equations of motion, Newton's laws, momentum, and energy transfer.",
+      body: "Convert all quantities to standard SI units first, identify whether acceleration is uniform, and apply conservation laws where external net force is zero.",
+      key: "v = u + at,   s = ut + ½at²,   v² = u² + 2as,   F = ma"
+    },
+    {
+      id: "l5",
+      subject: "Biology",
+      title: "Cells, Osmosis & Genetics",
+      duration: "25 mins",
+      summary: "Cell organelles, water movement across membranes, and inheritance ratios.",
+      body: "Review organelle roles inside plant and animal cells, distinguish diffusion from osmosis, and trace dominant and recessive alleles in basic crosses.",
+      key: "Osmosis: net movement of water from dilute to more concentrated solution across a semi-permeable membrane."
+    },
+    {
+      id: "l6",
+      subject: "Government",
+      title: "Constitutions & Arms of Government",
+      duration: "20 mins",
+      summary: "Separation of powers, checks and balances, and systems of government.",
+      body: "Understand how legislative, executive, and judicial powers are shared or separated in presidential and parliamentary systems, and how checks and balances prevent abuse.",
+      key: "Checks and balances allow each arm of government to limit excesses of the other arms."
+    }
+  ];
+
+  const DONE_KEY = "la2_done_v1";
+  let doneSet = new Set(JSON.parse(localStorage.getItem(DONE_KEY) || "[]"));
+  let currentFilter = "All";
+  let currentLesson = null;
+
+  function updateDoneMetric() {
+    document.getElementById("doneCount").textContent = `${doneSet.size} / ${LESSONS.length}`;
+  }
+
+  function saveDone() {
+    localStorage.setItem(DONE_KEY, JSON.stringify([...doneSet]));
+    updateDoneMetric();
+  }
+
+  function renderTabs() {
+    const list = ["All", ...new Set(LESSONS.map((x) => x.subject))];
+    const tabsEl = document.getElementById("subjectTabs");
+    tabsEl.innerHTML = list.map((s) => `
+      <button type="button" class="tab ${s === currentFilter ? "active" : ""}" data-s="${s}">${s}</button>
+    `).join("");
+
+    tabsEl.querySelectorAll(".tab").forEach((b) => {
+      b.addEventListener("click", () => {
+        currentFilter = b.getAttribute("data-s");
+        renderTabs();
+        renderLessons();
+      });
+    });
+  }
+
+  function renderLessons() {
+    const grid = document.getElementById("lessonGrid");
+    const items = currentFilter === "All"
+      ? LESSONS
+      : LESSONS.filter((l) => l.subject === currentFilter);
+
+    grid.innerHTML = items.map((l) => {
+      const done = doneSet.has(l.id);
+      return `
+        <div class="glass-sub lesson-card">
+          <div>
+            <div class="lesson-top">
+              <span class="badge">${l.subject}</span>
+              ${done ? `<span class="badge done">Done</span>` : `<span>${l.duration}</span>`}
+            </div>
+            <h3>${l.title}</h3>
+            <p>${l.summary}</p>
+          </div>
+          <div class="lesson-foot">
+            <span>${done ? "Completed" : l.duration}</span>
+            <button type="button" class="btn sm open-l" data-id="${l.id}">Open Lesson</button>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    grid.querySelectorAll(".open-l").forEach((btn) => {
+      btn.addEventListener("click", () => openLesson(btn.getAttribute("data-id")));
+    });
+  }
+
+  function openLesson(id) {
+    const lesson = LESSONS.find((x) => x.id === id);
+    if (!lesson) return;
+    currentLesson = lesson;
+
+    document.getElementById("mSubject").textContent = lesson.subject;
+    document.getElementById("mTitle").textContent = lesson.title;
+    document.getElementById("mDuration").textContent = `Duration: ${lesson.duration}`;
+    document.getElementById("mBody").textContent = lesson.body;
+    document.getElementById("mKey").textContent = lesson.key;
+    document.getElementById("mDoneBtn").textContent =
+      doneSet.has(lesson.id) ? "Completed (Undo)" : "Mark Completed";
+
+    document.getElementById("lessonModal").classList.remove("hidden");
+  }
+
+  document.getElementById("closeModalBtn").addEventListener("click", () => {
+    currentLesson = null;
+    document.getElementById("lessonModal").classList.add("hidden");
+  });
+
+  document.getElementById("mDoneBtn").addEventListener("click", () => {
+    if (!currentLesson) return;
+    const id = currentLesson.id;
+    if (doneSet.has(id)) doneSet.delete(id);
+    else doneSet.add(id);
+    saveDone();
+    renderLessons();
+    document.getElementById("mDoneBtn").textContent =
+      doneSet.has(id) ? "Completed (Undo)" : "Mark Completed";
+  });
+
+  // LEADERBOARD
+  function ordinal(n) {
+    const r = n % 100;
+    if (r >= 11 && r <= 13) return `${n}th`;
+    switch (n % 10) {
+      case 1: return `${n}st`;
+      case 2: return `${n}nd`;
+      case 3: return `${n}rd`;
+      default: return `${n}th`;
+    }
+  }
+
+  function initials(name = "") {
+    const p = name.trim().split(/\s+/).filter(Boolean);
+    return p.length ? p.slice(0, 2).map((x) => x[0].toUpperCase()).join("") : "S";
+  }
+
+  function avatarHtml(url, name) {
+    if (url) return `<img src="${url}" class="lb-photo" alt="${name || "Student"}" />`;
+    return `<span class="lb-photo">${initials(name)}</span>`;
+  }
+
+  function timeLabel(ts) {
+    let d = null;
+    if (ts && typeof ts.toDate === "function") d = ts.toDate();
+    else if (ts && typeof ts.seconds === "number") d = new Date(ts.seconds * 1000);
+    if (!d || Number.isNaN(d.getTime())) return "";
+    return `${d.toLocaleDateString(undefined, { month: "short", day: "numeric" })} • ${d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}`;
+  }
+
+  async function loadLeaderboard() {
+    const sideBadge = document.getElementById("sideCodeBadge");
+    const mainCodeText = document.getElementById("mainCodeText");
+    const boardStateText = document.getElementById("boardStateText");
+    const listEl = document.getElementById("sideBoardList");
+
+    try {
+      const stateSnap = await getDoc(doc(db, "leaderboard_state", "current"));
+      const activeCode = stateSnap.exists()
+        ? String(stateSnap.data().activeExamCode || "").trim().toUpperCase()
+        : "";
+
+      if (!activeCode) {
+        sideBadge.textContent = "NONE";
+        mainCodeText.textContent = "NONE";
+        boardStateText.textContent = "IDLE";
+        listEl.innerHTML = `<div class="locked-box">No active main exam code set.</div>`;
+        return;
+      }
+
+      sideBadge.textContent = activeCode;
+      mainCodeText.textContent = activeCode;
+
+      const examSnap = await getDoc(doc(db, "exams", activeCode));
+      const examData = examSnap.exists() ? examSnap.data() : null;
+
+      if (!examData || !examData.resultsReleased) {
+        boardStateText.textContent = "LOCKED";
+        listEl.innerHTML = `<div class="locked-box">Results for <strong>#${activeCode}</strong> have not been released yet.</div>`;
+        return;
+      }
+
+      boardStateText.textContent = "LIVE";
+
+      const resSnap = await getDocs(query(collection(db, "results"), where("examCode", "==", activeCode)));
+      const rows = [];
+      resSnap.forEach((d) => rows.push(d.data()));
+
+      rows.sort((a, b) => {
+        const diff = (b.totalScore || 0) - (a.totalScore || 0);
+        if (diff !== 0) return diff;
+        return (a.submittedAt?.seconds || Number.MAX_SAFE_INTEGER) - (b.submittedAt?.seconds || Number.MAX_SAFE_INTEGER);
+      });
+
+      if (!rows.length) {
+        listEl.innerHTML = `<div class="glass-sub" style="padding: 14px; font-size: 0.84rem; color: var(--muted);">No submissions yet for <strong>#${activeCode}</strong>.</div>`;
+        return;
+      }
+
+      let pos = 0;
+      let prev = null;
+      const ranked = rows.map((r, i) => {
+        const sc = Number(r.totalScore || 0);
+        if (sc !== prev) { pos = i + 1; prev = sc; }
+        return { ...r, sc, pos };
+      });
+
+      listEl.innerHTML = ranked.slice(0, 10).map((item) => {
+        const d = item.candidateDetails || {};
+        const dt = timeLabel(item.submittedAt);
+        const subLine = [item.studentCode || "", d.age ? `Age ${d.age}` : ""].filter(Boolean).join(" • ");
+        return `
+          <div class="lb-row ${item.pos === 1 ? "first" : ""}">
+            <div class="lb-left">
+              <span class="rank-num">${ordinal(item.pos)}</span>
+              ${avatarHtml(d.photoUrl, item.studentName)}
+              <div style="min-width: 0;">
+                <div class="lb-name">${item.studentName || "Candidate"}</div>
+                <div class="lb-meta">${subLine}</div>
+                ${dt ? `<div class="lb-meta">${dt}</div>` : ""}
+              </div>
+            </div>
+            <div class="lb-score">
+              <div class="lb-pts">${item.sc}</div>
+              <div class="lb-of">/ 400</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    } catch (err) {
+      listEl.innerHTML = `<div class="glass-sub" style="padding: 14px; color: #b91c1c; font-size: 0.82rem;">${err.message}</div>`;
+    }
+  }
+
+  document.getElementById("syncBtn").addEventListener("click", loadLeaderboard);
+
+  updateDoneMetric();
+  renderTabs();
+  renderLessons();
+  loadLeaderboard();
+</script>
+</body>
+</html>
