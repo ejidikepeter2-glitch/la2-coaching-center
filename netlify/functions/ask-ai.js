@@ -7,9 +7,16 @@ export async function handler(event) {
     };
   }
 
-  const apiKey =
-    process.env.GEMINI_API_KEY ||
-    "AQ.Ab8RN6K8enkN9yoXzaCtthGuJmIqc-jNouLQ-9XizfJcWw2mRg";
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    return {
+      statusCode: 500,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        error: "GEMINI_API_KEY is not set in Netlify Environment Variables."
+      })
+    };
+  }
 
   try {
     const { message, subject = "General", history = [] } = JSON.parse(event.body || "{}");
@@ -46,11 +53,14 @@ export async function handler(event) {
     });
 
     const endpoint =
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
 
     const response = await fetch(endpoint, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey
+      },
       body: JSON.stringify({
         systemInstruction: {
           parts: [{ text: systemInstruction }]
