@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Study Tutor — LA2 Coaching Center</title>
+  <style>
+    :root {
+      --glass: rgba(15, 23, 42, 0.54);
+      --glass-card: rgba(255, 255, 255, 0.08);
+      --glass-input: rgba(6, 20, 43, 0.68);
+      --border: rgba(147, 197, 253, 0.26);
+      --border-hi: rgba(56, 189, 248, 0.58);
+      --blue-glow: #38bdf8;
+      --blue-accent: #2563eb;
+      --danger: #fca5a5;
+      --text: #f8fafc;
+      --muted: #bae6fd;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 14% 18%, rgba(56, 189, 248, 0.34), transparent 42%),
+        radial-gradient(circle at 86% 16%, rgba(37, 99, 235, 0.42), transparent 45%),
+        radial-gradient(circle at 50% 92%, rgba(14, 165, 233, 0.26), transparent 50%),
+        linear-gradient(145deg, #050f20 0%, #091d3a 52%, #06142b 100%);
+      padding: 22px 16px;
+      display: flex;
+      justify-content: center;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    .orb {
+      position: fixed;
+      border-radius: 999px;
+      filter: blur(80px);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .orb-1 {
+      width: 300px;
+      height: 300px;
+      background: rgba(56, 189, 248, 0.25);
+      top: -70px;
+      left: -60px;
+    }
+
+    .orb-2 {
+      width: 360px;
+      height: 360px;
+      background: rgba(37, 99, 235, 0.3);
+      bottom: -90px;
+      right: -70px;
+    }
+
+    .wrap {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 980px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .glass {
+      background: var(--glass);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      box-shadow: 0 20px 50px rgba(2, 10, 27, 0.48);
+    }
+
+    header.glass {
+      padding: 16px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--text);
+    }
+
+    .brand-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, var(--blue-accent), var(--blue-glow));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 0.9rem;
+      color: #fff;
+      box-shadow: 0 8px 20px rgba(56, 189, 248, 0.32);
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 1rem;
+    }
+
+    .brand-sub {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .nav-link {
+      padding: 8px 13px;
+      border-radius: 12px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-decoration: none;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .nav-link:hover, .nav-link.active {
+      background: rgba(56, 189, 248, 0.16);
+      color: #fff;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 13px;
+      font-weight: 700;
+      font-size: 0.86rem;
+      cursor: pointer;
+      color: #fff;
+      background: linear-gradient(135deg, var(--blue-accent), var(--blue-glow));
+      border: 1px solid rgba(186, 230, 253, 0.35);
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.35);
+      transition: transform 0.15s ease, filter 0.15s ease;
+      text-decoration: none;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.06);
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn.soft {
+      background: var(--glass-card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      box-shadow: none;
+    }
+
+    .btn.sm {
+      padding: 7px 12px;
+      font-size: 0.8rem;
+      border-radius: 10px;
+    }
+
+    .chat-shell {
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .chat-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      color: var(--muted);
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(125, 211, 252, 0.3);
+      margin-bottom: 6px;
+    }
+
+    h1 {
+      font-size: clamp(1.4rem, 3vw, 1.85rem);
+    }
+
+    h1 span {
+      color: var(--blue-glow);
+    }
+
+    .controls-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    select {
+      padding: 8px 13px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--glass-input);
+      color: #fff;
+      font-size: 0.84rem;
+      font-weight: 600;
+      outline: none;
+    }
+
+    .quick-prompts {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .chip {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--glass-card);
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .chip:hover {
+      border-color: var(--blue-glow);
+      color: #fff;
+      background: rgba(56, 189, 248, 0.16);
+    }
+
+    .messages {
+      min-height: 320px;
+      max-height: 460px;
+      overflow-y: auto;
+      padding: 16px;
+      border-radius: 18px;
+      background: rgba(5, 15, 32, 0.45);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .msg {
+      max-width: 84%;
+      padding: 13px 16px;
+      border-radius: 16px;
+      font-size: 0.92rem;
+      line-height: 1.62;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .msg.ai {
+      align-self: flex-start;
+      background: var(--glass-card);
+      border: 1px solid var(--border);
+      color: #f1f5f9;
+    }
+
+    .msg.user {
+      align-self: flex-end;
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.65), rgba(56, 189, 248, 0.42));
+      border: 1px solid rgba(186, 230, 253, 0.35);
+      color: #fff;
+    }
+
+    .msg.err {
+      align-self: flex-start;
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid rgba(248, 113, 113, 0.4);
+      color: var(--danger);
+    }
+
+    .composer {
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+    }
+
+    textarea {
+      flex: 1;
+      min-height: 50px;
+      max-height: 140px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--glass-input);
+      color: #fff;
+      font-family: inherit;
+      font-size: 0.92rem;
+      resize: vertical;
+      outline: none;
+    }
+
+    textarea:focus {
+      border-color: var(--blue-glow);
+    }
+
+    @media (max-width: 560px) {
+      .msg {
+        max-width: 94%;
+      }
+
+      .chat-shell {
+        padding: 16px 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+
+  <div class="wrap">
+    <header class="glass">
+      <a href="index.html" class="brand">
+        <div class="brand-badge">LA2</div>
+        <div>
+          <div class="brand-title">AI STUDY TUTOR</div>
+          <div class="brand-sub">LA2 Coaching Center</div>
+        </div>
+      </a>
+
+      <nav class="nav-links">
+        <a href="index.html" class="nav-link">Home</a>
+        <a href="classroom.html" class="nav-link">Online Class</a>
+        <a href="ai.html" class="nav-link active">AI Tutor</a>
+        <a href="home.html" class="btn sm">CBT Portal</a>
+      </nav>
+    </header>
+
+    <section class="glass chat-shell">
+      <div class="chat-top">
+        <div>
+          <div class="pill">24/7 STUDY ASSISTANT</div>
+          <h1>Ask Your <span>AI Tutor</span></h1>
+        </div>
+
+        <div style="display: flex; gap: 8px; align-items: center;">
+          <select id="subjectSelect" aria-label="Select Subject">
+            <option value="General">General Study</option>
+            <option value="Mathematics">Mathematics</option>
+            <option value="Physics">Physics</option>
+            <option value="Chemistry">Chemistry</option>
+            <option value="Biology">Biology</option>
+            <option value="English">English</option>
+          </select>
+          <button type="button" id="clearBtn" class="btn soft sm">Clear Chat</button>
+        </div>
+      </div>
+
+      <div class="quick-prompts">
+        <button type="button" class="chip" data-prompt="Explain quadratic equations step-by-step with an example.">Quadratic equations</button>
+        <button type="button" class="chip" data-prompt="Give me 5 quick practice questions on Newton's laws of motion with answers.">Newton's laws quiz</button>
+        <button type="button" class="chip" data-prompt="Summarize chemical bonding (ionic vs covalent) simply.">Chemical bonding</button>
+      </div>
+
+      <div class="messages" id="messages">
+        <div class="msg ai">Hello! I'm your LA2 Coaching Center AI Study Tutor. Pick a subject above or type any question—I'll break it down step-by-step for you.</div>
+      </div>
+
+      <form id="chatForm" class="composer">
+        <textarea id="promptInput" rows="1" placeholder="Ask a question, paste a problem, or request a quick quiz..."></textarea>
+        <button type="submit" id="sendBtn" class="btn">Send</button>
+      </form>
+    </section>
+  </div>
+
+  <script>
+    const messagesEl = document.getElementById("messages");
+    const chatForm = document.getElementById("chatForm");
+    const promptInput = document.getElementById("promptInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const subjectSelect = document.getElementById("subjectSelect");
+    const clearBtn = document.getElementById("clearBtn");
+
+    const history = [];
+
+    function appendMessage(text, role = "ai") {
+      const div = document.createElement("div");
+      div.className = `msg ${role}`;
+      div.textContent = text;
+      messagesEl.appendChild(div);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+      return div;
+    }
+
+    async function sendPrompt(text) {
+      const clean = String(text || "").trim();
+      if (!clean) return;
+
+      appendMessage(clean, "user");
+      promptInput.value = "";
+      sendBtn.disabled = true;
+
+      const thinkingEl = appendMessage("Thinking through your question...", "ai");
+
+      try {
+        const res = await fetch("/.netlify/functions/ask-ai", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message: clean,
+            subject: subjectSelect.value,
+            history
+          })
+        });
+
+        const data = await res.json();
+        thinkingEl.remove();
+
+        if (!res.ok || !data.reply) {
+          appendMessage(data.error || "Unable to get a response right now.", "err");
+          return;
+        }
+
+        appendMessage(data.reply, "ai");
+        history.push({ role: "user", text: clean });
+        history.push({ role: "model", text: data.reply });
+      } catch (err) {
+        thinkingEl.remove();
+        appendMessage("Network error while reaching the AI tutor. Make sure the site is deployed on Netlify.", "err");
+      } finally {
+        sendBtn.disabled = false;
+        promptInput.focus();
+      }
+    }
+
+    chatForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      sendPrompt(promptInput.value);
+    });
+
+    promptInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendPrompt(promptInput.value);
+      }
+    });
+
+    document.querySelectorAll(".chip[data-prompt]").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        sendPrompt(chip.getAttribute("data-prompt"));
+      });
+    });
+
+    clearBtn.addEventListener("click", () => {
+      history.length = 0;
+      messagesEl.innerHTML = `<div class="msg ai">Chat cleared. What topic would you like to study next?</div>`;
+    });
+  </script>
+</body>
+</html>
