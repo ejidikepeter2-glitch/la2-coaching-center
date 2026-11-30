@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Portfolio — LA2 Coaching Center</title>
+  <title>LA2 Coaching Center — Digital Learning Hub</title>
   <style>
     :root {
-      --glass: rgba(15, 23, 42, 0.48);
-      --glass-light: rgba(255, 255, 255, 0.12);
-      --border: rgba(147, 197, 253, 0.28);
+      --glass: rgba(15, 23, 42, 0.52);
+      --glass-card: rgba(255, 255, 255, 0.08);
+      --border: rgba(147, 197, 253, 0.26);
+      --border-hi: rgba(56, 189, 248, 0.55);
       --blue-glow: #38bdf8;
       --blue-accent: #2563eb;
-      --blue-deep: #1d4ed8;
       --text: #f8fafc;
       --muted: #bae6fd;
     }
@@ -27,48 +27,46 @@
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       color: var(--text);
       background:
-        radial-gradient(circle at 15% 20%, rgba(56, 189, 248, 0.35), transparent 42%),
-        radial-gradient(circle at 85% 15%, rgba(37, 99, 235, 0.42), transparent 45%),
-        radial-gradient(circle at 50% 90%, rgba(14, 165, 233, 0.28), transparent 50%),
-        linear-gradient(145deg, #061326 0%, #0a2244 50%, #071730 100%);
-      padding: 24px 16px;
+        radial-gradient(circle at 14% 18%, rgba(56, 189, 248, 0.34), transparent 42%),
+        radial-gradient(circle at 86% 16%, rgba(37, 99, 235, 0.42), transparent 45%),
+        radial-gradient(circle at 50% 92%, rgba(14, 165, 233, 0.26), transparent 50%),
+        linear-gradient(145deg, #050f20 0%, #091d3a 52%, #06142b 100%);
+      padding: 22px 16px;
       display: flex;
       justify-content: center;
-      align-items: center;
       position: relative;
       overflow-x: hidden;
     }
 
-    /* Ambient blurred blue orbs */
     .orb {
       position: fixed;
       border-radius: 999px;
-      filter: blur(75px);
+      filter: blur(80px);
       pointer-events: none;
       z-index: 0;
     }
 
     .orb-1 {
-      width: 280px;
-      height: 280px;
-      background: rgba(56, 189, 248, 0.28);
-      top: -60px;
-      left: -50px;
+      width: 300px;
+      height: 300px;
+      background: rgba(56, 189, 248, 0.25);
+      top: -70px;
+      left: -60px;
     }
 
     .orb-2 {
-      width: 340px;
-      height: 340px;
-      background: rgba(37, 99, 235, 0.32);
-      bottom: -80px;
-      right: -60px;
+      width: 360px;
+      height: 360px;
+      background: rgba(37, 99, 235, 0.3);
+      bottom: -90px;
+      right: -70px;
     }
 
     .wrap {
       position: relative;
       z-index: 1;
       width: 100%;
-      max-width: 920px;
+      max-width: 1040px;
       display: flex;
       flex-direction: column;
       gap: 20px;
@@ -80,46 +78,88 @@
       -webkit-backdrop-filter: blur(22px);
       border: 1px solid var(--border);
       border-radius: 24px;
-      box-shadow: 0 20px 50px rgba(2, 10, 27, 0.45);
+      box-shadow: 0 20px 50px rgba(2, 10, 27, 0.48);
     }
 
-    /* Top Bar */
+    /* Navigation */
     header.glass {
       padding: 16px 22px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 12px;
+      gap: 14px;
     }
 
     .brand {
-      font-weight: 800;
-      font-size: 1.05rem;
-      letter-spacing: 0.4px;
-      color: #e0f2fe;
+      display: flex;
+      align-items: center;
+      gap: 12px;
       text-decoration: none;
+      color: var(--text);
     }
 
-    .nav-actions {
+    .brand-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, var(--blue-accent), var(--blue-glow));
       display: flex;
-      gap: 10px;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 0.95rem;
+      color: #fff;
+      box-shadow: 0 8px 20px rgba(56, 189, 248, 0.32);
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 1.02rem;
+      letter-spacing: 0.3px;
+    }
+
+    .brand-sub {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 8px;
       flex-wrap: wrap;
+    }
+
+    .nav-link {
+      padding: 8px 14px;
+      border-radius: 12px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-decoration: none;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .nav-link:hover, .nav-link.active {
+      background: rgba(56, 189, 248, 0.16);
+      color: #fff;
     }
 
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      padding: 10px 18px;
+      gap: 8px;
+      padding: 11px 20px;
       border-radius: 14px;
       font-weight: 700;
       font-size: 0.88rem;
       text-decoration: none;
       color: #fff;
       background: linear-gradient(135deg, var(--blue-accent), var(--blue-glow));
-      border: 1px solid rgba(186, 230, 253, 0.35);
-      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.35);
+      border: 1px solid rgba(186, 230, 253, 0.38);
+      box-shadow: 0 8px 22px rgba(37, 99, 235, 0.38);
       transition: transform 0.15s ease, filter 0.15s ease;
     }
 
@@ -129,36 +169,41 @@
     }
 
     .btn.soft {
-      background: var(--glass-light);
+      background: var(--glass-card);
       color: var(--text);
       border: 1px solid var(--border);
       box-shadow: none;
     }
 
-    /* Hero Card */
-    .hero {
-      padding: 36px 28px;
-      text-align: left;
+    .btn.sm {
+      padding: 8px 14px;
+      font-size: 0.82rem;
+      border-radius: 11px;
     }
 
-    .tag {
+    /* Hero */
+    .hero {
+      padding: 38px 30px;
+    }
+
+    .pill {
       display: inline-block;
       padding: 6px 14px;
       border-radius: 999px;
-      font-size: 0.76rem;
-      font-weight: 700;
+      font-size: 0.75rem;
+      font-weight: 800;
       letter-spacing: 0.5px;
       color: var(--muted);
       background: rgba(56, 189, 248, 0.16);
-      border: 1px solid rgba(125, 211, 252, 0.3);
+      border: 1px solid rgba(125, 211, 252, 0.32);
       margin-bottom: 16px;
     }
 
     h1 {
-      font-size: clamp(1.9rem, 4vw, 2.8rem);
-      line-height: 1.15;
-      margin-bottom: 12px;
-      color: #ffffff;
+      font-size: clamp(1.9rem, 4vw, 2.85rem);
+      line-height: 1.14;
+      margin-bottom: 14px;
+      max-width: 18ch;
     }
 
     h1 span {
@@ -168,35 +213,48 @@
     .hero p {
       color: var(--muted);
       font-size: 1rem;
-      line-height: 1.6;
-      max-width: 56ch;
-      margin-bottom: 24px;
+      line-height: 1.62;
+      max-width: 58ch;
+      margin-bottom: 26px;
     }
 
-    .hero-btns {
+    .hero-actions {
       display: flex;
       gap: 12px;
       flex-wrap: wrap;
     }
 
-    /* Showcase Grid */
+    /* 4-Module Platform Grid */
     .grid {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 16px;
     }
 
     .card {
-      padding: 22px;
-      background: var(--glass-light);
+      padding: 24px;
+      background: var(--glass-card);
       border: 1px solid var(--border);
-      border-radius: 20px;
+      border-radius: 22px;
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 14px;
+      gap: 16px;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .card:hover {
+      border-color: var(--border-hi);
+      transform: translateY(-2px);
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
     }
 
     .card-num {
@@ -206,38 +264,67 @@
       letter-spacing: 1px;
     }
 
+    .card-tag {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--muted);
+    }
+
     .card h2 {
-      font-size: 1.1rem;
+      font-size: 1.15rem;
       margin-bottom: 6px;
       color: #fff;
     }
 
     .card p {
-      font-size: 0.88rem;
+      font-size: 0.9rem;
       color: var(--muted);
-      line-height: 1.5;
+      line-height: 1.55;
     }
 
-    .card a {
+    .card-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
       color: #7dd3fc;
       font-weight: 700;
-      font-size: 0.86rem;
+      font-size: 0.88rem;
       text-decoration: none;
     }
 
-    .card a:hover {
+    .card-link:hover {
       text-decoration: underline;
     }
 
+    /* Footer */
     footer.glass {
-      padding: 14px 22px;
+      padding: 16px 22px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 10px;
+      gap: 12px;
       font-size: 0.82rem;
       color: var(--muted);
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .footer-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .footer-links a:hover {
+      color: #fff;
     }
 
     @media (max-width: 760px) {
@@ -257,57 +344,97 @@
 
   <div class="wrap">
     <header class="glass">
-      <a href="index.html" class="brand">PORTFOLIO</a>
-      <nav class="nav-actions">
-        <a href="home.html" class="btn">Open CBT</a>
-        <a href="admin.html" class="btn soft">Admin</a>
+      <a href="index.html" class="brand">
+        <div class="brand-badge">LA2</div>
+        <div>
+          <div class="brand-title">LA2 COACHING CENTER</div>
+          <div class="brand-sub">Digital Learning Ecosystem</div>
+        </div>
+      </a>
+
+      <nav class="nav-links">
+        <a href="index.html" class="nav-link active">Home</a>
+        <a href="classroom.html" class="nav-link">Online Class</a>
+        <a href="ai.html" class="nav-link">AI Tutor</a>
+        <a href="home.html" class="btn sm">CBT Portal</a>
       </nav>
     </header>
 
     <section class="glass hero">
-      <div class="tag">BLUE GLASSMORPHIC EDITION</div>
-      <h1>Digital Craft &amp; <span>Interactive Web</span></h1>
+      <div class="pill">BLUE GLASSMORPHIC EDITION • DEC 2026</div>
+      <h1>Next-Gen <span>Digital Classroom</span> &amp; CBT Hub</h1>
       <p>
-        A clean glassmorphic portfolio space with quick access to the live CBT platform and admin portal.
+        Access structured video lessons from tutors, get instant step-by-step help from the AI Study Assistant, and take timed computer-based exams—all in one place.
       </p>
-      <div class="hero-btns">
-        <a href="home.html" class="btn">Launch CBT Portal</a>
-        <a href="admin.html" class="btn soft">Admin Dashboard</a>
+      <div class="hero-actions">
+        <a href="classroom.html" class="btn">Enter Online Class</a>
+        <a href="ai.html" class="btn soft">Ask AI Tutor</a>
+        <a href="home.html" class="btn soft">CBT Exam Portal</a>
       </div>
     </section>
 
     <section class="grid">
-      <div class="card">
+      <article class="card">
         <div>
-          <div class="card-num">01</div>
-          <h2>UI &amp; Glass Design</h2>
-          <p>Frosted blue surfaces, soft ambient glow, and responsive layout across mobile and desktop.</p>
+          <div class="card-top">
+            <span class="card-num">01 • CLASSROOM</span>
+            <span class="card-tag">Students</span>
+          </div>
+          <h2>Online Class &amp; Video Lessons</h2>
+          <p>Watch subject video lectures, read tutor notes, and follow structured exam topics at your own pace.</p>
         </div>
-        <a href="home.html">View Live App →</a>
-      </div>
+        <a href="classroom.html" class="card-link">Open Online Class →</a>
+      </article>
 
-      <div class="card">
+      <article class="card">
         <div>
-          <div class="card-num">02</div>
-          <h2>CBT Platform</h2>
-          <p>Jump straight into the CBT exam interface hosted on your renamed route.</p>
+          <div class="card-top">
+            <span class="card-num">02 • AI ASSISTANT</span>
+            <span class="card-tag">24/7 Support</span>
+          </div>
+          <h2>AI Study Tutor</h2>
+          <p>Ask questions across Mathematics, Sciences, and English for clear step-by-step solutions anytime.</p>
         </div>
-        <a href="home.html">Go to CBT →</a>
-      </div>
+        <a href="ai.html" class="card-link">Launch AI Tutor →</a>
+      </article>
 
-      <div class="card">
+      <article class="card">
         <div>
-          <div class="card-num">03</div>
-          <h2>Management</h2>
-          <p>Access controls and configuration tools linked directly to your backend setup.</p>
+          <div class="card-top">
+            <span class="card-num">03 • ASSESSMENT</span>
+            <span class="card-tag">Timed Exam</span>
+          </div>
+          <h2>CBT Exam Portal</h2>
+          <p>Take real-time computer-based tests, check instant scores, and view official released rankings.</p>
         </div>
-        <a href="admin.html">Open Admin →</a>
-      </div>
+        <a href="home.html" class="card-link">Go to CBT Portal →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top">
+            <span class="card-num">04 • STAFF PORTAL</span>
+            <span class="card-tag">Tutors &amp; Admin</span>
+          </div>
+          <h2>Tutor Class Studio &amp; Admin</h2>
+          <p>Dedicated portals for tutors to publish new class lessons and manage CBT assessments.</p>
+        </div>
+        <div style="display: flex; gap: 16px; flex-wrap: wrap;">
+          <a href="tutor-class.html" class="card-link">Tutor Class Studio →</a>
+          <a href="admin.html" class="card-link">CBT Admin →</a>
+        </div>
+      </article>
     </section>
 
     <footer class="glass">
-      <span>Portfolio Showcase</span>
-      <span>Hosted Live</span>
+      <span><strong>LA2 COACHING CENTER</strong> • All-in-One Educational Platform</span>
+      <div class="footer-links">
+        <a href="classroom.html">Classes</a>
+        <a href="ai.html">AI Tutor</a>
+        <a href="home.html">CBT</a>
+        <a href="tutor-class.html">Tutor Studio</a>
+        <a href="admin.html">Admin</a>
+      </div>
     </footer>
   </div>
 </body>
