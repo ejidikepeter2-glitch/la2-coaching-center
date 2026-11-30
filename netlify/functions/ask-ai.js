@@ -7,16 +7,9 @@ export async function handler(event) {
     };
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    return {
-      statusCode: 500,
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        error: "GEMINI_API_KEY is not set in Netlify Environment Variables."
-      })
-    };
-  }
+  const apiKey =
+    process.env.GEMINI_API_KEY ||
+    "AQ.Ab8RN6K8enkN9yoXzaCtthGuJmIqc-jNouLQ-9XizfJcWw2mRg";
 
   try {
     const { message, subject = "General", history = [] } = JSON.parse(event.body || "{}");
