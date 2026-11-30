@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Online Classroom — LA2 Coaching Center</title>
+  <style>
+    :root {
+      --glass: rgba(15, 23, 42, 0.54);
+      --glass-card: rgba(255, 255, 255, 0.08);
+      --glass-input: rgba(6, 20, 43, 0.65);
+      --border: rgba(147, 197, 253, 0.26);
+      --border-hi: rgba(56, 189, 248, 0.58);
+      --blue-glow: #38bdf8;
+      --blue-accent: #2563eb;
+      --success: #34d399;
+      --text: #f8fafc;
+      --muted: #bae6fd;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 14% 18%, rgba(56, 189, 248, 0.34), transparent 42%),
+        radial-gradient(circle at 86% 16%, rgba(37, 99, 235, 0.42), transparent 45%),
+        radial-gradient(circle at 50% 92%, rgba(14, 165, 233, 0.26), transparent 50%),
+        linear-gradient(145deg, #050f20 0%, #091d3a 52%, #06142b 100%);
+      padding: 22px 16px;
+      display: flex;
+      justify-content: center;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    .orb {
+      position: fixed;
+      border-radius: 999px;
+      filter: blur(80px);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .orb-1 {
+      width: 300px;
+      height: 300px;
+      background: rgba(56, 189, 248, 0.25);
+      top: -70px;
+      left: -60px;
+    }
+
+    .orb-2 {
+      width: 360px;
+      height: 360px;
+      background: rgba(37, 99, 235, 0.3);
+      bottom: -90px;
+      right: -70px;
+    }
+
+    .wrap {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 1080px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .glass {
+      background: var(--glass);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      box-shadow: 0 20px 50px rgba(2, 10, 27, 0.48);
+    }
+
+    header.glass {
+      padding: 16px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--text);
+    }
+
+    .brand-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, var(--blue-accent), var(--blue-glow));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 0.9rem;
+      color: #fff;
+      box-shadow: 0 8px 20px rgba(56, 189, 248, 0.32);
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 1rem;
+    }
+
+    .brand-sub {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .nav-link {
+      padding: 8px 13px;
+      border-radius: 12px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-decoration: none;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .nav-link:hover, .nav-link.active {
+      background: rgba(56, 189, 248, 0.16);
+      color: #fff;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 13px;
+      font-weight: 700;
+      font-size: 0.86rem;
+      cursor: pointer;
+      color: #fff;
+      background: linear-gradient(135deg, var(--blue-accent), var(--blue-glow));
+      border: 1px solid rgba(186, 230, 253, 0.35);
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.35);
+      transition: transform 0.15s ease, filter 0.15s ease;
+      text-decoration: none;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.06);
+    }
+
+    .btn.soft {
+      background: var(--glass-card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      box-shadow: none;
+    }
+
+    .btn.done {
+      background: rgba(52, 211, 153, 0.18);
+      color: #a7f3d0;
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      box-shadow: none;
+    }
+
+    .btn.sm {
+      padding: 8px 14px;
+      font-size: 0.82rem;
+      border-radius: 11px;
+    }
+
+    /* Top Banner & Controls */
+    .top-panel {
+      padding: 24px 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      color: var(--muted);
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(125, 211, 252, 0.3);
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      font-size: clamp(1.5rem, 3.2vw, 2.1rem);
+      margin-bottom: 4px;
+    }
+
+    h1 span {
+      color: var(--blue-glow);
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .search-box {
+      min-width: 240px;
+      flex: 1;
+      max-width: 320px;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 13px;
+      border: 1px solid var(--border);
+      background: var(--glass-input);
+      color: #fff;
+      font-size: 0.88rem;
+      outline: none;
+    }
+
+    .search-box input:focus {
+      border-color: var(--blue-glow);
+    }
+
+    .filter-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .filter-chip {
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--glass-card);
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .filter-chip:hover, .filter-chip.active {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: var(--blue-glow);
+      color: #fff;
+    }
+
+    /* Main Split Layout */
+    .classroom-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    .viewer-panel {
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .video-frame {
+      position: relative;
+      width: 100%;
+      padding-top: 56.25%;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: rgba(5, 15, 32, 0.8);
+    }
+
+    .video-frame iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+
+    .key-rule-box {
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    .key-rule-label {
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      color: var(--blue-glow);
+      margin-bottom: 4px;
+    }
+
+    .key-rule-text {
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .notes-body {
+      font-size: 0.94rem;
+      line-height: 1.7;
+      color: #e2e8f0;
+      white-space: pre-line;
+      padding: 16px;
+      border-radius: 16px;
+      background: var(--glass-card);
+      border: 1px solid var(--border);
+    }
+
+    .viewer-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-top: 6px;
+    }
+
+    /* Lesson List */
+    .lessons-panel {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .lesson-card {
+      padding: 15px 16px;
+      border-radius: 18px;
+      background: var(--glass-card);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .lesson-card:hover {
+      border-color: var(--border-hi);
+      transform: translateY(-1px);
+    }
+
+    .lesson-card.active {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: var(--blue-glow);
+    }
+
+    .lesson-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .subj-tag {
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.16);
+      color: #7dd3fc;
+    }
+
+    .done-pill {
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(52, 211, 153, 0.2);
+      color: #6ee7b7;
+    }
+
+    .lesson-card h3 {
+      font-size: 0.98rem;
+      color: #fff;
+    }
+
+    .lesson-meta {
+      font-size: 0.76rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 860px) {
+      .classroom-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .top-panel, .viewer-panel, .lessons-panel {
+        padding: 18px 15px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+
+  <div class="wrap">
+    <header class="glass">
+      <a href="index.html" class="brand">
+        <div class="brand-badge">LA2</div>
+        <div>
+          <div class="brand-title">ONLINE CLASSROOM</div>
+          <div class="brand-sub">LA2 Coaching Center</div>
+        </div>
+      </a>
+
+      <nav class="nav-links">
+        <a href="index.html" class="nav-link">Home</a>
+        <a href="classroom.html" class="nav-link active">Online Class</a>
+        <a href="ai.html" class="nav-link">AI Tutor</a>
+        <a href="home.html" class="btn sm">CBT Portal</a>
+      </nav>
+    </header>
+
+    <section class="glass top-panel">
+      <div class="top-row">
+        <div>
+          <div class="pill">LIVE CLASS LIBRARY</div>
+          <h1>Student <span>Online Classroom</span></h1>
+          <p class="subtitle">Select a subject or lesson below to watch video lectures and study tutor notes.</p>
+        </div>
+
+        <div class="search-box">
+          <input type="search" id="searchInput" placeholder="Search topic or keyword..." />
+        </div>
+      </div>
+
+      <div class="filter-bar" id="filterBar">
+        <button type="button" class="filter-chip active" data-subj="All">All Subjects</button>
+        <button type="button" class="filter-chip" data-subj="Mathematics">Mathematics</button>
+        <button type="button" class="filter-chip" data-subj="Physics">Physics</button>
+        <button type="button" class="filter-chip" data-subj="Chemistry">Chemistry</button>
+        <button type="button" class="filter-chip" data-subj="Biology">Biology</button>
+        <button type="button" class="filter-chip" data-subj="English">English</button>
+        <button type="button" class="filter-chip" data-subj="Government">Government</button>
+      </div>
+    </section>
+
+    <section class="classroom-grid">
+      <!-- LESSON VIEWER -->
+      <article class="glass viewer-panel" id="lessonViewer">
+        <div id="viewerEmpty">
+          <div class="pill">CLASS VIEWER</div>
+          <h2 style="font-size: 1.3rem; margin-bottom: 8px;">Loading Classroom...</h2>
+          <p class="subtitle">Fetching published lessons from your tutors.</p>
+        </div>
+
+        <div id="viewerContent" class="hidden" style="display: flex; flex-direction: column; gap: 16px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+            <span class="subj-tag" id="viewSubject">Subject</span>
+            <span style="font-size: 0.78rem; color: var(--muted);" id="viewDuration">Lesson</span>
+          </div>
+
+          <h2 id="viewTitle" style="font-size: 1.45rem; line-height: 1.25;">Lesson Title</h2>
+
+          <div id="videoContainer" class="hidden"></div>
+
+          <div id="keyRuleContainer" class="key-rule-box hidden">
+            <div class="key-rule-label">KEY FORMULA / RULE</div>
+            <div class="key-rule-text" id="viewKeyPoint"></div>
+          </div>
+
+          <div>
+            <div style="font-size: 0.78rem; font-weight: 800; color: var(--muted); letter-spacing: 0.5px; margin-bottom: 8px;">
+              TUTOR NOTES &amp; EXPLANATION
+            </div>
+            <div class="notes-body" id="viewNotes"></div>
+          </div>
+
+          <div class="viewer-actions">
+            <button type="button" id="markDoneBtn" class="btn soft">Mark Lesson Complete</button>
+            <a href="ai.html" class="btn soft">Ask AI About This Topic</a>
+            <a href="home.html" class="btn">Take CBT Test</a>
+          </div>
+        </div>
+      </article>
+
+      <!-- LESSONS SIDEBAR LIST -->
+      <aside class="glass lessons-panel">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <h2 style="font-size: 1.05rem;">Available Lessons</h2>
+          <span id="lessonCount" style="font-size: 0.78rem; color: var(--muted); font-weight: 700;">0 lessons</span>
+        </div>
+
+        <div id="lessonList" style="display: flex; flex-direction: column; gap: 10px;">
+          <div class="lesson-card">
+            <p class="subtitle">Loading lessons...</p>
+          </div>
+        </div>
+      </aside>
+    </section>
+  </div>
+
+  <script type="module">
+    import { db } from "./firebase-config.js";
+    import {
+      collection,
+      getDocs
+    } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+    const filterBar = document.getElementById("filterBar");
+    const searchInput = document.getElementById("searchInput");
+    const lessonList = document.getElementById("lessonList");
+    const lessonCount = document.getElementById("lessonCount");
+
+    const viewerEmpty = document.getElementById("viewerEmpty");
+    const viewerContent = document.getElementById("viewerContent");
+    const viewSubject = document.getElementById("viewSubject");
+    const viewDuration = document.getElementById("viewDuration");
+    const viewTitle = document.getElementById("viewTitle");
+    const videoContainer = document.getElementById("videoContainer");
+    const keyRuleContainer = document.getElementById("keyRuleContainer");
+    const viewKeyPoint = document.getElementById("viewKeyPoint");
+    const viewNotes = document.getElementById("viewNotes");
+    const markDoneBtn = document.getElementById("markDoneBtn");
+
+    let allLessons = [];
+    let activeSubject = "All";
+    let activeLessonId = null;
+
+    const STORAGE_KEY = "la2_completed_lessons";
+
+    function getCompletedSet() {
+      try {
+        return new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"));
+      } catch {
+        return new Set();
+      }
+    }
+
+    function saveCompletedSet(set) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify([...set]));
+    }
+
+    function escapeHtml(str = "") {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function getYouTubeEmbedUrl(url = "") {
+      if (!url) return "";
+      const match = url.match(
+        /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/
+      );
+      return match ? `https://www.youtube.com/embed/${match[1]}` : "";
+    }
+
+    function selectLesson(lesson) {
+      if (!lesson) return;
+      activeLessonId = lesson.id;
+
+      viewerEmpty.classList.add("hidden");
+      viewerContent.classList.remove("hidden");
+
+      viewSubject.textContent = lesson.subject || "General";
+      viewDuration.textContent = lesson.duration || "Class Lesson";
+      viewTitle.textContent = lesson.title || "Untitled Lesson";
+      viewNotes.textContent = lesson.notes || "";
+
+      if (lesson.keyPoint) {
+        keyRuleContainer.classList.remove("hidden");
+        viewKeyPoint.textContent = lesson.keyPoint;
+      } else {
+        keyRuleContainer.classList.add("hidden");
+      }
+
+      const embedUrl = getYouTubeEmbedUrl(lesson.videoUrl);
+      if (embedUrl) {
+        videoContainer.classList.remove("hidden");
+        videoContainer.innerHTML = `
+          <div class="video-frame">
+            <iframe src="${embedUrl}" title="Class Video" allowfullscreen></iframe>
+          </div>
+        `;
+      } else if (lesson.videoUrl) {
+        videoContainer.classList.remove("hidden");
+        videoContainer.innerHTML = `
+          <a href="${escapeHtml(lesson.videoUrl)}" target="_blank" rel="noopener" class="btn soft">
+            Watch External Video Lesson ↗
+          </a>
+        `;
+      } else {
+        videoContainer.classList.add("hidden");
+        videoContainer.innerHTML = "";
+      }
+
+      updateDoneButton();
+      renderLessonList();
+    }
+
+    function updateDoneButton() {
+      const doneSet = getCompletedSet();
+      const isDone = activeLessonId && doneSet.has(activeLessonId);
+      markDoneBtn.textContent = isDone ? "Completed ✓" : "Mark Lesson Complete";
+      markDoneBtn.className = isDone ? "btn done" : "btn soft";
+    }
+
+    markDoneBtn.addEventListener("click", () => {
+      if (!activeLessonId) return;
+      const doneSet = getCompletedSet();
+      if (doneSet.has(activeLessonId)) {
+        doneSet.delete(activeLessonId);
+      } else {
+        doneSet.add(activeLessonId);
+      }
+      saveCompletedSet(doneSet);
+      updateDoneButton();
+      renderLessonList();
+    });
+
+    function getFilteredLessons() {
+      const q = searchInput.value.trim().toLowerCase();
+      return allLessons.filter((item) => {
+        const matchSubj = activeSubject === "All" || (item.subject || "") === activeSubject;
+        const matchQuery =
+          !q ||
+          (item.title || "").toLowerCase().includes(q) ||
+          (item.notes || "").toLowerCase().includes(q) ||
+          (item.subject || "").toLowerCase().includes(q);
+        return matchSubj && matchQuery;
+      });
+    }
+
+    function renderLessonList() {
+      const filtered = getFilteredLessons();
+      const doneSet = getCompletedSet();
+      lessonCount.textContent = `${filtered.length} lesson${filtered.length === 1 ? "" : "s"}`;
+
+      if (!filtered.length) {
+        lessonList.innerHTML = `
+          <div class="lesson-card">
+            <p class="subtitle">No lessons match this filter yet.</p>
+          </div>
+        `;
+        return;
+      }
+
+      lessonList.innerHTML = filtered.map((item) => {
+        const isActive = item.id === activeLessonId;
+        const isDone = doneSet.has(item.id);
+        return `
+          <div class="lesson-card ${isActive ? "active" : ""}" data-id="${escapeHtml(item.id)}">
+            <div class="lesson-top">
+              <span class="subj-tag">${escapeHtml(item.subject || "General")}</span>
+              ${isDone ? `<span class="done-pill">Done ✓</span>` : ""}
+            </div>
+            <h3>${escapeHtml(item.title || "Untitled Lesson")}</h3>
+            <div class="lesson-meta">
+              <span>${escapeHtml(item.duration || "Lesson")}</span>
+              <span>${item.videoUrl ? "Video + Notes" : "Notes"}</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      lessonList.querySelectorAll(".lesson-card[data-id]").forEach((card) => {
+        card.addEventListener("click", () => {
+          const id = card.getAttribute("data-id");
+          const found = allLessons.find((x) => x.id === id);
+          if (found) selectLesson(found);
+        });
+      });
+    }
+
+    filterBar.querySelectorAll(".filter-chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        filterBar.querySelectorAll(".filter-chip").forEach((c) => c.classList.remove("active"));
+        chip.classList.add("active");
+        activeSubject = chip.getAttribute("data-subj") || "All";
+        renderLessonList();
+      });
+    });
+
+    searchInput.addEventListener("input", renderLessonList);
+
+    async function loadClassroom() {
+      try {
+        const snap = await getDocs(collection(db, "classes"));
+        const items = [];
+        snap.forEach((d) => items.push({ id: d.id, ...d.data() }));
+        items.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+
+        allLessons = items;
+
+        if (!allLessons.length) {
+          viewerEmpty.innerHTML = `
+            <div class="pill">NO CLASSES YET</div>
+            <h2 style="font-size: 1.3rem; margin-bottom: 8px;">Classroom is Ready for Tutors</h2>
+            <p class="subtitle">No lessons have been posted yet. Tutors can publish lessons from <a href="tutor-class.html" style="color: #7dd3fc;">Tutor Class Studio</a>.</p>
+          `;
+          renderLessonList();
+          return;
+        }
+
+        selectLesson(allLessons[0]);
+      } catch (err) {
+        viewerEmpty.innerHTML = `
+          <div class="pill">CONNECTION NOTICE</div>
+          <h2 style="font-size: 1.25rem; margin-bottom: 8px;">Could Not Load Lessons</h2>
+          <p class="subtitle">${escapeHtml(err.message)}</p>
+        `;
+      }
+    }
+
+    loadClassroom();
+  </script>
+</body>
+</html>
