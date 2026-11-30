@@ -53,7 +53,7 @@ export async function handler(event) {
     });
 
     const endpoint =
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent";
 
     const response = await fetch(endpoint, {
       method: "POST",
