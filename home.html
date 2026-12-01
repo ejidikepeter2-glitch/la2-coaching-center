@@ -10,12 +10,12 @@
       --bg-mid: #0c234d;
       --bg-bottom: #061024;
       --glass-bg: rgba(16, 42, 88, 0.56);
-      --glass-strong: rgba(15, 38, 82, 0.82);
+      --glass-strong: rgba(15, 38, 82, 0.85);
       --glass-border: rgba(125, 178, 255, 0.24);
       --line: rgba(125, 178, 255, 0.2);
-      --emerald: #2b7cff;
-      --emerald-dark: #93c5fd;
-      --emerald-soft: rgba(43, 124, 255, 0.18);
+      --accent: #2b7cff;
+      --accent-bright: #93c5fd;
+      --accent-soft: rgba(43, 124, 255, 0.18);
       --ink: #f3f7ff;
       --muted: #a9c2eb;
       --red: #fca5a5;
@@ -41,7 +41,7 @@
 
     .wrap { max-width: 940px; margin: 0 auto; }
 
-    /* Top Site Navigation matching ai.html */
+    /* Top Site Navigation */
     .site-nav {
       background: var(--glass-bg);
       backdrop-filter: blur(18px);
@@ -183,7 +183,7 @@
     .btn.icon-btn { width: 38px; height: 38px; padding: 0; border-radius: 10px; }
 
     .hidden { display: none !important; }
-    h2, h3 { margin: 0 0 10px; color: var(--emerald-dark); }
+    h2, h3 { margin: 0 0 10px; color: var(--accent-bright); }
 
     label {
       display: block;
@@ -558,7 +558,7 @@
       gap: 5px;
       padding: 4px 10px;
       border-radius: 999px;
-      background: var(--emerald-soft);
+      background: var(--accent-soft);
       color: #93c5fd;
       border: 1px solid rgba(96, 165, 250, 0.25);
     }
@@ -706,7 +706,7 @@
       <span class="site-title">LA2 Coaching Center</span>
     </div>
     <nav class="site-links">
-      <a href="home.html" class="site-link">Home</a>
+      <a href="index.html" class="site-link">Home</a>
       <a href="online-class.html" class="site-link">Online Class</a>
       <a href="ai.html" class="site-link">AI Tutor</a>
       <a href="home.html" class="site-link active">CBT Portal</a>
@@ -716,7 +716,7 @@
   <!-- 1A. CANDIDATE ACCOUNT SIGN IN / REGISTRATION SCREEN -->
   <div id="authScreen" class="glass" style="max-width: 490px; margin: 16px auto;">
     <div style="display: flex; align-items: center; gap: 9px; margin-bottom: 6px;">
-      <svg class="icon" style="color: var(--emerald-dark);" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+      <svg class="icon" style="color: var(--accent-bright);" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
       <h2 style="margin: 0;">Candidate CBT Portal</h2>
     </div>
     <p style="font-size: 0.85rem; color: var(--muted); margin: 0 0 12px;">
@@ -879,8 +879,8 @@
 
     <div class="glass">
       <div class="q-top">
-        <strong id="qCounterLabel" style="color: var(--emerald-dark); font-size: 0.95rem;">Question 1</strong>
-        <span class="jamb-badge" style="background: var(--emerald-soft); color: var(--emerald-dark); border-color: rgba(96, 165, 250, 0.3);">
+        <strong id="qCounterLabel" style="color: var(--accent-bright); font-size: 0.95rem;">Question 1</strong>
+        <span class="jamb-badge" style="background: var(--accent-soft); color: var(--accent-bright); border-color: rgba(96, 165, 250, 0.3);">
           <span id="currentSubjectName">Subject</span>
         </span>
       </div>
@@ -975,7 +975,7 @@
 <div id="profileModal" class="modal-backdrop hidden">
   <div class="modal-card">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-      <strong style="color: var(--emerald-dark); font-size: 1rem;">Candidate Profile & Details</strong>
+      <strong style="color: var(--accent-bright); font-size: 1rem;">Candidate Profile & Details</strong>
       <button id="closeProfileModalBtn" class="btn danger icon-btn" aria-label="Close Profile Modal">
         <svg class="icon" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>
@@ -1067,7 +1067,7 @@
 <div id="zoomModal" class="modal-backdrop hidden">
   <div class="modal-card">
     <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
-      <strong style="color: var(--emerald-dark);">Diagram Viewer</strong>
+      <strong style="color: var(--accent-bright);">Diagram Viewer</strong>
       <div style="display: flex; gap: 6px;">
         <button id="zoomInBtn" class="btn ghost icon-btn" title="Zoom In" aria-label="Zoom In">
           <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
@@ -1399,7 +1399,8 @@
       }
       showAuthMsg("");
     } catch (err) {
-      showAuthMsg(err.message);
+      console.error("Auth error:", err);
+      showAuthMsg(err.message || "Authentication failed.");
     }
   });
 
@@ -1914,7 +1915,6 @@
             ? "Auto-submitted because exam time expired."
             : "";
 
-    // STRICT LOCK: While resultsReleased is false, show ONLY the pending lock screen
     if (!examData.resultsReleased) {
       setActiveScreen(pendingScreen);
       document.getElementById("pendingBody").innerHTML = `
@@ -1932,7 +1932,6 @@
       return;
     }
 
-    // RELEASED: Show full result sheet, active main exam leaderboard, and green/red corrections
     setActiveScreen(resultScreen);
     const statusBox = document.getElementById("resultStatusBox");
 
@@ -1958,7 +1957,7 @@
           <div class="profile-meta">Submitted: <strong>${subDt.dateText}</strong> at <strong>${subDt.timeText}</strong></div>
         </div>
       </div>
-      <div style="font-size: 1.45rem; font-weight: 800; color: var(--emerald-dark); margin-bottom: 6px;">
+      <div style="font-size: 1.45rem; font-weight: 800; color: var(--accent-bright); margin-bottom: 6px;">
         ${myRes.totalScore} / 400
       </div>
       <div>${subsHtml}</div>
@@ -2105,4 +2104,57 @@
 
   document.getElementById("openCalcBtn").addEventListener("click", () => {
     calcModal.classList.remove("hidden");
-  
+  });
+
+  document.getElementById("closeCalcBtn").addEventListener("click", () => {
+    calcModal.classList.add("hidden");
+  });
+
+  document.querySelectorAll(".calc-key").forEach((keyBtn) => {
+    keyBtn.addEventListener("click", () => {
+      const k = keyBtn.getAttribute("data-k");
+
+      if (k === "C") {
+        calcExpr = "";
+        refreshCalc("0");
+        return;
+      }
+      if (k === "BACK") {
+        calcExpr = calcExpr.slice(0, -1);
+        refreshCalc(calcExpr || "0");
+        return;
+      }
+      if (k === "SQRT") {
+        try {
+          const currentVal = calcExpr ? Function(`"use strict"; return (${calcExpr})`)() : 0;
+          const root = currentVal < 0 ? "Error" : Number(Math.sqrt(currentVal).toFixed(6));
+          calcExpr = root === "Error" ? "" : String(root);
+          refreshCalc(String(root));
+        } catch {
+          calcExpr = "";
+          refreshCalc("Error");
+        }
+        return;
+      }
+      if (k === "=") {
+        try {
+          const clean = calcExpr.replace(/[^0-9+\-*/.%()]/g, "");
+          if (!clean) return;
+          const result = Function(`"use strict"; return (${clean})`)();
+          const rounded = Number.isFinite(result) ? Number(result.toFixed(6)) : "Error";
+          calcExpr = rounded === "Error" ? "" : String(rounded);
+          refreshCalc(String(rounded));
+        } catch {
+          calcExpr = "";
+          refreshCalc("Error");
+        }
+        return;
+      }
+
+      calcExpr += k;
+      refreshCalc(calcExpr);
+    });
+  });
+</script>
+</body>
+</html>
