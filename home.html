@@ -3,1780 +3,895 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>JAMB UTME CBT Simulator — Candidate Portal</title>
+  <title>LA2 COACHING CENTER</title>
   <style>
     :root {
-      --glass-bg: rgba(255, 255, 255, 0.74);
-      --glass-strong: rgba(255, 255, 255, 0.9);
-      --glass-border: rgba(255, 255, 255, 0.68);
-      --line: rgba(11, 93, 59, 0.16);
-      --emerald: #0b6b43;
-      --emerald-dark: #06472c;
-      --emerald-soft: rgba(11, 107, 67, 0.12);
-      --ink: #102119;
-      --muted: #4b6158;
-      --red: #c53030;
-      --red-soft: rgba(220, 38, 38, 0.12);
-      --green-soft: rgba(16, 185, 129, 0.14);
-      --amber: #d97706;
+      --glass: rgba(255, 255, 255, 0.68);
+      --glass-hi: rgba(255, 255, 255, 0.88);
+      --border: rgba(255, 255, 255, 0.75);
+      --line: rgba(15, 56, 38, 0.12);
+      --emerald: #0a6840;
+      --emerald-deep: #064429;
+      --emerald-tint: rgba(10, 104, 64, 0.11);
+      --gold: #d97706;
+      --gold-tint: rgba(217, 119, 6, 0.13);
+      --ink: #0f2119;
+      --muted: #51665d;
     }
 
     * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
 
     body {
       margin: 0;
       min-height: 100vh;
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       color: var(--ink);
-      padding: 14px 14px 92px;
+      padding: 20px;
       background:
-        radial-gradient(circle at 10% 12%, rgba(16, 185, 129, 0.24), transparent 42%),
-        radial-gradient(circle at 90% 14%, rgba(5, 150, 105, 0.18), transparent 45%),
-        radial-gradient(circle at 50% 92%, rgba(217, 119, 6, 0.11), transparent 50%),
-        linear-gradient(155deg, #e5f2ec 0%, #f2f7f4 55%, #e2ece7 100%);
+        radial-gradient(circle at 12% 10%, rgba(16, 185, 129, 0.24), transparent 40%),
+        radial-gradient(circle at 88% 15%, rgba(6, 95, 70, 0.16), transparent 42%),
+        radial-gradient(circle at 75% 90%, rgba(217, 119, 6, 0.12), transparent 45%),
+        linear-gradient(155deg, #e4f0ea 0%, #f4f8f6 50%, #e3ece8 100%);
     }
 
-    .wrap { max-width: 940px; margin: 0 auto; }
-
-    .glass {
-      background: var(--glass-bg);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border: 1px solid var(--glass-border);
-      box-shadow: 0 10px 30px rgba(8, 44, 28, 0.08);
-      border-radius: 18px;
-      padding: 18px;
-      margin-bottom: 14px;
+    .page {
+      max-width: 1160px;
+      margin: 0 auto;
     }
 
-    .glass-soft {
-      background: var(--glass-strong);
+    .glass-panel {
+      background: var(--glass);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      box-shadow: 0 14px 36px rgba(7, 42, 27, 0.07);
+    }
+
+    .glass-sub {
+      background: var(--glass-hi);
       border: 1px solid var(--line);
+      border-radius: 16px;
+    }
+
+    /* Header */
+    .nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      padding: 14px 22px;
+      margin-bottom: 20px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--ink);
+    }
+
+    .brand-icon {
+      width: 46px;
+      height: 46px;
       border-radius: 14px;
-      padding: 13px;
-    }
-
-    .grid-2 {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
-    }
-
-    .icon {
-      width: 18px;
-      height: 18px;
+      background: linear-gradient(145deg, var(--emerald), var(--emerald-deep));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      box-shadow: 0 8px 18px rgba(10, 104, 64, 0.24);
       flex-shrink: 0;
-      stroke: currentColor;
-      fill: none;
-      stroke-width: 2;
-      stroke-linecap: round;
-      stroke-linejoin: round;
+    }
+
+    .brand-name {
+      font-weight: 800;
+      font-size: 1.05rem;
+      letter-spacing: 0.2px;
+      color: var(--emerald-deep);
+    }
+
+    .brand-tag {
+      font-size: 0.76rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
     }
 
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 7px;
-      padding: 10px 15px;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 13px;
       border: none;
-      border-radius: 11px;
       font-weight: 700;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
+      text-decoration: none;
       cursor: pointer;
       color: #fff;
-      background: linear-gradient(135deg, var(--emerald), var(--emerald-dark));
-      box-shadow: 0 4px 12px rgba(11, 107, 67, 0.22);
-      transition: transform 0.14s ease, filter 0.15s ease;
+      background: linear-gradient(135deg, var(--emerald), var(--emerald-deep));
+      box-shadow: 0 6px 16px rgba(10, 104, 64, 0.22);
+      transition: transform 0.15s ease, filter 0.15s ease;
     }
 
-    .btn:hover { filter: brightness(1.06); transform: translateY(-1px); }
-    .btn:active { transform: translateY(0); }
-
+    .btn:hover { transform: translateY(-1px); filter: brightness(1.05); }
     .btn.ghost {
       background: rgba(255, 255, 255, 0.82);
       color: var(--ink);
       border: 1px solid var(--line);
       box-shadow: none;
     }
+    .btn.sm { padding: 8px 13px; font-size: 0.82rem; border-radius: 11px; }
 
-    .btn.danger {
-      background: linear-gradient(135deg, #e53e3e, #b91c1c);
-      box-shadow: 0 4px 12px rgba(197, 48, 48, 0.22);
-    }
-
-    .btn.sm { padding: 7px 11px; font-size: 0.82rem; border-radius: 9px; }
-    .btn.icon-btn { width: 38px; height: 38px; padding: 0; border-radius: 10px; }
-
-    .hidden { display: none !important; }
-    h2, h3 { margin: 0 0 10px; color: var(--emerald-dark); }
-
-    label {
-      display: block;
-      font-size: 0.82rem;
-      font-weight: 700;
-      color: var(--muted);
-      margin: 9px 0 4px;
-    }
-
-    input, select {
-      width: 100%;
-      padding: 10px 12px;
-      border-radius: 11px;
-      border: 1px solid var(--line);
-      background: rgba(255, 255, 255, 0.88);
-      font-size: 0.94rem;
-      color: var(--ink);
-    }
-
-    input:focus, select:focus {
-      outline: none;
-      border-color: var(--emerald);
-      box-shadow: 0 0 0 3px rgba(11, 107, 67, 0.14);
-    }
-
-    .auth-switch {
+    /* Main Split Grid */
+    .workspace {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin-bottom: 12px;
+      grid-template-columns: minmax(0, 1.55fr) minmax(320px, 0.95fr);
+      gap: 20px;
+      align-items: start;
     }
 
-    .tab-pill {
-      padding: 9px;
-      border-radius: 11px;
-      border: 1px solid var(--line);
-      background: rgba(255, 255, 255, 0.72);
-      font-weight: 700;
-      cursor: pointer;
-      color: var(--ink);
-    }
-
-    .tab-pill.active {
-      background: var(--emerald);
-      color: #fff;
-      border-color: var(--emerald);
-    }
-
-    .avatar-row {
+    .stack {
       display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-top: 8px;
+      flex-direction: column;
+      gap: 20px;
     }
 
-    .avatar-box {
-      width: 66px;
-      height: 66px;
-      border-radius: 14px;
-      border: 1.5px solid var(--line);
-      background: rgba(255, 255, 255, 0.9);
-      display: flex;
+    /* Hero */
+    .hero {
+      padding: 28px;
+    }
+
+    .pill {
+      display: inline-flex;
       align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      flex-shrink: 0;
+      gap: 7px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--emerald-tint);
+      color: var(--emerald-deep);
+      font-size: 0.75rem;
+      font-weight: 800;
+      margin-bottom: 14px;
+    }
+
+    .hero h1 {
+      margin: 0 0 10px;
+      font-size: clamp(1.65rem, 3.2vw, 2.35rem);
+      line-height: 1.14;
+      letter-spacing: -0.02em;
+    }
+
+    .hero h1 span { color: var(--emerald); }
+
+    .hero p {
+      margin: 0 0 20px;
       color: var(--muted);
+      font-size: 0.96rem;
+      line-height: 1.6;
+      max-width: 58ch;
     }
 
-    .avatar-box img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
-
-    .avatar-sm {
-      width: 42px;
-      height: 42px;
-      border-radius: 11px;
-      object-fit: cover;
-      border: 1.5px solid rgba(255, 255, 255, 0.7);
-      flex-shrink: 0;
-    }
-
-    .profile-card {
+    .cta-row {
       display: flex;
-      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 12px;
-      padding: 11px;
-      border-radius: 13px;
-      background: rgba(255, 255, 255, 0.78);
-      border: 1px solid var(--line);
-      margin-bottom: 12px;
+      margin-top: 22px;
     }
 
-    .profile-meta {
-      font-size: 0.8rem;
-      color: var(--muted);
-      line-height: 1.45;
-    }
-
-    .lock-banner {
+    .metric {
       padding: 14px;
-      border-radius: 14px;
-      background: rgba(254, 243, 199, 0.85);
-      border: 1px solid rgba(217, 119, 6, 0.35);
-      color: #78350f;
+      border-radius: 15px;
+      background: rgba(255, 255, 255, 0.74);
+      border: 1px solid var(--line);
+    }
+
+    .metric-val {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--emerald-deep);
+    }
+
+    .metric-lbl {
+      font-size: 0.78rem;
+      color: var(--muted);
       font-weight: 600;
-      line-height: 1.5;
+      margin-top: 3px;
     }
 
-    .msg {
-      margin-top: 10px;
-      font-size: 0.88rem;
-      font-weight: 700;
-      min-height: 18px;
-    }
-    .msg.ok { color: var(--emerald-dark); }
-    .msg.err { color: var(--red); }
+    /* Lessons Section */
+    .box { padding: 24px; }
 
-    /* JAMB Top Header */
-    .jamb-bar {
+    .box-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 12px;
       flex-wrap: wrap;
-      gap: 10px;
-      padding: 13px 16px;
-      border-radius: 16px;
-      background: linear-gradient(135deg, rgba(11, 107, 67, 0.92), rgba(6, 71, 44, 0.95));
-      color: #fff;
-      box-shadow: 0 10px 24px rgba(6, 71, 44, 0.22);
-      margin-bottom: 12px;
+      margin-bottom: 16px;
     }
 
-    .jamb-meta { display: flex; align-items: center; gap: 10px; }
-
-    .jamb-badge {
-      background: rgba(255, 255, 255, 0.18);
-      border: 1px solid rgba(255, 255, 255, 0.3);
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 0.75rem;
-      font-weight: 800;
-      letter-spacing: 0.4px;
-    }
-
-    .jamb-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-
-    .timer-box {
-      display: inline-flex;
+    .box-title {
+      display: flex;
       align-items: center;
-      gap: 6px;
-      background: #ffffff;
-      color: var(--emerald-dark);
+      gap: 9px;
+      margin: 0;
+      font-size: 1.08rem;
       font-weight: 800;
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-size: 0.96rem;
+      color: var(--emerald-deep);
     }
 
-    .timer-box.low { background: #fee2e2; color: #991b1b; }
-
-    /* Subject Tabs */
-    .subject-tabs {
+    .tabs {
       display: flex;
       gap: 8px;
       overflow-x: auto;
-      padding-bottom: 4px;
-      margin-bottom: 12px;
+      padding-bottom: 6px;
+      margin-bottom: 16px;
     }
 
-    .sub-tab {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 8px 14px;
-      border-radius: 11px;
+    .tab {
+      padding: 7px 14px;
+      border-radius: 999px;
       border: 1px solid var(--line);
-      background: rgba(255, 255, 255, 0.72);
+      background: rgba(255, 255, 255, 0.76);
       color: var(--ink);
       font-weight: 700;
-      font-size: 0.86rem;
+      font-size: 0.8rem;
       cursor: pointer;
       white-space: nowrap;
     }
 
-    .sub-tab.active {
+    .tab.active {
       background: var(--emerald);
       color: #fff;
       border-color: var(--emerald);
     }
 
-    /* Question & Diagram */
-    .q-top {
+    .lesson-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .lesson-card {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .lesson-top {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
-      flex-wrap: wrap;
       margin-bottom: 8px;
     }
 
-    .q-text {
-      font-size: 1.04rem;
-      line-height: 1.58;
-      margin: 8px 0 14px;
-      white-space: pre-wrap;
-      font-weight: 500;
+    .badge {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      background: var(--emerald-tint);
+      color: var(--emerald-deep);
     }
 
-    .diagram-box {
-      position: relative;
-      display: inline-block;
-      margin-bottom: 14px;
-      border-radius: 13px;
-      overflow: hidden;
-      border: 1px solid var(--line);
-      background: rgba(255, 255, 255, 0.9);
+    .badge.done {
+      background: rgba(16, 185, 129, 0.18);
+      color: #065f46;
     }
 
-    .q-diagram {
-      max-width: 100%;
-      max-height: 230px;
-      display: block;
-      cursor: zoom-in;
+    .lesson-card h3 {
+      margin: 0 0 6px;
+      font-size: 0.98rem;
+      font-weight: 800;
     }
 
-    .zoom-hint {
-      position: absolute;
-      right: 8px;
-      bottom: 8px;
-      display: inline-flex;
+    .lesson-card p {
+      margin: 0;
+      font-size: 0.84rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .lesson-foot {
+      display: flex;
+      justify-content: space-between;
       align-items: center;
-      gap: 5px;
-      padding: 5px 9px;
-      border-radius: 8px;
-      font-size: 0.75rem;
-      font-weight: 700;
-      background: rgba(16, 33, 25, 0.78);
-      color: #fff;
-      pointer-events: none;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+      font-size: 0.76rem;
+      color: var(--muted);
+      font-weight: 600;
     }
 
-    /* Options */
-    .opt-card {
+    /* Schedule */
+    .schedule-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .sched-item {
+      padding: 14px 16px;
+    }
+
+    .sched-day {
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: var(--emerald);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .sched-title {
+      font-weight: 700;
+      font-size: 0.92rem;
+      margin: 4px 0 2px;
+    }
+
+    .sched-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    /* Side Leaderboard */
+    .side-board {
+      padding: 22px;
+      position: sticky;
+      top: 20px;
+    }
+
+    .board-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .exam-chip {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--emerald-tint);
+      color: var(--emerald-deep);
+      font-size: 0.75rem;
+      font-weight: 800;
+    }
+
+    .board-caption {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin: 0 0 14px;
+      line-height: 1.45;
+    }
+
+    .locked-box {
+      padding: 15px;
+      border-radius: 15px;
+      background: var(--gold-tint);
+      border: 1px solid rgba(217, 119, 6, 0.3);
+      color: #78350f;
+      font-size: 0.84rem;
+      font-weight: 600;
+      line-height: 1.5;
+    }
+
+    .lb-items {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .lb-row {
       display: flex;
       align-items: center;
-      gap: 11px;
-      padding: 11px 13px;
-      border-radius: 12px;
-      border: 1.5px solid var(--line);
-      background: rgba(255, 255, 255, 0.82);
-      margin-bottom: 9px;
-      cursor: pointer;
-      transition: border-color 0.15s, background 0.15s;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 12px;
+      border-radius: 15px;
+      background: rgba(255, 255, 255, 0.84);
+      border: 1px solid var(--line);
     }
 
-    .opt-card:hover {
-      border-color: rgba(11, 107, 67, 0.45);
-      background: rgba(255, 255, 255, 0.96);
+    .lb-row.first {
+      border-color: rgba(217, 119, 6, 0.55);
+      background: linear-gradient(145deg, rgba(254, 243, 199, 0.85), rgba(255, 255, 255, 0.9));
     }
 
-    .opt-card.selected {
-      border-color: var(--emerald);
-      background: rgba(11, 107, 67, 0.13);
-      font-weight: 700;
+    .lb-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
     }
 
-    .opt-letter {
-      width: 28px;
-      height: 28px;
-      border-radius: 8px;
+    .rank-num {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: var(--emerald-tint);
+      color: var(--emerald-deep);
+      font-size: 0.78rem;
+      font-weight: 800;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-weight: 800;
-      font-size: 0.85rem;
-      background: rgba(16, 33, 25, 0.08);
-      color: var(--ink);
       flex-shrink: 0;
     }
 
-    .opt-card.selected .opt-letter {
-      background: var(--emerald);
-      color: #fff;
-    }
-
-    .nav-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      margin-top: 14px;
-      flex-wrap: wrap;
-    }
-
-    .palette { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-
-    .pal-btn {
-      width: 35px;
-      height: 35px;
-      border-radius: 9px;
-      border: 1px solid var(--line);
-      background: rgba(255, 255, 255, 0.82);
-      color: var(--ink);
-      font-weight: 700;
-      font-size: 0.82rem;
-      cursor: pointer;
-    }
-
-    .pal-btn.answered {
-      background: var(--emerald);
-      color: #fff;
-      border-color: var(--emerald);
-    }
-
-    .pal-btn.current {
-      outline: 2.5px solid var(--amber);
-      outline-offset: 1px;
-    }
-
-    /* Bottom Monitoring Bar */
-    .monitor-bar {
-      position: fixed;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      z-index: 40;
-      background: rgba(255, 255, 255, 0.88);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      border-top: 1px solid var(--glass-border);
-      box-shadow: 0 -8px 24px rgba(8, 44, 28, 0.1);
-      padding: 10px 14px;
-    }
-
-    .monitor-inner {
-      max-width: 940px;
-      margin: 0 auto;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-      font-size: 0.84rem;
-    }
-
-    .monitor-stats {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-      font-weight: 700;
-    }
-
-    .stat-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: var(--emerald-soft);
-      color: var(--emerald-dark);
-    }
-
-    .stat-chip.warn {
-      background: rgba(217, 119, 6, 0.15);
+    .lb-row.first .rank-num {
+      background: #fef3c7;
       color: #92400e;
     }
 
-    /* Modals */
-    .modal-backdrop {
+    .lb-photo {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      object-fit: cover;
+      border: 1px solid var(--line);
+      background: var(--emerald-tint);
+      color: var(--emerald-deep);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 0.8rem;
+      flex-shrink: 0;
+    }
+
+    .lb-name {
+      font-weight: 700;
+      font-size: 0.9rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .lb-meta {
+      font-size: 0.73rem;
+      color: var(--muted);
+      margin-top: 2px;
+      line-height: 1.3;
+    }
+
+    .lb-score {
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .lb-pts {
+      font-weight: 800;
+      font-size: 0.96rem;
+      color: var(--emerald-deep);
+    }
+
+    .lb-of {
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+
+    /* Lesson Modal */
+    .backdrop {
       position: fixed;
       inset: 0;
-      z-index: 70;
-      background: rgba(9, 22, 16, 0.65);
-      backdrop-filter: blur(6px);
+      z-index: 80;
+      background: rgba(8, 20, 14, 0.62);
+      backdrop-filter: blur(7px);
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 14px;
-      overflow-y: auto;
+      padding: 16px;
     }
 
-    .modal-card {
+    .backdrop.hidden { display: none; }
+
+    .modal-box {
       width: 100%;
       max-width: 560px;
-      background: var(--glass-strong);
-      border: 1px solid var(--glass-border);
-      border-radius: 18px;
-      padding: 16px;
-      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.28);
+      max-height: 86vh;
+      overflow-y: auto;
+      background: var(--glass-hi);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 22px;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.25);
     }
 
-    .zoom-stage {
-      width: 100%;
-      max-height: 62vh;
-      overflow: auto;
-      border-radius: 12px;
+    .note-box {
+      padding: 12px 14px;
+      border-radius: 13px;
+      background: var(--emerald-tint);
       border: 1px solid var(--line);
-      background: #fff;
+      margin: 12px 0;
+      font-size: 0.86rem;
+      line-height: 1.5;
+    }
+
+    .footer {
+      margin-top: 20px;
+      padding: 14px 22px;
       display: flex;
+      justify-content: space-between;
       align-items: center;
-      justify-content: center;
-      padding: 10px;
-      margin-top: 10px;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.82rem;
+      color: var(--muted);
     }
 
-    .zoom-stage img {
-      max-width: 100%;
-      transition: transform 0.16s ease;
-      transform-origin: center center;
+    @media (max-width: 920px) {
+      .workspace { grid-template-columns: 1fr; }
+      .side-board { position: static; }
     }
 
-    .calc-card {
-      max-width: 310px;
-      background: #16231d;
-      color: #fff;
-      border-color: rgba(255, 255, 255, 0.18);
-    }
-
-    .calc-screen {
-      width: 100%;
-      background: #0c1410;
-      color: #ecfdf5;
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      border-radius: 11px;
-      padding: 12px;
-      text-align: right;
-      font-size: 1.35rem;
-      font-weight: 800;
-      margin-bottom: 10px;
-      overflow-x: auto;
-    }
-
-    .calc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
-
-    .calc-key {
-      padding: 11px 0;
-      border: none;
-      border-radius: 10px;
-      font-weight: 700;
-      font-size: 0.95rem;
-      cursor: pointer;
-      background: #24382f;
-      color: #fff;
-    }
-
-    .calc-key.op { background: #0b6b43; }
-    .calc-key.eq { background: #d97706; color: #111827; }
-    .calc-key.clr { background: #991b1b; }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      margin-top: 8px;
-      font-size: 0.88rem;
-      background: rgba(255, 255, 255, 0.84);
-      border-radius: 12px;
-      overflow: hidden;
-    }
-
-    th, td { padding: 9px 11px; text-align: left; border-bottom: 1px solid var(--line); }
-    th { background: rgba(11, 107, 67, 0.14); color: var(--emerald-dark); font-weight: 700; }
-
-    .corr-card { border-radius: 14px; padding: 13px; margin-top: 10px; border: 1.5px solid transparent; }
-    .corr-right {
-      background: var(--green-soft);
-      border-color: rgba(5, 150, 105, 0.45);
-      border-left: 6px solid #059669;
-    }
-    .corr-wrong {
-      background: var(--red-soft);
-      border-color: rgba(220, 38, 38, 0.42);
-      border-left: 6px solid #dc2626;
-    }
-
-    .verdict-pill {
-      display: inline-block;
-      padding: 3px 9px;
-      border-radius: 999px;
-      font-size: 0.75rem;
-      font-weight: 800;
-      margin-left: 6px;
-    }
-    .verdict-right { background: #059669; color: #fff; }
-    .verdict-wrong { background: #dc2626; color: #fff; }
-
-    @media (max-width: 600px) {
-      .grid-2 { grid-template-columns: 1fr; }
-      body { padding: 10px 10px 98px; }
-      .glass { padding: 14px; border-radius: 15px; }
+    @media (max-width: 620px) {
+      body { padding: 12px; }
+      .metrics, .lesson-list, .schedule-grid { grid-template-columns: 1fr; }
+      .hero, .box, .side-board { padding: 18px; border-radius: 18px; }
     }
   </style>
 </head>
 <body>
-<div class="wrap">
+<div class="page">
 
-  <!-- 1A. CANDIDATE ACCOUNT SIGN IN / REGISTRATION SCREEN -->
-  <div id="authScreen" class="glass" style="max-width: 490px; margin: 24px auto;">
-    <div style="display: flex; align-items: center; gap: 9px; margin-bottom: 6px;">
-      <svg class="icon" style="color: var(--emerald-dark);" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
-      <h2 style="margin: 0;">Candidate CBT Portal</h2>
-    </div>
-    <p style="font-size: 0.85rem; color: var(--muted); margin: 0 0 12px;">
-      Sign in or create your candidate profile with your photo, age, phone number, and details. You will enter your Exam Number before writing any test.
-    </p>
-
-    <div class="auth-switch">
-      <button type="button" id="showLoginTab" class="tab-pill active">Sign In</button>
-      <button type="button" id="showSignupTab" class="tab-pill">Create Account</button>
-    </div>
-
-    <div id="signupExtraFields" class="hidden">
-      <label>Candidate Passport / Picture</label>
-      <div class="avatar-row">
-        <div id="signupAvatarPreview" class="avatar-box">
-          <svg class="icon" style="width: 24px; height: 24px;" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-        </div>
-        <div style="flex: 1;">
-          <input type="file" id="signupPhotoFile" accept="image/*" style="padding: 7px;" />
-          <small style="color: var(--muted); font-size: 0.75rem;">Auto-resized for fast saving</small>
-        </div>
+  <!-- TOP BAR WITH LA2 COACHING CENTER ICON -->
+  <header class="glass-panel nav">
+    <a href="home.html" class="brand">
+      <div class="brand-icon" aria-label="LA2 Coaching Center Icon">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+          <path d="M6 12v5c0 2 3 3 6 3s6-1 6-3v-5"/>
+        </svg>
       </div>
-
-      <label for="authFullName">Full Name</label>
-      <input type="text" id="authFullName" placeholder="e.g. Adebayo Tunde" />
-
-      <div class="grid-2">
-        <div>
-          <label for="authAge">Age</label>
-          <input type="number" id="authAge" min="10" max="90" placeholder="e.g. 17" />
-        </div>
-        <div>
-          <label for="authPhone">Phone Number</label>
-          <input type="tel" id="authPhone" placeholder="e.g. 08012345678" />
-        </div>
+      <div>
+        <div class="brand-name">LA2 COACHING CENTER</div>
+        <div class="brand-tag">Coaching • CBT Exam • Leaderboard</div>
       </div>
+    </a>
 
-      <div class="grid-2">
-        <div>
-          <label for="authGender">Gender</label>
-          <select id="authGender">
-            <option value="">Select gender</option>
-            <option value="Male">Male</option>
-            <option value="Female">Female</option>
-          </select>
+    <nav class="nav-links">
+      <a href="#lessons" class="btn ghost sm">Lessons</a>
+      <a href="index.html" id="navCbtLink" class="btn sm">CBT Exam</a>
+      <a href="admin.html" class="btn ghost sm">Admin</a>
+    </nav>
+  </header>
+
+  <!-- MAIN WORKSPACE: LEFT CONTENT + RIGHT LEADERBOARD -->
+  <div class="workspace">
+
+    <div class="stack">
+      <!-- HERO -->
+      <section class="glass-panel hero">
+        <div class="pill">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+            <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+          </svg>
+          <span>LA2 COACHING CENTER</span>
         </div>
-        <div>
-          <label for="authDefaultCode">Candidate Reg / Code</label>
-          <input type="text" id="authDefaultCode" placeholder="e.g. CBT-1024" />
+
+        <h1>Structured Lessons &amp; <span>CBT Testing</span></h1>
+        <p>
+          Study core subject notes, track completed lessons, and take timed computer-based tests for LA2 Coaching Center.
+        </p>
+
+        <div class="cta-row">
+          <a href="index.html" id="heroCbtBtn" class="btn">Open CBT Portal</a>
+          <button type="button" id="syncBtn" class="btn ghost">Refresh Board</button>
         </div>
-      </div>
 
-      <div class="grid-2">
-        <div>
-          <label for="authState">State of Origin / Residence</label>
-          <input type="text" id="authState" placeholder="e.g. Ondo State" />
-        </div>
-        <div>
-          <label for="authSchool">School / Tutorial Center</label>
-          <input type="text" id="authSchool" placeholder="e.g. Excel Academy" />
-        </div>
-      </div>
-    </div>
-
-    <label for="authEmail">Email Address</label>
-    <input type="email" id="authEmail" placeholder="candidate@example.com" autocomplete="email" />
-
-    <label for="authPassword">Password</label>
-    <input type="password" id="authPassword" placeholder="At least 6 characters" autocomplete="current-password" />
-
-    <button id="authSubmitBtn" class="btn" style="width: 100%; margin-top: 16px;">
-      <svg class="icon" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
-      <span id="authBtnLabel">Sign In to Account</span>
-    </button>
-
-    <div id="authMsg" class="msg err"></div>
-  </div>
-
-  <!-- 1B. LOGGED-IN CANDIDATE PROFILE + EXAM NUMBER GATE -->
-  <div id="entryScreen" class="glass hidden" style="max-width: 490px; margin: 24px auto;">
-    <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap;">
-      <h2 style="margin: 0; font-size: 1.18rem;">Exam Number Entry</h2>
-      <div style="display: flex; gap: 6px;">
-        <button id="openProfileModalBtn" class="btn ghost sm">
-          <svg class="icon" style="width: 15px; height: 15px;" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-          <span>Edit Profile</span>
-        </button>
-        <button id="studentLogoutBtn" class="btn danger sm">
-          <svg class="icon" style="width: 15px; height: 15px;" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-          <span>Sign Out</span>
-        </button>
-      </div>
-    </div>
-
-    <div class="profile-card">
-      <div id="portalAvatarBox" class="avatar-box" style="width: 56px; height: 56px;">
-        <svg class="icon" style="width: 22px; height: 22px;" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-      </div>
-      <div style="flex: 1; min-width: 0;">
-        <div id="portalNameLabel" style="font-weight: 800; font-size: 0.96rem;">Candidate</div>
-        <div id="portalDetailsLabel" class="profile-meta">Age • Phone • State • School</div>
-      </div>
-    </div>
-
-    <p style="font-size: 0.84rem; color: var(--muted); margin: 0 0 8px;">
-      Enter your assigned Exam Number to start your test. Minimizing or closing during the exam auto-submits.
-    </p>
-
-    <label for="examNumberInput">Exam Number / Code</label>
-    <input type="text" id="examNumberInput" placeholder="e.g. MOCK2027 or JAMB-001" autocomplete="off" />
-
-    <label for="candidateCodeInput">Candidate Reg / Code</label>
-    <input type="text" id="candidateCodeInput" placeholder="e.g. CBT-1024" autocomplete="off" />
-
-    <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px;">
-      <button id="startExamBtn" class="btn" style="flex: 1;">
-        <svg class="icon" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-        <span>Start Exam</span>
-      </button>
-      <button id="checkResultBtn" class="btn ghost" style="flex: 1;">
-        <svg class="icon" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-        <span>Result</span>
-      </button>
-    </div>
-    <div id="entryMsg" class="msg err"></div>
-  </div>
-
-  <!-- 2. JAMB CBT EXAM SCREEN -->
-  <div id="examScreen" class="hidden">
-    <div class="jamb-bar">
-      <div class="jamb-meta">
-        <img id="examHeaderAvatar" class="avatar-sm hidden" alt="Candidate Photo" />
-        <div>
-          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-            <span class="jamb-badge">JAMB CBT</span>
-            <strong id="examHeaderTitle" style="font-size: 0.95rem;">Mock Exam</strong>
+        <div class="metrics">
+          <div class="metric">
+            <div class="metric-val" id="doneCount">0 / 6</div>
+            <div class="metric-lbl">Lessons Done</div>
           </div>
-          <small id="studentHeaderInfo" style="opacity: 0.92;"></small>
+          <div class="metric">
+            <div class="metric-val" id="mainCodeText">-</div>
+            <div class="metric-lbl">Main Exam Code</div>
+          </div>
+          <div class="metric">
+            <div class="metric-val" id="boardStateText">-</div>
+            <div class="metric-lbl">Leaderboard</div>
+          </div>
         </div>
-      </div>
+      </section>
 
-      <div class="jamb-right">
-        <button id="openCalcBtn" class="btn ghost icon-btn" title="JAMB Calculator" aria-label="Open Calculator">
-          <svg class="icon" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="8" y2="10.01"/><line x1="12" y1="10" x2="12" y2="10.01"/><line x1="16" y1="10" x2="16" y2="10.01"/><line x1="8" y1="14" x2="8" y2="14.01"/><line x1="12" y1="14" x2="12" y2="14.01"/><line x1="16" y1="14" x2="16" y2="14.01"/><line x1="8" y1="18" x2="8" y2="18.01"/><line x1="12" y1="18" x2="12" y2="18.01"/><line x1="16" y1="18" x2="16" y2="18.01"/></svg>
-        </button>
-
-        <div id="timerDisplay" class="timer-box">
-          <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-          <span id="timerText">120:00</span>
-        </div>
-
-        <button id="submitExamBtn" class="btn danger sm" title="Submit Exam">
-          <svg class="icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
-          <span>Submit</span>
-        </button>
-      </div>
-    </div>
-
-    <div id="subjectTabs" class="subject-tabs"></div>
-
-    <div class="glass">
-      <div class="q-top">
-        <strong id="qCounterLabel" style="color: var(--emerald-dark); font-size: 0.95rem;">Question 1</strong>
-        <span class="jamb-badge" style="background: var(--emerald-soft); color: var(--emerald-dark); border-color: transparent;">
-          <span id="currentSubjectName">Subject</span>
-        </span>
-      </div>
-
-      <div id="questionBody" class="q-text"></div>
-
-      <div id="diagramWrapper" class="diagram-box hidden">
-        <img id="questionDiagram" class="q-diagram" alt="Question Diagram" title="Tap to zoom diagram" />
-        <span class="zoom-hint">
-          <svg class="icon" style="width: 14px; height: 14px;" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
-          <span>Tap to Zoom</span>
-        </span>
-      </div>
-
-      <div id="optionsContainer"></div>
-
-      <div class="nav-bar">
-        <div style="display: flex; gap: 8px;">
-          <button id="prevBtn" class="btn ghost icon-btn" title="Previous Question" aria-label="Previous">
-            <svg class="icon" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
-          </button>
-          <button id="nextBtn" class="btn icon-btn" title="Next Question" aria-label="Next">
-            <svg class="icon" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
-          </button>
+      <!-- LESSONS -->
+      <section id="lessons" class="glass-panel box">
+        <div class="box-head">
+          <h2 class="box-title">Lessons</h2>
+          <span style="font-size: 0.8rem; color: var(--muted); font-weight: 600;">Select a lesson to view notes</span>
         </div>
 
-        <button id="zoomBtn" class="btn ghost sm hidden">
-          <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
-          <span>Zoom Diagram</span>
-        </button>
-      </div>
+        <div id="subjectTabs" class="tabs"></div>
+        <div id="lessonGrid" class="lesson-list"></div>
+      </section>
+
+      <!-- CLASS SCHEDULE -->
+      <section class="glass-panel box">
+        <div class="box-head">
+          <h2 class="box-title">Class Schedule</h2>
+        </div>
+
+        <div class="schedule-grid">
+          <div class="glass-sub sched-item">
+            <div class="sched-day">Monday &amp; Tuesday</div>
+            <div class="sched-title">English &amp; Core Sciences</div>
+            <div class="sched-sub">Concept teaching and topic drills</div>
+          </div>
+          <div class="glass-sub sched-item">
+            <div class="sched-day">Wednesday &amp; Thursday</div>
+            <div class="sched-title">Mathematics &amp; Electives</div>
+            <div class="sched-sub">Problem solving and past questions</div>
+          </div>
+          <div class="glass-sub sched-item">
+            <div class="sched-day">Friday</div>
+            <div class="sched-title">Revision &amp; Corrections</div>
+            <div class="sched-sub">Reviewing common mistakes</div>
+          </div>
+          <div class="glass-sub sched-item">
+            <div class="sched-day">Saturday</div>
+            <div class="sched-title">Main CBT Assessment</div>
+            <div class="sched-sub">Timed test and released rankings</div>
+          </div>
+        </div>
+      </section>
     </div>
 
-    <div id="paletteSection" class="glass">
-      <div style="font-weight: 700; font-size: 0.88rem; color: var(--muted);">Question Navigator</div>
-      <div id="questionPalette" class="palette"></div>
-    </div>
+    <!-- SIDEBAR: STUDENT LEADERBOARD -->
+    <aside class="glass-panel side-board">
+      <div class="board-top">
+        <h2 class="box-title">Leaderboard</h2>
+        <span id="sideCodeBadge" class="exam-chip">-</span>
+      </div>
+      <p class="board-caption">
+        Active main exam students. Resets automatically when a new main exam starts.
+      </p>
+      <div id="sideBoardList" class="lb-items">
+        <div class="glass-sub" style="padding: 14px; font-size: 0.84rem; color: var(--muted);">Loading...</div>
+      </div>
+    </aside>
+
   </div>
 
-  <!-- 3A. STRICT PENDING RELEASE LOCK SCREEN -->
-  <div id="pendingScreen" class="glass hidden" style="max-width: 520px; margin: 32px auto;">
-    <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px;">
-      <div style="display: flex; align-items: center; gap: 8px;">
-        <svg class="icon" style="color: var(--amber);" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-        <h2 style="margin: 0; font-size: 1.15rem;">Submission Recorded</h2>
-      </div>
-      <button id="pendingBackBtn" class="btn ghost sm">
-        <svg class="icon" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-        <span>Portal</span>
-      </button>
+  <footer class="glass-panel footer">
+    <div><strong>LA2 COACHING CENTER</strong></div>
+    <div>
+      <a href="index.html" style="color: var(--emerald-deep); font-weight: 700; text-decoration: none; margin-right: 14px;">CBT Portal</a>
+      <a href="admin.html" style="color: var(--muted); font-weight: 700; text-decoration: none;">Tutor Admin</a>
     </div>
-    <div id="pendingBody"></div>
-  </div>
-
-  <!-- 3B. RELEASED RESULT & GREEN/RED CORRECTIONS SCREEN -->
-  <div id="resultScreen" class="hidden">
-    <div class="glass">
-      <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
-        <h2 id="resultHeading" style="margin: 0;">Result Sheet</h2>
-        <button id="backToPortalBtn" class="btn ghost sm">
-          <svg class="icon" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-          <span>Portal</span>
-        </button>
-      </div>
-      <div id="resultStatusBox" style="margin-top: 12px;"></div>
-    </div>
-
-    <div id="boardGlass" class="glass">
-      <h3>Main Exam Leaderboard (<span id="boardMainCode">-</span>)</h3>
-      <table>
-        <thead>
-          <tr>
-            <th>Pos</th>
-            <th>Candidate</th>
-            <th>Code</th>
-            <th>Score (/400)</th>
-          </tr>
-        </thead>
-        <tbody id="leaderboardBody"></tbody>
-      </table>
-    </div>
-
-    <div class="glass">
-      <h3>Corrections (Green = Correct, Red = Missed / Unanswered)</h3>
-      <div id="correctionsContainer"></div>
-    </div>
-  </div>
+  </footer>
 
 </div>
 
-<!-- EDIT CANDIDATE PROFILE MODAL -->
-<div id="profileModal" class="modal-backdrop hidden">
-  <div class="modal-card">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-      <strong style="color: var(--emerald-dark); font-size: 1rem;">Candidate Profile & Details</strong>
-      <button id="closeProfileModalBtn" class="btn danger icon-btn" aria-label="Close Profile Modal">
-        <svg class="icon" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-      </button>
+<!-- LESSON MODAL -->
+<div id="lessonModal" class="backdrop hidden">
+  <div class="modal-box">
+    <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+      <span id="mSubject" class="badge">Subject</span>
+      <button type="button" id="closeModalBtn" class="btn ghost sm">Close</button>
     </div>
 
-    <label>Candidate Picture</label>
-    <div class="avatar-row">
-      <div id="editAvatarPreview" class="avatar-box">
-        <svg class="icon" style="width: 24px; height: 24px;" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-      </div>
-      <div style="flex: 1;">
-        <input type="file" id="editPhotoFile" accept="image/*" style="padding: 7px;" />
-      </div>
+    <h3 id="mTitle" style="margin: 12px 0 4px; font-size: 1.18rem; color: var(--emerald-deep);"></h3>
+    <div id="mDuration" style="font-size: 0.78rem; color: var(--muted); font-weight: 600; margin-bottom: 12px;"></div>
+
+    <p id="mBody" style="margin: 0; font-size: 0.92rem; line-height: 1.6;"></p>
+
+    <div class="note-box">
+      <strong>Key Formula / Rule:</strong>
+      <div id="mKey" style="margin-top: 4px; font-weight: 600;"></div>
     </div>
 
-    <label for="editFullName">Full Name</label>
-    <input type="text" id="editFullName" />
-
-    <div class="grid-2">
-      <div>
-        <label for="editAge">Age</label>
-        <input type="number" id="editAge" min="10" max="90" />
-      </div>
-      <div>
-        <label for="editPhone">Phone Number</label>
-        <input type="tel" id="editPhone" />
-      </div>
-    </div>
-
-    <div class="grid-2">
-      <div>
-        <label for="editGender">Gender</label>
-        <select id="editGender">
-          <option value="">Select gender</option>
-          <option value="Male">Male</option>
-          <option value="Female">Female</option>
-        </select>
-      </div>
-      <div>
-        <label for="editCode">Candidate Reg / Code</label>
-        <input type="text" id="editCode" />
-      </div>
-    </div>
-
-    <div class="grid-2">
-      <div>
-        <label for="editState">State</label>
-        <input type="text" id="editState" />
-      </div>
-      <div>
-        <label for="editSchool">School / Center</label>
-        <input type="text" id="editSchool" />
-      </div>
-    </div>
-
-    <button id="saveProfileBtn" class="btn" style="width: 100%; margin-top: 14px;">
-      <svg class="icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
-      <span>Save Profile Details</span>
-    </button>
-    <div id="profileMsg" class="msg"></div>
-  </div>
-</div>
-
-<!-- BOTTOM MONITORING BAR -->
-<div id="bottomMonitor" class="monitor-bar hidden">
-  <div class="monitor-inner">
-    <div class="monitor-stats">
-      <span class="stat-chip">
-        <svg class="icon" style="width: 15px; height: 15px;" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-        <span id="monCurrentNo">Q 1/1</span>
-      </span>
-      <span class="stat-chip">
-        <svg class="icon" style="width: 15px; height: 15px;" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
-        <span id="monAnswered">Done: 0</span>
-      </span>
-      <span class="stat-chip warn">
-        <svg class="icon" style="width: 15px; height: 15px;" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-        <span id="monLeft">Left: 0</span>
-      </span>
-    </div>
-    <button id="jumpPaletteBtn" class="btn ghost sm">
-      <svg class="icon" style="width: 15px; height: 15px;" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-      <span>Numbers</span>
-    </button>
-  </div>
-</div>
-
-<!-- DIAGRAM ZOOM MODAL -->
-<div id="zoomModal" class="modal-backdrop hidden">
-  <div class="modal-card">
-    <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
-      <strong style="color: var(--emerald-dark);">Diagram Viewer</strong>
-      <div style="display: flex; gap: 6px;">
-        <button id="zoomInBtn" class="btn ghost icon-btn" title="Zoom In" aria-label="Zoom In">
-          <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
-        </button>
-        <button id="zoomOutBtn" class="btn ghost icon-btn" title="Zoom Out" aria-label="Zoom Out">
-          <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
-        </button>
-        <button id="zoomResetBtn" class="btn ghost sm">100%</button>
-        <button id="closeZoomBtn" class="btn danger icon-btn" title="Close" aria-label="Close Zoom">
-          <svg class="icon" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
-      </div>
-    </div>
-    <div class="zoom-stage">
-      <img id="zoomModalImg" alt="Zoomed Diagram" />
+    <div style="display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 16px;">
+      <button type="button" id="mDoneBtn" class="btn ghost sm">Mark Completed</button>
+      <a href="index.html" class="btn sm">Go to CBT</a>
     </div>
   </div>
 </div>
 
-<!-- JAMB CALCULATOR MODAL -->
-<div id="calcModal" class="modal-backdrop hidden">
-  <div class="modal-card calc-card">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-      <strong style="font-size: 0.92rem;">JAMB CBT Calculator</strong>
-      <button id="closeCalcBtn" class="btn danger sm" style="padding: 5px 9px;">
-        <svg class="icon" style="width: 15px; height: 15px;" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-      </button>
-    </div>
-    <div id="calcDisplay" class="calc-screen">0</div>
-    <div class="calc-grid">
-      <button type="button" class="calc-key clr" data-k="C">C</button>
-      <button type="button" class="calc-key op" data-k="BACK">⌫</button>
-      <button type="button" class="calc-key op" data-k="SQRT">√</button>
-      <button type="button" class="calc-key op" data-k="/">÷</button>
-
-      <button type="button" class="calc-key" data-k="7">7</button>
-      <button type="button" class="calc-key" data-k="8">8</button>
-      <button type="button" class="calc-key" data-k="9">9</button>
-      <button type="button" class="calc-key op" data-k="*">×</button>
-
-      <button type="button" class="calc-key" data-k="4">4</button>
-      <button type="button" class="calc-key" data-k="5">5</button>
-      <button type="button" class="calc-key" data-k="6">6</button>
-      <button type="button" class="calc-key op" data-k="-">−</button>
-
-      <button type="button" class="calc-key" data-k="1">1</button>
-      <button type="button" class="calc-key" data-k="2">2</button>
-      <button type="button" class="calc-key" data-k="3">3</button>
-      <button type="button" class="calc-key op" data-k="+">+</button>
-
-      <button type="button" class="calc-key" data-k="0">0</button>
-      <button type="button" class="calc-key" data-k=".">.</button>
-      <button type="button" class="calc-key op" data-k="%">%</button>
-      <button type="button" class="calc-key eq" data-k="=">=</button>
-    </div>
-  </div>
-</div>
+<script>
+  // Reliable navigation fallback for CBT portal links
+  ["navCbtLink", "heroCbtBtn"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.addEventListener("click", (e) => {
+        const href = el.getAttribute("href");
+        if (href) {
+          e.preventDefault();
+          window.location.href = href;
+        }
+      });
+    }
+  });
+</script>
 
 <script type="module">
-  import { db, auth } from "./firebase-config.js";
-  import {
-    createUserWithEmailAndPassword,
-    signInWithEmailAndPassword,
-    signOut,
-    onAuthStateChanged,
-    updateProfile
-  } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+  import { db } from "./firebase-config.js";
   import {
     doc,
     getDoc,
-    setDoc,
     collection,
     getDocs,
     query,
-    where,
-    serverTimestamp
+    where
   } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
-  const authScreen = document.getElementById("authScreen");
-  const entryScreen = document.getElementById("entryScreen");
-  const examScreen = document.getElementById("examScreen");
-  const pendingScreen = document.getElementById("pendingScreen");
-  const resultScreen = document.getElementById("resultScreen");
-  const bottomMonitor = document.getElementById("bottomMonitor");
-
-  let isSignupMode = false;
-  let currentUser = null;
-  let signupPhotoData = "";
-  let editPhotoData = "";
-
-  let studentProfile = {
-    uid: "",
-    fullName: "",
-    age: "",
-    phone: "",
-    gender: "",
-    state: "",
-    school: "",
-    candidateCode: "",
-    photoUrl: ""
-  };
-
-  let allQuestions = [];
-  let subjects = [];
-  let activeSubject = "";
-  let subjectQuestions = [];
-  let currentIndex = 0;
-  let userAnswers = {};
-  let sessionMeta = { examCode: "", candidateCode: "", studentName: "", uid: "" };
-  let timerInterval = null;
-  let secondsRemaining = 0;
-  let isExamActive = false;
-  let isSubmitting = false;
-
-  function shuffleArray(list) {
-    const arr = [...list];
-    for (let i = arr.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [arr[i], arr[j]] = [arr[j], arr[i]];
+  const LESSONS = [
+    {
+      id: "l1",
+      subject: "English",
+      title: "Concord & Sentence Structure",
+      duration: "25 mins",
+      summary: "Agreement between subject and verb across compound and intervening phrases.",
+      body: "Match the verb strictly to the true subject noun rather than words placed between the subject and the verb. Pay close attention to collective nouns, indefinite pronouns, and paired conjunctions.",
+      key: "Subjects joined by 'with', 'as well as', or 'in addition to' keep agreement with the leading subject."
+    },
+    {
+      id: "l2",
+      subject: "Mathematics",
+      title: "Indices & Logarithms",
+      duration: "30 mins",
+      summary: "Laws of exponents, base conversion, and solving exponential equations.",
+      body: "Rewrite terms using common bases whenever possible, apply product and quotient laws carefully, and convert between index and logarithm form to solve equations cleanly.",
+      key: "log_a(xy) = log_a(x) + log_a(y),   log_a(x/y) = log_a(x) - log_a(y),   log_a(x^n) = n·log_a(x)."
+    },
+    {
+      id: "l3",
+      subject: "Chemistry",
+      title: "Matter, Atoms & Relative Atomic Mass",
+      duration: "25 mins",
+      summary: "Isotopes, subatomic particles, and weighted relative atomic mass calculations.",
+      body: "Isotopes of an element have equal proton numbers but different neutron numbers. Relative atomic mass reflects the weighted average of naturally occurring isotopes.",
+      key: "Ar = (m1 × p1 + m2 × p2) / 100"
+    },
+    {
+      id: "l4",
+      subject: "Physics",
+      title: "Motion, Forces & Work",
+      duration: "30 mins",
+      summary: "Equations of motion, Newton's laws, momentum, and energy transfer.",
+      body: "Convert all quantities to standard SI units first, identify whether acceleration is uniform, and apply conservation laws where external net force is zero.",
+      key: "v = u + at,   s = ut + ½at²,   v² = u² + 2as,   F = ma"
+    },
+    {
+      id: "l5",
+      subject: "Biology",
+      title: "Cells, Osmosis & Genetics",
+      duration: "25 mins",
+      summary: "Cell organelles, water movement across membranes, and inheritance ratios.",
+      body: "Review organelle roles inside plant and animal cells, distinguish diffusion from osmosis, and trace dominant and recessive alleles in basic crosses.",
+      key: "Osmosis: net movement of water from dilute to more concentrated solution across a semi-permeable membrane."
+    },
+    {
+      id: "l6",
+      subject: "Government",
+      title: "Constitutions & Arms of Government",
+      duration: "20 mins",
+      summary: "Separation of powers, checks and balances, and systems of government.",
+      body: "Understand how legislative, executive, and judicial powers are shared or separated in presidential and parliamentary systems, and how checks and balances prevent abuse.",
+      key: "Checks and balances allow each arm of government to limit excesses of the other arms."
     }
-    return arr;
+  ];
+
+  const DONE_KEY = "la2_done_v1";
+  let doneSet = new Set(JSON.parse(localStorage.getItem(DONE_KEY) || "[]"));
+  let currentFilter = "All";
+  let currentLesson = null;
+
+  function updateDoneMetric() {
+    document.getElementById("doneCount").textContent = `${doneSet.size} / ${LESSONS.length}`;
   }
 
-  function formatSubmissionDateTime(ts) {
-    let d = null;
-    if (ts && typeof ts.toDate === "function") {
-      d = ts.toDate();
-    } else if (ts && typeof ts.seconds === "number") {
-      d = new Date(ts.seconds * 1000);
-    } else if (ts instanceof Date) {
-      d = ts;
-    }
-    if (!d || Number.isNaN(d.getTime())) {
-      return { dateText: "Date unavailable", timeText: "Time unavailable" };
-    }
-    return {
-      dateText: d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }),
-      timeText: d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", second: "2-digit" })
-    };
+  function saveDone() {
+    localStorage.setItem(DONE_KEY, JSON.stringify([...doneSet]));
+    updateDoneMetric();
   }
 
-  function showAuthMsg(text, isOk = false) {
-    const el = document.getElementById("authMsg");
-    el.textContent = text;
-    el.className = "msg " + (isOk ? "ok" : "err");
-  }
-
-  function showEntryMsg(text, isOk = false) {
-    const el = document.getElementById("entryMsg");
-    el.textContent = text;
-    el.className = "msg " + (isOk ? "ok" : "err");
-  }
-
-  function setAvatarBox(boxEl, src) {
-    if (src) {
-      boxEl.innerHTML = `<img src="${src}" alt="Candidate Photo" />`;
-    } else {
-      boxEl.innerHTML = `<svg class="icon" style="width: 24px; height: 24px;" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`;
-    }
-  }
-
-  function compressPhotoFile(file, maxWidth = 360, quality = 0.72) {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        const img = new Image();
-        img.onload = () => {
-          const scale = Math.min(1, maxWidth / img.width);
-          const canvas = document.createElement("canvas");
-          canvas.width = Math.round(img.width * scale);
-          canvas.height = Math.round(img.height * scale);
-          const ctx = canvas.getContext("2d");
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          resolve(canvas.toDataURL("image/jpeg", quality));
-        };
-        img.onerror = reject;
-        img.src = ev.target.result;
-      };
-      reader.onerror = reject;
-      reader.readAsDataURL(file);
-    });
-  }
-
-  document.getElementById("signupPhotoFile").addEventListener("change", async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    try {
-      const compressed = await compressPhotoFile(file);
-      if (compressed.length > 500000) {
-        showAuthMsg("Photo is still large. Pick a smaller picture.");
-        return;
-      }
-      signupPhotoData = compressed;
-      setAvatarBox(document.getElementById("signupAvatarPreview"), signupPhotoData);
-      showAuthMsg("Picture attached.", true);
-    } catch (err) {
-      showAuthMsg("Photo error: " + err.message);
-    }
-  });
-
-  document.getElementById("editPhotoFile").addEventListener("change", async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    try {
-      const compressed = await compressPhotoFile(file);
-      if (compressed.length > 500000) {
-        document.getElementById("profileMsg").textContent = "Photo too large. Pick a smaller one.";
-        document.getElementById("profileMsg").className = "msg err";
-        return;
-      }
-      editPhotoData = compressed;
-      setAvatarBox(document.getElementById("editAvatarPreview"), editPhotoData);
-    } catch (err) {
-      document.getElementById("profileMsg").textContent = "Photo error: " + err.message;
-      document.getElementById("profileMsg").className = "msg err";
-    }
-  });
-
-  function setActiveScreen(screen) {
-    authScreen.classList.add("hidden");
-    entryScreen.classList.add("hidden");
-    examScreen.classList.add("hidden");
-    pendingScreen.classList.add("hidden");
-    resultScreen.classList.add("hidden");
-    screen.classList.remove("hidden");
-
-    if (screen === examScreen) {
-      bottomMonitor.classList.remove("hidden");
-    } else {
-      bottomMonitor.classList.add("hidden");
-    }
-  }
-
-  function renderCandidateSummary() {
-    setAvatarBox(document.getElementById("portalAvatarBox"), studentProfile.photoUrl);
-    document.getElementById("portalNameLabel").textContent =
-      studentProfile.fullName || "Candidate";
-
-    const parts = [];
-    if (studentProfile.age) parts.push(`Age: ${studentProfile.age}`);
-    if (studentProfile.phone) parts.push(`Tel: ${studentProfile.phone}`);
-    if (studentProfile.gender) parts.push(studentProfile.gender);
-    if (studentProfile.state) parts.push(studentProfile.state);
-    if (studentProfile.school) parts.push(studentProfile.school);
-
-    document.getElementById("portalDetailsLabel").textContent =
-      parts.length ? parts.join(" • ") : (currentUser?.email || "");
-
-    if (studentProfile.candidateCode) {
-      document.getElementById("candidateCodeInput").value = studentProfile.candidateCode;
-    }
-  }
-
-  document.getElementById("showLoginTab").addEventListener("click", () => {
-    isSignupMode = false;
-    document.getElementById("showLoginTab").classList.add("active");
-    document.getElementById("showSignupTab").classList.remove("active");
-    document.getElementById("signupExtraFields").classList.add("hidden");
-    document.getElementById("authBtnLabel").textContent = "Sign In to Account";
-    showAuthMsg("");
-  });
-
-  document.getElementById("showSignupTab").addEventListener("click", () => {
-    isSignupMode = true;
-    document.getElementById("showSignupTab").classList.add("active");
-    document.getElementById("showLoginTab").classList.remove("active");
-    document.getElementById("signupExtraFields").classList.remove("hidden");
-    document.getElementById("authBtnLabel").textContent = "Create Candidate Account";
-    showAuthMsg("");
-  });
-
-  document.getElementById("authSubmitBtn").addEventListener("click", async () => {
-    const email = document.getElementById("authEmail").value.trim();
-    const password = document.getElementById("authPassword").value;
-    const fullName = document.getElementById("authFullName").value.trim().replace(/\s+/g, " ");
-    const age = document.getElementById("authAge").value.trim();
-    const phone = document.getElementById("authPhone").value.trim();
-    const gender = document.getElementById("authGender").value;
-    const state = document.getElementById("authState").value.trim();
-    const school = document.getElementById("authSchool").value.trim();
-    const defaultCode = document.getElementById("authDefaultCode").value.trim().toUpperCase();
-
-    if (!email || !password) {
-      showAuthMsg("Enter your email address and password.");
-      return;
-    }
-
-    if (isSignupMode) {
-      if (fullName.length < 3) {
-        showAuthMsg("Enter your full name (at least 3 characters).");
-        return;
-      }
-      if (!age || Number(age) < 10 || Number(age) > 90) {
-        showAuthMsg("Enter a valid age (10–90).");
-        return;
-      }
-      if (phone.length < 7) {
-        showAuthMsg("Enter a valid phone number.");
-        return;
-      }
-      if (defaultCode && !/^[A-Z0-9_-]{3,20}$/.test(defaultCode)) {
-        showAuthMsg("Candidate code must be 3–20 letters/numbers.");
-        return;
-      }
-    }
-
-    showAuthMsg(isSignupMode ? "Saving candidate profile..." : "Signing in...", true);
-
-    try {
-      if (isSignupMode) {
-        const cred = await createUserWithEmailAndPassword(auth, email, password);
-        const codeToUse = defaultCode || `CBT-${cred.user.uid.slice(0, 6).toUpperCase()}`;
-        await updateProfile(cred.user, { displayName: fullName });
-        await setDoc(doc(db, "students", cred.user.uid), {
-          uid: cred.user.uid,
-          email,
-          fullName,
-          age: Number(age),
-          phone,
-          gender,
-          state,
-          school,
-          candidateCode: codeToUse,
-          photoUrl: signupPhotoData || "",
-          createdAt: serverTimestamp()
-        });
-      } else {
-        await signInWithEmailAndPassword(auth, email, password);
-      }
-      showAuthMsg("");
-    } catch (err) {
-      showAuthMsg(err.message);
-    }
-  });
-
-  onAuthStateChanged(auth, async (user) => {
-    currentUser = user || null;
-    if (user) {
-      let profileData = {
-        uid: user.uid,
-        fullName: user.displayName || user.email.split("@")[0],
-        age: "",
-        phone: "",
-        gender: "",
-        state: "",
-        school: "",
-        candidateCode: `CBT-${user.uid.slice(0, 6).toUpperCase()}`,
-        photoUrl: ""
-      };
-
-      try {
-        const snap = await getDoc(doc(db, "students", user.uid));
-        if (snap.exists()) {
-          const d = snap.data();
-          profileData = {
-            uid: user.uid,
-            fullName: d.fullName || profileData.fullName,
-            age: d.age || "",
-            phone: d.phone || "",
-            gender: d.gender || "",
-            state: d.state || "",
-            school: d.school || "",
-            candidateCode: (d.candidateCode || profileData.candidateCode).toUpperCase(),
-            photoUrl: d.photoUrl || ""
-          };
-        }
-      } catch (_) {}
-
-      studentProfile = profileData;
-      renderCandidateSummary();
-
-      if (!isExamActive) {
-        setActiveScreen(entryScreen);
-      }
-    } else {
-      isExamActive = false;
-      clearInterval(timerInterval);
-      setActiveScreen(authScreen);
-    }
-  });
-
-  document.getElementById("openProfileModalBtn").addEventListener("click", () => {
-    editPhotoData = studentProfile.photoUrl || "";
-    setAvatarBox(document.getElementById("editAvatarPreview"), editPhotoData);
-    document.getElementById("editFullName").value = studentProfile.fullName || "";
-    document.getElementById("editAge").value = studentProfile.age || "";
-    document.getElementById("editPhone").value = studentProfile.phone || "";
-    document.getElementById("editGender").value = studentProfile.gender || "";
-    document.getElementById("editCode").value = studentProfile.candidateCode || "";
-    document.getElementById("editState").value = studentProfile.state || "";
-    document.getElementById("editSchool").value = studentProfile.school || "";
-    document.getElementById("profileMsg").textContent = "";
-    document.getElementById("profileModal").classList.remove("hidden");
-  });
-
-  document.getElementById("closeProfileModalBtn").addEventListener("click", () => {
-    document.getElementById("profileModal").classList.add("hidden");
-  });
-
-  document.getElementById("saveProfileBtn").addEventListener("click", async () => {
-    if (!currentUser) return;
-    const fullName = document.getElementById("editFullName").value.trim().replace(/\s+/g, " ");
-    const age = document.getElementById("editAge").value.trim();
-    const phone = document.getElementById("editPhone").value.trim();
-    const gender = document.getElementById("editGender").value;
-    const code = document.getElementById("editCode").value.trim().toUpperCase();
-    const state = document.getElementById("editState").value.trim();
-    const school = document.getElementById("editSchool").value.trim();
-    const msgEl = document.getElementById("profileMsg");
-
-    if (fullName.length < 3 || !/^[A-Z0-9_-]{3,20}$/.test(code)) {
-      msgEl.textContent = "Enter a valid full name and candidate code.";
-      msgEl.className = "msg err";
-      return;
-    }
-
-    try {
-      const updated = {
-        uid: currentUser.uid,
-        email: currentUser.email,
-        fullName,
-        age: age ? Number(age) : "",
-        phone,
-        gender,
-        state,
-        school,
-        candidateCode: code,
-        photoUrl: editPhotoData || "",
-        updatedAt: serverTimestamp()
-      };
-      await setDoc(doc(db, "students", currentUser.uid), updated, { merge: true });
-      await updateProfile(currentUser, { displayName: fullName });
-
-      studentProfile = { ...studentProfile, ...updated };
-      renderCandidateSummary();
-      msgEl.textContent = "Profile saved!";
-      msgEl.className = "msg ok";
-      setTimeout(() => {
-        document.getElementById("profileModal").classList.add("hidden");
-      }, 600);
-    } catch (err) {
-      msgEl.textContent = "Save failed: " + err.message;
-      msgEl.className = "msg err";
-    }
-  });
-
-  document.getElementById("studentLogoutBtn").addEventListener("click", async () => {
-    await signOut(auth);
-  });
-
-  function validateExamGate(examCode, candidateCode) {
-    if (!/^[A-Z0-9_-]{3,20}$/.test(examCode)) {
-      return "Enter a valid Exam Number / Code (3–20 characters, no spaces).";
-    }
-    if (!/^[A-Z0-9_-]{3,20}$/.test(candidateCode)) {
-      return "Enter a valid Candidate Code (3–20 characters, no spaces).";
-    }
-    return "";
-  }
-
-  document.getElementById("startExamBtn").addEventListener("click", async () => {
-    if (!currentUser) {
-      setActiveScreen(authScreen);
-      return;
-    }
-
-    const examCode = document.getElementById("examNumberInput").value.trim().toUpperCase();
-    const candidateCode = document.getElementById("candidateCodeInput").value.trim().toUpperCase();
-
-    const gateErr = validateExamGate(examCode, candidateCode);
-    if (gateErr) {
-      showEntryMsg(gateErr);
-      return;
-    }
-
-    showEntryMsg("Checking Exam Number...", true);
-
-    try {
-      const examSnap = await getDoc(doc(db, "exams", examCode));
-      if (!examSnap.exists()) {
-        showEntryMsg(`Exam Number "${examCode}" was not found.`);
-        return;
-      }
-
-      const examData = examSnap.data();
-      if (!examData.isOpenForExam) {
-        showEntryMsg("This exam is currently closed by the tutor.");
-        return;
-      }
-
-      const resultDocId = `${examCode}_${candidateCode}`;
-      const existing = await getDoc(doc(db, "results", resultDocId));
-      if (existing.exists()) {
-        showEntryMsg(`Exam "${examCode}" already submitted under code "${candidateCode}". Tap Result to check.`);
-        return;
-      }
-
-      const qSnap = await getDocs(query(collection(db, "questions"), where("examCode", "==", examCode)));
-      if (qSnap.empty) {
-        showEntryMsg("No questions uploaded for this exam yet.");
-        return;
-      }
-
-      const rawList = [];
-      qSnap.forEach((d) => rawList.push({ id: d.id, ...d.data() }));
-
-      subjects = [...new Set(rawList.map((q) => q.subject))];
-      allQuestions = [];
-      subjects.forEach((subj) => {
-        allQuestions.push(...shuffleArray(rawList.filter((q) => q.subject === subj)));
-      });
-
-      sessionMeta = {
-        examCode,
-        candidateCode,
-        studentName: studentProfile.fullName,
-        uid: currentUser.uid
-      };
-
-      userAnswers = {};
-      activeSubject = subjects[0];
-      currentIndex = 0;
-      isExamActive = true;
-      isSubmitting = false;
-
-      const headerAvatar = document.getElementById("examHeaderAvatar");
-      if (studentProfile.photoUrl) {
-        headerAvatar.src = studentProfile.photoUrl;
-        headerAvatar.classList.remove("hidden");
-      } else {
-        headerAvatar.classList.add("hidden");
-      }
-
-      document.getElementById("examHeaderTitle").textContent = `${examData.title} • #${examCode}`;
-      document.getElementById("studentHeaderInfo").textContent =
-        `${sessionMeta.studentName} (${sessionMeta.candidateCode})`;
-
-      renderSubjectTabs();
-      selectSubject(activeSubject);
-      startTimer((examData.durationMinutes || 120) * 60);
-      showEntryMsg("");
-      setActiveScreen(examScreen);
-    } catch (err) {
-      showEntryMsg("Could not start exam: " + err.message);
-    }
-  });
-
-  function renderSubjectTabs() {
+  function renderTabs() {
+    const list = ["All", ...new Set(LESSONS.map((x) => x.subject))];
     const tabsEl = document.getElementById("subjectTabs");
-    tabsEl.innerHTML = subjects.map((subj) => `
-      <button type="button" class="sub-tab ${subj === activeSubject ? "active" : ""}" data-subj="${subj}">
-        <span>${subj}</span>
-      </button>
+    tabsEl.innerHTML = list.map((s) => `
+      <button type="button" class="tab ${s === currentFilter ? "active" : ""}" data-s="${s}">${s}</button>
     `).join("");
 
-    tabsEl.querySelectorAll(".sub-tab").forEach((btn) => {
-      btn.addEventListener("click", () => selectSubject(btn.getAttribute("data-subj")));
-    });
-  }
-
-  function selectSubject(subj) {
-    activeSubject = subj;
-    subjectQuestions = allQuestions.filter((q) => q.subject === subj);
-    currentIndex = 0;
-    renderSubjectTabs();
-    renderQuestion();
-  }
-
-  function renderQuestion() {
-    const q = subjectQuestions[currentIndex];
-    if (!q) return;
-
-    document.getElementById("qCounterLabel").textContent =
-      `Question ${currentIndex + 1} of ${subjectQuestions.length}`;
-    document.getElementById("currentSubjectName").textContent = activeSubject;
-    document.getElementById("questionBody").textContent = q.questionText;
-
-    const diagWrap = document.getElementById("diagramWrapper");
-    const diagImg = document.getElementById("questionDiagram");
-    const zoomBtn = document.getElementById("zoomBtn");
-
-    if (q.diagramUrl) {
-      diagImg.src = q.diagramUrl;
-      diagWrap.classList.remove("hidden");
-      zoomBtn.classList.remove("hidden");
-    } else {
-      diagImg.removeAttribute("src");
-      diagWrap.classList.add("hidden");
-      zoomBtn.classList.add("hidden");
-    }
-
-    const chosen = userAnswers[q.id] || "";
-    const optsEl = document.getElementById("optionsContainer");
-    optsEl.innerHTML = ["A", "B", "C", "D"].map((letter) => `
-      <div class="opt-card ${chosen === letter ? "selected" : ""}" data-opt="${letter}">
-        <span class="opt-letter">${letter}</span>
-        <span>${q.options?.[letter] || ""}</span>
-      </div>
-    `).join("");
-
-    optsEl.querySelectorAll(".opt-card").forEach((card) => {
-      card.addEventListener("click", () => {
-        userAnswers[q.id] = card.getAttribute("data-opt");
-        renderQuestion();
+    tabsEl.querySelectorAll(".tab").forEach((b) => {
+      b.addEventListener("click", () => {
+        currentFilter = b.getAttribute("data-s");
+        renderTabs();
+        renderLessons();
       });
     });
-
-    renderPalette();
-    updateBottomMonitor();
   }
 
-  function renderPalette() {
-    const palEl = document.getElementById("questionPalette");
-    palEl.innerHTML = subjectQuestions.map((q, idx) => {
-      const done = Boolean(userAnswers[q.id]);
-      const curr = idx === currentIndex;
+  function renderLessons() {
+    const grid = document.getElementById("lessonGrid");
+    const items = currentFilter === "All"
+      ? LESSONS
+      : LESSONS.filter((l) => l.subject === currentFilter);
+
+    grid.innerHTML = items.map((l) => {
+      const done = doneSet.has(l.id);
       return `
-        <button type="button" class="pal-btn ${done ? "answered" : ""} ${curr ? "current" : ""}" data-idx="${idx}">
-          ${idx + 1}
-        </button>
+        <div class="glass-sub lesson-card">
+          <div>
+            <div class="lesson-top">
+              <span class="badge">${l.subject}</span>
+              ${done ? `<span class="badge done">Done</span>` : `<span>${l.duration}</span>`}
+            </div>
+            <h3>${l.title}</h3>
+            <p>${l.summary}</p>
+          </div>
+          <div class="lesson-foot">
+            <span>${done ? "Completed" : l.duration}</span>
+            <button type="button" class="btn sm open-l" data-id="${l.id}">Open Lesson</button>
+          </div>
+        </div>
       `;
     }).join("");
 
-    palEl.querySelectorAll(".pal-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        currentIndex = Number(btn.getAttribute("data-idx"));
-        renderQuestion();
-      });
+    grid.querySelectorAll(".open-l").forEach((btn) => {
+      btn.addEventListener("click", () => openLesson(btn.getAttribute("data-id")));
     });
   }
 
-  function updateBottomMonitor() {
-    const answeredCount = Object.keys(userAnswers).length;
-    const totalCount = allQuestions.length;
-    const leftCount = Math.max(0, totalCount - answeredCount);
+  function openLesson(id) {
+    const lesson = LESSONS.find((x) => x.id === id);
+    if (!lesson) return;
+    currentLesson = lesson;
 
-    document.getElementById("monCurrentNo").textContent =
-      `Q ${currentIndex + 1}/${subjectQuestions.length} (${activeSubject})`;
-    document.getElementById("monAnswered").textContent = `Done: ${answeredCount}/${totalCount}`;
-    document.getElementById("monLeft").textContent = `Left: ${leftCount}`;
+    document.getElementById("mSubject").textContent = lesson.subject;
+    document.getElementById("mTitle").textContent = lesson.title;
+    document.getElementById("mDuration").textContent = `Duration: ${lesson.duration}`;
+    document.getElementById("mBody").textContent = lesson.body;
+    document.getElementById("mKey").textContent = lesson.key;
+    document.getElementById("mDoneBtn").textContent =
+      doneSet.has(lesson.id) ? "Completed (Undo)" : "Mark Completed";
+
+    document.getElementById("lessonModal").classList.remove("hidden");
   }
 
-  document.getElementById("jumpPaletteBtn").addEventListener("click", () => {
-    document.getElementById("paletteSection").scrollIntoView({ behavior: "smooth" });
+  document.getElementById("closeModalBtn").addEventListener("click", () => {
+    currentLesson = null;
+    document.getElementById("lessonModal").classList.add("hidden");
   });
 
-  document.getElementById("prevBtn").addEventListener("click", () => {
-    if (currentIndex > 0) {
-      currentIndex--;
-      renderQuestion();
-    }
+  document.getElementById("mDoneBtn").addEventListener("click", () => {
+    if (!currentLesson) return;
+    const id = currentLesson.id;
+    if (doneSet.has(id)) doneSet.delete(id);
+    else doneSet.add(id);
+    saveDone();
+    renderLessons();
+    document.getElementById("mDoneBtn").textContent =
+      doneSet.has(id) ? "Completed (Undo)" : "Mark Completed";
   });
 
-  document.getElementById("nextBtn").addEventListener("click", () => {
-    if (currentIndex < subjectQuestions.length - 1) {
-      currentIndex++;
-      renderQuestion();
-    } else {
-      const nextIdx = subjects.indexOf(activeSubject) + 1;
-      if (nextIdx < subjects.length) {
-        selectSubject(subjects[nextIdx]);
-      }
-    }
-  });
-
-  function startTimer(totalSecs) {
-    clearInterval(timerInterval);
-    secondsRemaining = totalSecs;
-    renderTimer();
-    timerInterval = setInterval(() => {
-      secondsRemaining--;
-      renderTimer();
-      if (secondsRemaining <= 0) {
-        clearInterval(timerInterval);
-        finalizeSubmission("time");
-      }
-    }, 1000);
-  }
-
-  function renderTimer() {
-    const safe = Math.max(0, secondsRemaining);
-    const mins = Math.floor(safe / 60);
-    const secs = safe % 60;
-    document.getElementById("timerText").textContent =
-      `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
-    if (safe <= 300) {
-      document.getElementById("timerDisplay").classList.add("low");
-    } else {
-      document.getElementById("timerDisplay").classList.remove("low");
-    }
-  }
-
-  document.getElementById("submitExamBtn").addEventListener("click", () => {
-    const left = allQuestions.length - Object.keys(userAnswers).length;
-    const ok = confirm(
-      left > 0
-        ? `You have ${left} unanswered question(s). Submit exam now?`
-        : "Submit your completed CBT exam?"
-    );
-    if (ok) finalizeSubmission("manual");
-  });
-
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden && isExamActive && !isSubmitting) {
-      finalizeSubmission("minimized");
-    }
-  });
-
-  window.addEventListener("pagehide", () => {
-    if (isExamActive && !isSubmitting) {
-      finalizeSubmission("left_page");
-    }
-  });
-
-  async function finalizeSubmission(reason = "manual") {
-    if (isSubmitting || !isExamActive) return;
-    isSubmitting = true;
-    isExamActive = false;
-    clearInterval(timerInterval);
-
-    document.getElementById("calcModal").classList.add("hidden");
-    document.getElementById("zoomModal").classList.add("hidden");
-    document.getElementById("profileModal").classList.add("hidden");
-    document.getElementById("submitExamBtn").disabled = true;
-
-    try {
-      const keySnap = await getDocs(
-        query(collection(db, "answer_keys"), where("examCode", "==", sessionMeta.examCode))
-      );
-      const answerKeys = {};
-      keySnap.forEach((d) => { answerKeys[d.id] = d.data(); });
-
-      const subjTotal = {};
-      const subjCorrect = {};
-      subjects.forEach((s) => {
-        subjTotal[s] = 0;
-        subjCorrect[s] = 0;
-      });
-
-      allQuestions.forEach((q) => {
-        subjTotal[q.subject] = (subjTotal[q.subject] || 0) + 1;
-        const k = answerKeys[q.id];
-        if (k && userAnswers[q.id] === k.correctOption) {
-          subjCorrect[q.subject] = (subjCorrect[q.subject] || 0) + 1;
-        }
-      });
-
-      const subjectScores = {};
-      let sumScaled = 0;
-      subjects.forEach((s) => {
-        const scaled = subjTotal[s] > 0
-          ? Math.round((subjCorrect[s] / subjTotal[s]) * 100)
-          : 0;
-        subjectScores[s] = scaled;
-        sumScaled += scaled;
-      });
-
-      const totalScore = subjects.length > 0
-        ? Math.round((sumScaled / (subjects.length * 100)) * 400)
-        : 0;
-
-      const docId = `${sessionMeta.examCode}_${sessionMeta.candidateCode}`;
-      await setDoc(doc(db, "results", docId), {
-        uid: sessionMeta.uid,
-        examCode: sessionMeta.examCode,
-        studentName: sessionMeta.studentName,
-        studentCode: sessionMeta.candidateCode,
-        candidateDetails: {
-          age: studentProfile.age || "",
-          phone: studentProfile.phone || "",
-          gender: studentProfile.gender || "",
-          state: studentProfile.state || "",
-          school: studentProfile.school || "",
-          photoUrl: studentProfile.photoUrl || ""
-        },
-        answers: userAnswers,
-        subjectScores,
-        totalScore,
-        submitReason: reason,
-        submittedAt: serverTimestamp()
-      });
-
-      await showResultScreen(sessionMeta.examCode, sessionMeta.candidateCode, reason);
-    } catch (err) {
-      alert("Submission error: " + err.message);
-      isSubmitting = false;
-      isExamActive = true;
-      document.getElementById("submitExamBtn").disabled = false;
-    }
-  }
-
-  document.getElementById("checkResultBtn").addEventListener("click", async () => {
-    const examCode = document.getElementById("examNumberInput").value.trim().toUpperCase();
-    const candidateCode = document.getElementById("candidateCodeInput").value.trim().toUpperCase();
-
-    const err = validateExamGate(examCode, candidateCode);
-    if (err) {
-      showEntryMsg(err);
-      return;
-    }
-
-    showEntryMsg("Checking status...", true);
-    try {
-      await showResultScreen(examCode, candidateCode, "");
-      showEntryMsg("");
-    } catch (e) {
-      showEntryMsg("Error checking status: " + e.message);
-    }
-  });
-
-  function formatOrdinal(n) {
-    const r100 = n % 100;
-    if (r100 >= 11 && r100 <= 13) return `${n}th`;
+  // LEADERBOARD
+  function ordinal(n) {
+    const r = n % 100;
+    if (r >= 11 && r <= 13) return `${n}th`;
     switch (n % 10) {
       case 1: return `${n}st`;
       case 2: return `${n}nd`;
@@ -1785,273 +900,114 @@
     }
   }
 
-  async function showResultScreen(examCode, candidateCode, reason) {
-    const examSnap = await getDoc(doc(db, "exams", examCode));
-    if (!examSnap.exists()) {
-      showEntryMsg(`Exam "${examCode}" not found.`);
-      return;
-    }
-    const examData = examSnap.data();
+  function initials(name = "") {
+    const p = name.trim().split(/\s+/).filter(Boolean);
+    return p.length ? p.slice(0, 2).map((x) => x[0].toUpperCase()).join("") : "S";
+  }
 
-    const resSnap = await getDoc(doc(db, "results", `${examCode}_${candidateCode}`));
-    if (!resSnap.exists()) {
-      showEntryMsg(`No record found for candidate code "${candidateCode}" in exam "${examCode}".`);
-      return;
-    }
-    const myRes = resSnap.data();
-    const subDt = formatSubmissionDateTime(myRes.submittedAt);
+  function avatarHtml(url, name) {
+    if (url) return `<img src="${url}" class="lb-photo" alt="${name || "Student"}" />`;
+    return `<span class="lb-photo">${initials(name)}</span>`;
+  }
 
-    const reasonNote =
-      reason === "minimized"
-        ? "Auto-submitted because the exam window was minimized or switched."
-        : reason === "left_page"
-          ? "Auto-submitted because you left or closed the exam page."
-          : reason === "time"
-            ? "Auto-submitted because exam time expired."
-            : "";
+  function timeLabel(ts) {
+    let d = null;
+    if (ts && typeof ts.toDate === "function") d = ts.toDate();
+    else if (ts && typeof ts.seconds === "number") d = new Date(ts.seconds * 1000);
+    if (!d || Number.isNaN(d.getTime())) return "";
+    return `${d.toLocaleDateString(undefined, { month: "short", day: "numeric" })} • ${d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}`;
+  }
 
-    // STRICT LOCK: While resultsReleased is false, show ONLY the pending lock screen
-    if (!examData.resultsReleased) {
-      setActiveScreen(pendingScreen);
-      document.getElementById("pendingBody").innerHTML = `
-        ${reasonNote ? `<p style="color: #991b1b; background: #fee2e2; padding: 10px 12px; border-radius: 10px; font-weight: 700; margin-top: 0;">${reasonNote}</p>` : ""}
-        <p style="margin: 0 0 6px;">
-          Candidate: <strong>${myRes.studentName}</strong> (${myRes.studentCode}) • Exam #<strong>${examCode}</strong>
-        </p>
-        <p style="margin: 0 0 12px; font-size: 0.86rem; color: var(--muted);">
-          Submitted: <strong>${subDt.dateText}</strong> at <strong>${subDt.timeText}</strong>
-        </p>
-        <div class="lock-banner">
-          Results are locked by your tutor. Your score, ranking position, and green/red corrections will only appear after the tutor clicks <strong>Release Results</strong>.
-        </div>
-      `;
-      return;
-    }
+  async function loadLeaderboard() {
+    const sideBadge = document.getElementById("sideCodeBadge");
+    const mainCodeText = document.getElementById("mainCodeText");
+    const boardStateText = document.getElementById("boardStateText");
+    const listEl = document.getElementById("sideBoardList");
 
-    // RELEASED: Show full result sheet, active main exam leaderboard, and green/red corrections
-    setActiveScreen(resultScreen);
-    const statusBox = document.getElementById("resultStatusBox");
+    try {
+      const stateSnap = await getDoc(doc(db, "leaderboard_state", "current"));
+      const activeCode = stateSnap.exists()
+        ? String(stateSnap.data().activeExamCode || "").trim().toUpperCase()
+        : "";
 
-    const infoBits = [];
-    if (myRes.candidateDetails?.age) infoBits.push(`Age: ${myRes.candidateDetails.age}`);
-    if (myRes.candidateDetails?.phone) infoBits.push(`Tel: ${myRes.candidateDetails.phone}`);
-    if (myRes.candidateDetails?.state) infoBits.push(myRes.candidateDetails.state);
-    if (myRes.candidateDetails?.school) infoBits.push(myRes.candidateDetails.school);
+      if (!activeCode) {
+        sideBadge.textContent = "NONE";
+        mainCodeText.textContent = "NONE";
+        boardStateText.textContent = "IDLE";
+        listEl.innerHTML = `<div class="locked-box">No active main exam code set.</div>`;
+        return;
+      }
 
-    const subsHtml = Object.entries(myRes.subjectScores || {})
-      .map(([k, v]) => `<span style="margin-right: 12px;"><strong>${k}:</strong> ${v}/100</span>`)
-      .join("");
+      sideBadge.textContent = activeCode;
+      mainCodeText.textContent = activeCode;
 
-    statusBox.innerHTML = `
-      ${reasonNote ? `<p style="color: #991b1b; background: #fee2e2; padding: 10px 12px; border-radius: 10px; font-weight: 700;">${reasonNote}</p>` : ""}
-      <div class="profile-card" style="margin-bottom: 10px;">
-        ${myRes.candidateDetails?.photoUrl
-          ? `<img src="${myRes.candidateDetails.photoUrl}" class="avatar-sm" style="width: 52px; height: 52px;" alt="Candidate" />`
-          : ""}
-        <div>
-          <div style="font-weight: 800;">${myRes.studentName} (${myRes.studentCode}) • Exam #${examCode}</div>
-          ${infoBits.length ? `<div class="profile-meta">${infoBits.join(" • ")}</div>` : ""}
-          <div class="profile-meta">Submitted: <strong>${subDt.dateText}</strong> at <strong>${subDt.timeText}</strong></div>
-        </div>
-      </div>
-      <div style="font-size: 1.45rem; font-weight: 800; color: var(--emerald-dark); margin-bottom: 6px;">
-        ${myRes.totalScore} / 400
-      </div>
-      <div>${subsHtml}</div>
-    `;
+      const examSnap = await getDoc(doc(db, "exams", activeCode));
+      const examData = examSnap.exists() ? examSnap.data() : null;
 
-    const stateSnap = await getDoc(doc(db, "leaderboard_state", "current"));
-    const activeMainCode = stateSnap.exists()
-      ? String(stateSnap.data().activeExamCode || "").toUpperCase()
-      : examCode;
+      if (!examData || !examData.resultsReleased) {
+        boardStateText.textContent = "LOCKED";
+        listEl.innerHTML = `<div class="locked-box">Results for <strong>#${activeCode}</strong> have not been released yet.</div>`;
+        return;
+      }
 
-    const boardGlass = document.getElementById("boardGlass");
-    if (activeMainCode && activeMainCode === examCode) {
-      boardGlass.classList.remove("hidden");
-      document.getElementById("boardMainCode").textContent = activeMainCode;
+      boardStateText.textContent = "LIVE";
 
-      const resListSnap = await getDocs(query(collection(db, "results"), where("examCode", "==", activeMainCode)));
-      const list = [];
-      resListSnap.forEach((d) => list.push(d.data()));
-      list.sort((a, b) => (b.totalScore || 0) - (a.totalScore || 0));
+      const resSnap = await getDocs(query(collection(db, "results"), where("examCode", "==", activeCode)));
+      const rows = [];
+      resSnap.forEach((d) => rows.push(d.data()));
+
+      rows.sort((a, b) => {
+        const diff = (b.totalScore || 0) - (a.totalScore || 0);
+        if (diff !== 0) return diff;
+        return (a.submittedAt?.seconds || Number.MAX_SAFE_INTEGER) - (b.submittedAt?.seconds || Number.MAX_SAFE_INTEGER);
+      });
+
+      if (!rows.length) {
+        listEl.innerHTML = `<div class="glass-sub" style="padding: 14px; font-size: 0.84rem; color: var(--muted);">No submissions yet for <strong>#${activeCode}</strong>.</div>`;
+        return;
+      }
 
       let pos = 0;
       let prev = null;
-      const ranked = list.map((item, idx) => {
-        const sc = Number(item.totalScore || 0);
-        if (sc !== prev) {
-          pos = idx + 1;
-          prev = sc;
-        }
-        return { ...item, sc, pos };
+      const ranked = rows.map((r, i) => {
+        const sc = Number(r.totalScore || 0);
+        if (sc !== prev) { pos = i + 1; prev = sc; }
+        return { ...r, sc, pos };
       });
 
-      document.getElementById("leaderboardBody").innerHTML = ranked.slice(0, 10).map((r) => `
-        <tr style="${r.studentCode === candidateCode ? "background: rgba(16, 185, 129, 0.16); font-weight: 800;" : ""}">
-          <td>${formatOrdinal(r.pos)}</td>
-          <td>${r.studentName}</td>
-          <td>${r.studentCode}</td>
-          <td>${r.sc} / 400</td>
-        </tr>
-      `).join("");
-    } else {
-      boardGlass.classList.add("hidden");
-    }
-
-    const [qSnap, kSnap] = await Promise.all([
-      getDocs(query(collection(db, "questions"), where("examCode", "==", examCode))),
-      getDocs(query(collection(db, "answer_keys"), where("examCode", "==", examCode)))
-    ]);
-
-    const keysMap = {};
-    kSnap.forEach((d) => { keysMap[d.id] = d.data(); });
-
-    let corrHtml = "";
-    let qNum = 0;
-    qSnap.forEach((d) => {
-      qNum++;
-      const q = d.data();
-      const k = keysMap[d.id] || {};
-      const chosen = myRes.answers?.[d.id] || "Not Answered";
-      const isCorrect = chosen === k.correctOption;
-
-      corrHtml += `
-        <div class="corr-card ${isCorrect ? "corr-right" : "corr-wrong"}">
-          <div>
-            <strong>Q${qNum} [${q.subject}]</strong>
-            <span class="verdict-pill ${isCorrect ? "verdict-right" : "verdict-wrong"}">
-              ${isCorrect ? "CORRECT" : (chosen === "Not Answered" ? "UNANSWERED" : "MISSED")}
-            </span>
+      listEl.innerHTML = ranked.slice(0, 10).map((item) => {
+        const d = item.candidateDetails || {};
+        const dt = timeLabel(item.submittedAt);
+        const subLine = [item.studentCode || "", d.age ? `Age ${d.age}` : ""].filter(Boolean).join(" • ");
+        return `
+          <div class="lb-row ${item.pos === 1 ? "first" : ""}">
+            <div class="lb-left">
+              <span class="rank-num">${ordinal(item.pos)}</span>
+              ${avatarHtml(d.photoUrl, item.studentName)}
+              <div style="min-width: 0;">
+                <div class="lb-name">${item.studentName || "Candidate"}</div>
+                <div class="lb-meta">${subLine}</div>
+                ${dt ? `<div class="lb-meta">${dt}</div>` : ""}
+              </div>
+            </div>
+            <div class="lb-score">
+              <div class="lb-pts">${item.sc}</div>
+              <div class="lb-of">/ 400</div>
+            </div>
           </div>
-          <div style="margin-top: 7px;">${q.questionText}</div>
-          <div style="margin-top: 7px; font-size: 0.88rem;">
-            Your Choice: <strong>${chosen}</strong> •
-            Correct Answer: <strong>${k.correctOption || "-"}</strong>
-          </div>
-          <div style="margin-top: 5px; font-size: 0.86rem; color: var(--muted);">
-            <strong>Explanation:</strong> ${k.explanation || "No explanation provided."}
-          </div>
-        </div>
-      `;
-    });
-
-    document.getElementById("correctionsContainer").innerHTML =
-      corrHtml || "<p>No questions found for review.</p>";
-  }
-
-  function returnToPortal() {
-    isSubmitting = false;
-    isExamActive = false;
-    document.getElementById("submitExamBtn").disabled = false;
-    if (currentUser) {
-      setActiveScreen(entryScreen);
-    } else {
-      setActiveScreen(authScreen);
+        `;
+      }).join("");
+    } catch (err) {
+      listEl.innerHTML = `<div class="glass-sub" style="padding: 14px; color: #b91c1c; font-size: 0.82rem;">${err.message}</div>`;
     }
   }
 
-  document.getElementById("pendingBackBtn").addEventListener("click", returnToPortal);
-  document.getElementById("backToPortalBtn").addEventListener("click", returnToPortal);
+  document.getElementById("syncBtn").addEventListener("click", loadLeaderboard);
 
-  // DIAGRAM ZOOM MODAL
-  const zoomModal = document.getElementById("zoomModal");
-  const zoomModalImg = document.getElementById("zoomModalImg");
-  let zoomScale = 1;
-
-  function applyZoom() {
-    zoomModalImg.style.transform = `scale(${zoomScale})`;
-    document.getElementById("zoomResetBtn").textContent = `${Math.round(zoomScale * 100)}%`;
-  }
-
-  function openDiagramZoom() {
-    const src = document.getElementById("questionDiagram").src;
-    if (!src) return;
-    zoomScale = 1;
-    zoomModalImg.src = src;
-    applyZoom();
-    zoomModal.classList.remove("hidden");
-  }
-
-  document.getElementById("questionDiagram").addEventListener("click", openDiagramZoom);
-  document.getElementById("zoomBtn").addEventListener("click", openDiagramZoom);
-  document.getElementById("zoomInBtn").addEventListener("click", () => {
-    zoomScale = Math.min(3.5, Number((zoomScale + 0.35).toFixed(2)));
-    applyZoom();
-  });
-  document.getElementById("zoomOutBtn").addEventListener("click", () => {
-    zoomScale = Math.max(0.7, Number((zoomScale - 0.35).toFixed(2)));
-    applyZoom();
-  });
-  document.getElementById("zoomResetBtn").addEventListener("click", () => {
-    zoomScale = 1;
-    applyZoom();
-  });
-  document.getElementById("closeZoomBtn").addEventListener("click", () => {
-    zoomModal.classList.add("hidden");
-  });
-
-  // JAMB CALCULATOR
-  const calcModal = document.getElementById("calcModal");
-  const calcDisplay = document.getElementById("calcDisplay");
-  let calcExpr = "";
-
-  function refreshCalc(val) {
-    calcDisplay.textContent = val || "0";
-  }
-
-  document.getElementById("openCalcBtn").addEventListener("click", () => {
-    calcModal.classList.remove("hidden");
-  });
-
-  document.getElementById("closeCalcBtn").addEventListener("click", () => {
-    calcModal.classList.add("hidden");
-  });
-
-  document.querySelectorAll(".calc-key").forEach((keyBtn) => {
-    keyBtn.addEventListener("click", () => {
-      const k = keyBtn.getAttribute("data-k");
-
-      if (k === "C") {
-        calcExpr = "";
-        refreshCalc("0");
-        return;
-      }
-      if (k === "BACK") {
-        calcExpr = calcExpr.slice(0, -1);
-        refreshCalc(calcExpr || "0");
-        return;
-      }
-      if (k === "SQRT") {
-        try {
-          const currentVal = calcExpr ? Function(`"use strict"; return (${calcExpr})`)() : 0;
-          const root = currentVal < 0 ? "Error" : Number(Math.sqrt(currentVal).toFixed(6));
-          calcExpr = root === "Error" ? "" : String(root);
-          refreshCalc(String(root));
-        } catch {
-          calcExpr = "";
-          refreshCalc("Error");
-        }
-        return;
-      }
-      if (k === "=") {
-        try {
-          const clean = calcExpr.replace(/[^0-9+\-*/.%()]/g, "");
-          if (!clean) return;
-          const result = Function(`"use strict"; return (${clean})`)();
-          const rounded = Number.isFinite(result) ? Number(result.toFixed(6)) : "Error";
-          calcExpr = rounded === "Error" ? "" : String(rounded);
-          refreshCalc(String(rounded));
-        } catch {
-          calcExpr = "";
-          refreshCalc("Error");
-        }
-        return;
-      }
-
-      calcExpr += k;
-      refreshCalc(calcExpr);
-    });
-  });
+  updateDoneMetric();
+  renderTabs();
+  renderLessons();
+  loadLeaderboard();
 </script>
 </body>
 </html>
