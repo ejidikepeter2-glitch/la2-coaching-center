@@ -4,21 +4,28 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Online Classroom — LA2 Coaching Center</title>
+  <script src="https://download.agora.io/sdk/release/AgoraRTC_N.js"></script>
   <style>
     :root {
-      --glass: rgba(15, 23, 42, 0.54);
-      --glass-card: rgba(255, 255, 255, 0.08);
-      --glass-input: rgba(6, 20, 43, 0.65);
-      --border: rgba(147, 197, 253, 0.26);
-      --border-hi: rgba(56, 189, 248, 0.58);
-      --blue-glow: #38bdf8;
-      --blue-accent: #2563eb;
-      --success: #34d399;
-      --text: #f8fafc;
-      --muted: #bae6fd;
+      --bg-top: #e7f3ed;
+      --bg-mid: #e5efe9;
+      --bg-bot: #e3ece8;
+      --glass: rgba(255, 255, 255, 0.74);
+      --glass-strong: rgba(255, 255, 255, 0.88);
+      --glass-input: rgba(255, 255, 255, 0.82);
+      --border: rgba(11, 107, 67, 0.16);
+      --border-hi: rgba(11, 107, 67, 0.42);
+      --emerald: #0b6b43;
+      --emerald-dark: #074b2e;
+      --emerald-soft: rgba(11, 107, 67, 0.1);
+      --emerald-glow: rgba(11, 107, 67, 0.22);
+      --danger: #b91c1c;
+      --danger-soft: rgba(185, 28, 28, 0.1);
+      --text: #0f291e;
+      --muted: #436154;
     }
 
-    * {
+    *, *::before, *::after {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
@@ -29,11 +36,11 @@
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       color: var(--text);
       background:
-        radial-gradient(circle at 14% 18%, rgba(56, 189, 248, 0.34), transparent 42%),
-        radial-gradient(circle at 86% 16%, rgba(37, 99, 235, 0.42), transparent 45%),
-        radial-gradient(circle at 50% 92%, rgba(14, 165, 233, 0.26), transparent 50%),
-        linear-gradient(145deg, #050f20 0%, #091d3a 52%, #06142b 100%);
-      padding: 22px 16px;
+        radial-gradient(circle at 12% 14%, rgba(11, 107, 67, 0.14), transparent 42%),
+        radial-gradient(circle at 88% 12%, rgba(7, 75, 46, 0.12), transparent 45%),
+        radial-gradient(circle at 50% 95%, rgba(16, 185, 129, 0.12), transparent 52%),
+        linear-gradient(160deg, var(--bg-top) 0%, var(--bg-mid) 52%, var(--bg-bot) 100%);
+      padding: 20px 16px 40px;
       display: flex;
       justify-content: center;
       position: relative;
@@ -43,7 +50,7 @@
     .orb {
       position: fixed;
       border-radius: 999px;
-      filter: blur(80px);
+      filter: blur(90px);
       pointer-events: none;
       z-index: 0;
     }
@@ -51,15 +58,15 @@
     .orb-1 {
       width: 300px;
       height: 300px;
-      background: rgba(56, 189, 248, 0.25);
-      top: -70px;
+      background: rgba(16, 185, 129, 0.18);
+      top: -80px;
       left: -60px;
     }
 
     .orb-2 {
-      width: 360px;
-      height: 360px;
-      background: rgba(37, 99, 235, 0.3);
+      width: 340px;
+      height: 340px;
+      background: rgba(11, 107, 67, 0.14);
       bottom: -90px;
       right: -70px;
     }
@@ -68,7 +75,7 @@
       position: relative;
       z-index: 1;
       width: 100%;
-      max-width: 1080px;
+      max-width: 1120px;
       display: flex;
       flex-direction: column;
       gap: 20px;
@@ -76,20 +83,20 @@
 
     .glass {
       background: var(--glass);
-      backdrop-filter: blur(22px);
-      -webkit-backdrop-filter: blur(22px);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
       border: 1px solid var(--border);
-      border-radius: 24px;
-      box-shadow: 0 20px 50px rgba(2, 10, 27, 0.48);
+      border-radius: 22px;
+      box-shadow: 0 12px 32px rgba(7, 75, 46, 0.08);
     }
 
     header.glass {
-      padding: 16px 22px;
+      padding: 14px 20px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 14px;
+      gap: 12px;
     }
 
     .brand {
@@ -104,19 +111,20 @@
       width: 42px;
       height: 42px;
       border-radius: 13px;
-      background: linear-gradient(135deg, var(--blue-accent), var(--blue-glow));
+      background: linear-gradient(135deg, var(--emerald-dark), var(--emerald));
       display: flex;
       align-items: center;
       justify-content: center;
       font-weight: 900;
       font-size: 0.9rem;
-      color: #fff;
-      box-shadow: 0 8px 20px rgba(56, 189, 248, 0.32);
+      color: #ffffff;
+      box-shadow: 0 6px 16px var(--emerald-glow);
     }
 
     .brand-title {
       font-weight: 800;
-      font-size: 1rem;
+      font-size: 0.98rem;
+      color: var(--emerald-dark);
     }
 
     .brand-sub {
@@ -135,15 +143,15 @@
       padding: 8px 13px;
       border-radius: 12px;
       font-size: 0.84rem;
-      font-weight: 600;
+      font-weight: 700;
       color: var(--muted);
       text-decoration: none;
       transition: background 0.15s ease, color 0.15s ease;
     }
 
     .nav-link:hover, .nav-link.active {
-      background: rgba(56, 189, 248, 0.16);
-      color: #fff;
+      background: var(--emerald-soft);
+      color: var(--emerald-dark);
     }
 
     .btn {
@@ -151,50 +159,206 @@
       align-items: center;
       justify-content: center;
       gap: 8px;
-      padding: 10px 18px;
-      border-radius: 13px;
+      padding: 10px 16px;
+      border-radius: 12px;
       font-weight: 700;
-      font-size: 0.86rem;
+      font-size: 0.85rem;
       cursor: pointer;
-      color: #fff;
-      background: linear-gradient(135deg, var(--blue-accent), var(--blue-glow));
-      border: 1px solid rgba(186, 230, 253, 0.35);
-      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.35);
-      transition: transform 0.15s ease, filter 0.15s ease;
+      color: #ffffff;
+      background: linear-gradient(135deg, var(--emerald-dark), var(--emerald));
+      border: 1px solid rgba(7, 75, 46, 0.25);
+      box-shadow: 0 6px 16px var(--emerald-glow);
+      transition: transform 0.15s ease, filter 0.15s ease, opacity 0.15s ease;
       text-decoration: none;
     }
 
-    .btn:hover {
+    .btn:hover:not(:disabled) {
       transform: translateY(-1px);
-      filter: brightness(1.06);
+      filter: brightness(1.04);
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
     }
 
     .btn.soft {
-      background: var(--glass-card);
-      color: var(--text);
-      border: 1px solid var(--border);
+      background: var(--glass-strong);
+      color: var(--emerald-dark);
+      border: 1px solid var(--border-hi);
       box-shadow: none;
     }
 
     .btn.done {
-      background: rgba(52, 211, 153, 0.18);
-      color: #a7f3d0;
-      border: 1px solid rgba(52, 211, 153, 0.45);
+      background: rgba(11, 107, 67, 0.14);
+      color: var(--emerald-dark);
+      border: 1px solid rgba(11, 107, 67, 0.45);
       box-shadow: none;
     }
 
+    .btn.danger {
+      background: var(--danger);
+      border-color: var(--danger);
+      color: #ffffff;
+      box-shadow: 0 6px 16px rgba(185, 28, 28, 0.22);
+    }
+
     .btn.sm {
-      padding: 8px 14px;
+      padding: 8px 13px;
       font-size: 0.82rem;
       border-radius: 11px;
     }
 
-    /* Top Banner & Controls */
-    .top-panel {
-      padding: 24px 26px;
+    /* Live Video & Voice Call Stage */
+    .live-stage {
+      padding: 22px 24px;
       display: flex;
       flex-direction: column;
       gap: 16px;
+    }
+
+    .live-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .live-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      color: var(--emerald-dark);
+      background: rgba(11, 107, 67, 0.12);
+      border: 1px solid rgba(11, 107, 67, 0.28);
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--emerald);
+    }
+
+    .live-dot.active {
+      background: #16a34a;
+      box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.22);
+    }
+
+    .join-bar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .join-input {
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--glass-input);
+      color: var(--text);
+      font-size: 0.86rem;
+      outline: none;
+      min-width: 175px;
+      flex: 1;
+      max-width: 240px;
+    }
+
+    .join-input:focus {
+      border-color: var(--emerald);
+    }
+
+    .call-controls {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .status-note {
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .streams-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 14px;
+    }
+
+    .stream-card {
+      position: relative;
+      aspect-ratio: 16 / 10;
+      min-height: 210px;
+      border-radius: 16px;
+      background: linear-gradient(145deg, #d7ebe1, #e8f4ee);
+      border: 1px solid var(--border-hi);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .stream-player {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .stream-placeholder {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .avatar-circle {
+      width: 54px;
+      height: 54px;
+      border-radius: 999px;
+      background: var(--emerald-soft);
+      border: 1px solid var(--border-hi);
+      color: var(--emerald-dark);
+      font-weight: 800;
+      font-size: 1.1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .stream-tag {
+      position: absolute;
+      left: 10px;
+      bottom: 10px;
+      z-index: 2;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.88);
+      color: var(--emerald-dark);
+      border: 1px solid var(--border);
+    }
+
+    /* Top Banner & Controls */
+    .top-panel {
+      padding: 22px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
     }
 
     .top-row {
@@ -209,31 +373,33 @@
       display: inline-block;
       padding: 5px 12px;
       border-radius: 999px;
-      font-size: 0.74rem;
+      font-size: 0.73rem;
       font-weight: 800;
       letter-spacing: 0.4px;
-      color: var(--muted);
-      background: rgba(56, 189, 248, 0.16);
-      border: 1px solid rgba(125, 211, 252, 0.3);
-      margin-bottom: 10px;
+      color: var(--emerald-dark);
+      background: var(--emerald-soft);
+      border: 1px solid rgba(11, 107, 67, 0.24);
+      margin-bottom: 8px;
     }
 
     h1 {
-      font-size: clamp(1.5rem, 3.2vw, 2.1rem);
+      font-size: clamp(1.45rem, 3vw, 2rem);
+      color: var(--text);
       margin-bottom: 4px;
     }
 
     h1 span {
-      color: var(--blue-glow);
+      color: var(--emerald);
     }
 
     .subtitle {
       color: var(--muted);
-      font-size: 0.9rem;
+      font-size: 0.88rem;
+      line-height: 1.45;
     }
 
     .search-box {
-      min-width: 240px;
+      min-width: 230px;
       flex: 1;
       max-width: 320px;
     }
@@ -241,16 +407,16 @@
     .search-box input {
       width: 100%;
       padding: 10px 14px;
-      border-radius: 13px;
+      border-radius: 12px;
       border: 1px solid var(--border);
       background: var(--glass-input);
-      color: #fff;
+      color: var(--text);
       font-size: 0.88rem;
       outline: none;
     }
 
     .search-box input:focus {
-      border-color: var(--blue-glow);
+      border-color: var(--emerald);
     }
 
     .filter-bar {
@@ -263,7 +429,7 @@
       padding: 7px 14px;
       border-radius: 999px;
       border: 1px solid var(--border);
-      background: var(--glass-card);
+      background: var(--glass-strong);
       color: var(--muted);
       font-size: 0.8rem;
       font-weight: 700;
@@ -272,9 +438,9 @@
     }
 
     .filter-chip:hover, .filter-chip.active {
-      background: rgba(56, 189, 248, 0.22);
-      border-color: var(--blue-glow);
-      color: #fff;
+      background: var(--emerald);
+      border-color: var(--emerald);
+      color: #ffffff;
     }
 
     /* Main Split Layout */
@@ -286,7 +452,7 @@
     }
 
     .viewer-panel {
-      padding: 24px;
+      padding: 22px;
       display: flex;
       flex-direction: column;
       gap: 16px;
@@ -296,10 +462,10 @@
       position: relative;
       width: 100%;
       padding-top: 56.25%;
-      border-radius: 18px;
+      border-radius: 16px;
       overflow: hidden;
       border: 1px solid var(--border);
-      background: rgba(5, 15, 32, 0.8);
+      background: #dcebe3;
     }
 
     .video-frame iframe {
@@ -312,33 +478,33 @@
 
     .key-rule-box {
       padding: 14px 16px;
-      border-radius: 16px;
-      background: rgba(56, 189, 248, 0.12);
-      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 14px;
+      background: var(--emerald-soft);
+      border: 1px solid rgba(11, 107, 67, 0.28);
     }
 
     .key-rule-label {
       font-size: 0.72rem;
       font-weight: 800;
       letter-spacing: 0.6px;
-      color: var(--blue-glow);
+      color: var(--emerald-dark);
       margin-bottom: 4px;
     }
 
     .key-rule-text {
       font-size: 0.94rem;
       font-weight: 700;
-      color: #fff;
+      color: var(--text);
     }
 
     .notes-body {
-      font-size: 0.94rem;
+      font-size: 0.93rem;
       line-height: 1.7;
-      color: #e2e8f0;
+      color: var(--text);
       white-space: pre-line;
       padding: 16px;
-      border-radius: 16px;
-      background: var(--glass-card);
+      border-radius: 14px;
+      background: var(--glass-strong);
       border: 1px solid var(--border);
     }
 
@@ -346,7 +512,7 @@
       display: flex;
       gap: 10px;
       flex-wrap: wrap;
-      padding-top: 6px;
+      padding-top: 4px;
     }
 
     /* Lesson List */
@@ -358,9 +524,9 @@
     }
 
     .lesson-card {
-      padding: 15px 16px;
-      border-radius: 18px;
-      background: var(--glass-card);
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: var(--glass-strong);
       border: 1px solid var(--border);
       cursor: pointer;
       transition: all 0.15s ease;
@@ -375,8 +541,8 @@
     }
 
     .lesson-card.active {
-      background: rgba(56, 189, 248, 0.16);
-      border-color: var(--blue-glow);
+      background: rgba(11, 107, 67, 0.11);
+      border-color: var(--emerald);
     }
 
     .lesson-top {
@@ -391,8 +557,8 @@
       font-weight: 800;
       padding: 3px 10px;
       border-radius: 999px;
-      background: rgba(56, 189, 248, 0.16);
-      color: #7dd3fc;
+      background: var(--emerald-soft);
+      color: var(--emerald-dark);
     }
 
     .done-pill {
@@ -400,13 +566,13 @@
       font-weight: 800;
       padding: 2px 8px;
       border-radius: 999px;
-      background: rgba(52, 211, 153, 0.2);
-      color: #6ee7b7;
+      background: rgba(11, 107, 67, 0.16);
+      color: var(--emerald-dark);
     }
 
     .lesson-card h3 {
-      font-size: 0.98rem;
-      color: #fff;
+      font-size: 0.96rem;
+      color: var(--text);
     }
 
     .lesson-meta {
@@ -427,8 +593,12 @@
     }
 
     @media (max-width: 560px) {
-      .top-panel, .viewer-panel, .lessons-panel {
-        padding: 18px 15px;
+      .top-panel, .viewer-panel, .lessons-panel, .live-stage {
+        padding: 16px 14px;
+      }
+      .join-input {
+        max-width: none;
+        width: 100%;
       }
     }
   </style>
@@ -455,6 +625,61 @@
       </nav>
     </header>
 
+    <!-- LIVE AGORA VIDEO & VOICE CALL SECTION -->
+    <section class="glass live-stage" id="liveCallSection">
+      <div class="live-header">
+        <div>
+          <div class="live-badge">
+            <span class="live-dot" id="liveDot"></span>
+            <span id="callStatusLabel">LIVE ROOM READY</span>
+          </div>
+          <h2 style="font-size: 1.25rem; margin-top: 6px;">Live Video &amp; Voice Class</h2>
+          <p class="subtitle">Join with full video or choose Voice Call to save mobile data.</p>
+        </div>
+        <span class="status-note" id="channelDisplay">Channel: LA2-Live-Classroom</span>
+      </div>
+
+      <div class="join-bar" id="joinControls">
+        <input
+          type="text"
+          id="studentNameInput"
+          class="join-input"
+          placeholder="Your name (optional)"
+          maxlength="40"
+        />
+        <input
+          type="text"
+          id="channelInput"
+          class="join-input"
+          value="LA2-Live-Classroom"
+          placeholder="Room / Channel name"
+          maxlength="50"
+        />
+        <button type="button" id="joinVideoBtn" class="btn">Join Video Call</button>
+        <button type="button" id="joinVoiceBtn" class="btn soft">Join Voice Call (Data Saver)</button>
+      </div>
+
+      <div class="call-controls hidden" id="activeCallControls">
+        <button type="button" id="toggleMicBtn" class="btn soft sm">Mute Mic</button>
+        <button type="button" id="toggleCamBtn" class="btn soft sm">Camera Off</button>
+        <button type="button" id="leaveCallBtn" class="btn danger sm">Leave Call</button>
+        <span class="status-note" id="participantCount">Participants: 1</span>
+      </div>
+
+      <div class="streams-grid" id="streamsGrid">
+        <div class="stream-card" id="localCard">
+          <div id="localPlayer" class="stream-player"></div>
+          <div class="stream-placeholder" id="localPlaceholder">
+            <div class="avatar-circle" id="localInitials">ME</div>
+            <div style="font-weight: 700; font-size: 0.9rem;" id="localPlaceholderText">Not in call yet</div>
+            <div class="status-note">Tap Video or Voice Call above</div>
+          </div>
+          <span class="stream-tag" id="localTag">You (Offline)</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- RECORDED LESSONS FILTER & SEARCH -->
     <section class="glass top-panel">
       <div class="top-row">
         <div>
@@ -479,8 +704,8 @@
       </div>
     </section>
 
+    <!-- LESSON VIEWER & SIDEBAR -->
     <section class="classroom-grid">
-      <!-- LESSON VIEWER -->
       <article class="glass viewer-panel" id="lessonViewer">
         <div id="viewerEmpty">
           <div class="pill">CLASS VIEWER</div>
@@ -518,7 +743,6 @@
         </div>
       </article>
 
-      <!-- LESSONS SIDEBAR LIST -->
       <aside class="glass lessons-panel">
         <div style="display: flex; justify-content: space-between; align-items: center;">
           <h2 style="font-size: 1.05rem;">Available Lessons</h2>
@@ -535,12 +759,276 @@
   </div>
 
   <script type="module">
-    import { db } from "./firebase-config.js";
+    import { db, auth } from "./firebase-config.js";
     import {
       collection,
       getDocs
     } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+    import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
+    // ==========================================
+    // 1. AGORA LIVE VIDEO & VOICE CLASS SETUP
+    // ==========================================
+    const AGORA_APP_ID = "39621fac31284a0c966ae4b3af803a1d";
+    const AGORA_TOKEN = null; // Set to null for Testing Mode (App ID only)
+
+    const liveDot = document.getElementById("liveDot");
+    const callStatusLabel = document.getElementById("callStatusLabel");
+    const channelDisplay = document.getElementById("channelDisplay");
+    const studentNameInput = document.getElementById("studentNameInput");
+    const channelInput = document.getElementById("channelInput");
+    const joinVideoBtn = document.getElementById("joinVideoBtn");
+    const joinVoiceBtn = document.getElementById("joinVoiceBtn");
+    const joinControls = document.getElementById("joinControls");
+    const activeCallControls = document.getElementById("activeCallControls");
+    const toggleMicBtn = document.getElementById("toggleMicBtn");
+    const toggleCamBtn = document.getElementById("toggleCamBtn");
+    const leaveCallBtn = document.getElementById("leaveCallBtn");
+    const participantCount = document.getElementById("participantCount");
+    const streamsGrid = document.getElementById("streamsGrid");
+    const localPlayer = document.getElementById("localPlayer");
+    const localPlaceholder = document.getElementById("localPlaceholder");
+    const localInitials = document.getElementById("localInitials");
+    const localPlaceholderText = document.getElementById("localPlaceholderText");
+    const localTag = document.getElementById("localTag");
+
+    let agoraClient = null;
+    let localAudioTrack = null;
+    let localVideoTrack = null;
+    let micMuted = false;
+    let camEnabled = false;
+    let isJoined = false;
+    const remoteUsers = new Map();
+
+    onAuthStateChanged(auth, (user) => {
+      if (user && !studentNameInput.value.trim()) {
+        const fallbackName = user.displayName || (user.email ? user.email.split("@")[0] : "Student");
+        studentNameInput.value = fallbackName;
+      }
+    });
+
+    function getDisplayName() {
+      const raw = studentNameInput.value.trim();
+      return raw || "Student";
+    }
+
+    function getInitials(name) {
+      const parts = name.trim().split(/\s+/).filter(Boolean);
+      if (!parts.length) return "LA2";
+      return parts.slice(0, 2).map((p) => p[0].toUpperCase()).join("");
+    }
+
+    function updateParticipantLabel() {
+      const total = (isJoined ? 1 : 0) + remoteUsers.size;
+      participantCount.textContent = `Participants: ${total}`;
+    }
+
+    function setButtonsBusy(busy) {
+      joinVideoBtn.disabled = busy;
+      joinVoiceBtn.disabled = busy;
+    }
+
+    async function ensureClient() {
+      if (!agoraClient) {
+        agoraClient = AgoraRTC.createClient({ mode: "rtc", codec: "vp8" });
+
+        agoraClient.on("user-published", async (user, mediaType) => {
+          await agoraClient.subscribe(user, mediaType);
+          remoteUsers.set(user.uid, user);
+          updateParticipantLabel();
+
+          let card = document.getElementById(`remote-card-${user.uid}`);
+          if (!card) {
+            card = document.createElement("div");
+            card.className = "stream-card";
+            card.id = `remote-card-${user.uid}`;
+            card.innerHTML = `
+              <div id="remote-player-${user.uid}" class="stream-player"></div>
+              <div class="stream-placeholder" id="remote-ph-${user.uid}">
+                <div class="avatar-circle">U${String(user.uid).slice(-2)}</div>
+                <div style="font-weight: 700; font-size: 0.9rem;">Participant ${user.uid}</div>
+                <div class="status-note">Audio / Video Connected</div>
+              </div>
+              <span class="stream-tag">Participant ${user.uid}</span>
+            `;
+            streamsGrid.appendChild(card);
+          }
+
+          if (mediaType === "video" && user.videoTrack) {
+            const ph = document.getElementById(`remote-ph-${user.uid}`);
+            if (ph) ph.classList.add("hidden");
+            user.videoTrack.play(`remote-player-${user.uid}`);
+          }
+
+          if (mediaType === "audio" && user.audioTrack) {
+            user.audioTrack.play();
+          }
+        });
+
+        agoraClient.on("user-unpublished", (user, mediaType) => {
+          if (mediaType === "video") {
+            const ph = document.getElementById(`remote-ph-${user.uid}`);
+            if (ph) ph.classList.remove("hidden");
+          }
+        });
+
+        agoraClient.on("user-left", (user) => {
+          remoteUsers.delete(user.uid);
+          const card = document.getElementById(`remote-card-${user.uid}`);
+          if (card) card.remove();
+          updateParticipantLabel();
+        });
+      }
+      return agoraClient;
+    }
+
+    async function joinLiveClass(withVideo) {
+      if (isJoined) return;
+      const channelName = (channelInput.value.trim() || "LA2-Live-Classroom").replace(/[^a-zA-Z0-9_-]/g, "");
+      if (!channelName) {
+        callStatusLabel.textContent = "ENTER VALID ROOM NAME";
+        return;
+      }
+
+      setButtonsBusy(true);
+      callStatusLabel.textContent = "CONNECTING...";
+
+      try {
+        const client = await ensureClient();
+        await client.join(AGORA_APP_ID, channelName, AGORA_TOKEN, null);
+
+        localAudioTrack = await AgoraRTC.createMicrophoneAudioTrack();
+        const tracksToPublish = [localAudioTrack];
+
+        if (withVideo) {
+          localVideoTrack = await AgoraRTC.createCameraVideoTrack();
+          localVideoTrack.play("localPlayer");
+          localPlaceholder.classList.add("hidden");
+          camEnabled = true;
+          tracksToPublish.push(localVideoTrack);
+        } else {
+          camEnabled = false;
+          localPlaceholder.classList.remove("hidden");
+          localPlaceholderText.textContent = "Voice Call Active (Camera Off)";
+        }
+
+        await client.publish(tracksToPublish);
+
+        isJoined = true;
+        micMuted = false;
+        const name = getDisplayName();
+        localInitials.textContent = getInitials(name);
+        localTag.textContent = `${name} (${withVideo ? "Video" : "Voice"})`;
+        channelDisplay.textContent = `Channel: ${channelName}`;
+
+        liveDot.classList.add("active");
+        callStatusLabel.textContent = withVideo ? "LIVE VIDEO CALL" : "LIVE VOICE CALL";
+        joinControls.classList.add("hidden");
+        activeCallControls.classList.remove("hidden");
+
+        toggleMicBtn.textContent = "Mute Mic";
+        toggleCamBtn.textContent = camEnabled ? "Camera Off" : "Turn Camera On";
+        updateParticipantLabel();
+      } catch (err) {
+        console.error(err);
+        callStatusLabel.textContent = "CALL ERROR";
+        localPlaceholderText.textContent = err.message || "Could not access mic/camera";
+        await leaveLiveClass(true);
+      } finally {
+        setButtonsBusy(false);
+      }
+    }
+
+    async function toggleMic() {
+      if (!localAudioTrack) return;
+      micMuted = !micMuted;
+      await localAudioTrack.setMuted(micMuted);
+      toggleMicBtn.textContent = micMuted ? "Unmute Mic" : "Mute Mic";
+    }
+
+    async function toggleCamera() {
+      if (!agoraClient || !isJoined) return;
+
+      if (!localVideoTrack) {
+        try {
+          localVideoTrack = await AgoraRTC.createCameraVideoTrack();
+          localVideoTrack.play("localPlayer");
+          await agoraClient.publish(localVideoTrack);
+          localPlaceholder.classList.add("hidden");
+          camEnabled = true;
+          toggleCamBtn.textContent = "Camera Off";
+          localTag.textContent = `${getDisplayName()} (Video)`;
+        } catch (err) {
+          localPlaceholderText.textContent = err.message || "Camera unavailable";
+        }
+        return;
+      }
+
+      camEnabled = !camEnabled;
+      await localVideoTrack.setEnabled(camEnabled);
+      if (camEnabled) {
+        localPlaceholder.classList.add("hidden");
+        toggleCamBtn.textContent = "Camera Off";
+        localTag.textContent = `${getDisplayName()} (Video)`;
+      } else {
+        localPlaceholder.classList.remove("hidden");
+        localPlaceholderText.textContent = "Camera Paused (Voice Active)";
+        toggleCamBtn.textContent = "Turn Camera On";
+        localTag.textContent = `${getDisplayName()} (Voice)`;
+      }
+    }
+
+    async function leaveLiveClass(keepStatusMessage = false) {
+      if (localAudioTrack) {
+        localAudioTrack.stop();
+        localAudioTrack.close();
+        localAudioTrack = null;
+      }
+      if (localVideoTrack) {
+        localVideoTrack.stop();
+        localVideoTrack.close();
+        localVideoTrack = null;
+      }
+      if (agoraClient && isJoined) {
+        try {
+          await agoraClient.leave();
+        } catch {
+          // ignore cleanup error
+        }
+      }
+
+      remoteUsers.clear();
+      streamsGrid.querySelectorAll('[id^="remote-card-"]').forEach((el) => el.remove());
+
+      isJoined = false;
+      micMuted = false;
+      camEnabled = false;
+
+      localPlaceholder.classList.remove("hidden");
+      if (!keepStatusMessage) {
+        localPlaceholderText.textContent = "Not in call yet";
+        callStatusLabel.textContent = "LIVE ROOM READY";
+      }
+      localTag.textContent = "You (Offline)";
+      liveDot.classList.remove("active");
+
+      activeCallControls.classList.add("hidden");
+      joinControls.classList.remove("hidden");
+      updateParticipantLabel();
+    }
+
+    joinVideoBtn.addEventListener("click", () => joinLiveClass(true));
+    joinVoiceBtn.addEventListener("click", () => joinLiveClass(false));
+    toggleMicBtn.addEventListener("click", toggleMic);
+    toggleCamBtn.addEventListener("click", toggleCamera);
+    leaveCallBtn.addEventListener("click", () => leaveLiveClass(false));
+    window.addEventListener("beforeunload", () => {
+      if (isJoined) leaveLiveClass(true);
+    });
+
+    // ==========================================
+    // 2. RECORDED LESSONS LIBRARY (FIRESTORE)
+    // ==========================================
     const filterBar = document.getElementById("filterBar");
     const searchInput = document.getElementById("searchInput");
     const lessonList = document.getElementById("lessonList");
@@ -732,7 +1220,7 @@
           viewerEmpty.innerHTML = `
             <div class="pill">NO CLASSES YET</div>
             <h2 style="font-size: 1.3rem; margin-bottom: 8px;">Classroom is Ready for Tutors</h2>
-            <p class="subtitle">No lessons have been posted yet. Tutors can publish lessons from <a href="tutor-class.html" style="color: #7dd3fc;">Tutor Class Studio</a>.</p>
+            <p class="subtitle">No lessons have been posted yet. Tutors can publish lessons from <a href="tutor-class.html" style="color: var(--emerald-dark); font-weight: 700;">Tutor Class Studio</a>.</p>
           `;
           renderLessonList();
           return;
