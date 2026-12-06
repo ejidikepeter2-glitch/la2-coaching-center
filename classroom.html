@@ -1272,6 +1272,9 @@ function renderRichMath(el, rawText, { allowHtml = false } = {}) {
         }
 
         selectLesson(allLessons[0]);
+        if (typeof renderRichMath === "function" && viewerEmpty) {
+          renderRichMath(viewerEmpty, viewerEmpty.innerHTML, { allowHtml: true });
+        }
       } catch (err) {
         viewerEmpty.innerHTML = `
           <div class="pill">CONNECTION NOTICE</div>
