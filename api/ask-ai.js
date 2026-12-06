@@ -11,21 +11,43 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { message, subject = "General", history = [] } = req.body || {};
-    if (!message || !String(message).trim()) {
-      return res.status(400).json({ error: "Message is required." });
+    const { message = "", subject = "General", history = [], image = null } = req.body || {};
+    const cleanMessage = String(message || "").trim();
+    const hasImage =
+      image &&
+      typeof image.base64 === "string" &&
+      image.base64.length > 0 &&
+      typeof image.mimeType === "string" &&
+      image.mimeType.startsWith("image/");
+
+    if (!cleanMessage && !hasImage) {
+      return res.status(400).json({ error: "Enter a question or attach an image." });
     }
 
     const contents = [
       ...history.slice(-10).map((item) => ({
         role: item.role === "model" ? "model" : "user",
         parts: [{ text: String(item.text || "") }]
-      })),
-      {
-        role: "user",
-        parts: [{ text: String(message) }]
-      }
+      }))
     ];
+
+    const currentParts = [];
+    if (hasImage) {
+      currentParts.push({
+        inlineData: {
+          mimeType: image.mimeType,
+          data: image.base64
+        }
+      });
+    }
+    currentParts.push({
+      text: cleanMessage || "Read the question in this image and solve it step-by-step for a JAMB/WAEC candidate."
+    });
+
+    contents.push({
+      role: "user",
+      parts: currentParts
+    });
 
     const response = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`,
@@ -36,7 +58,7 @@ export default async function handler(req, res) {
           systemInstruction: {
             parts: [
               {
-                text: `You are the LA2 Coaching Center AI Study Tutor for Nigerian students preparing for JAMB, WAEC, and NECO. Current subject focus: ${subject}. Explain concepts clearly, step-by-step, with worked examples and encouraging, concise formatting.`
+                text: `You are the LA2 Coaching Center AI Study Tutor for Nigerian students preparing for JAMB, WAEC, and NECO. Current subject focus: ${subject}. If an image is provided, read the question carefully, state the final answer clearly, and explain every step concisely.`
               }
             ]
           },
