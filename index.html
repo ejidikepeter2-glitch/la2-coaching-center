@@ -16,7 +16,7 @@
       --muted: #bae6fd;
     }
 
-    * {
+    *, *::before, *::after {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
@@ -186,8 +186,18 @@
       padding: 38px 30px;
     }
 
+    .hero-meta {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
     .pill {
-      display: inline-block;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
       padding: 6px 14px;
       border-radius: 999px;
       font-size: 0.75rem;
@@ -196,7 +206,19 @@
       color: var(--muted);
       background: rgba(56, 189, 248, 0.16);
       border: 1px solid rgba(125, 211, 252, 0.32);
-      margin-bottom: 16px;
+    }
+
+    .clock-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #fff;
+      background: rgba(37, 99, 235, 0.26);
+      border: 1px solid rgba(125, 211, 252, 0.42);
     }
 
     h1 {
@@ -224,7 +246,7 @@
       flex-wrap: wrap;
     }
 
-    /* 4-Module Platform Grid */
+    /* Platform Grid */
     .grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -355,19 +377,24 @@
       <nav class="nav-links">
         <a href="index.html" class="nav-link active">Home</a>
         <a href="classroom.html" class="nav-link">Online Class</a>
+        <a href="study-room.html" class="nav-link">Study Room</a>
         <a href="ai.html" class="nav-link">AI Tutor</a>
         <a href="home.html" class="btn sm">CBT Portal</a>
       </nav>
     </header>
 
     <section class="glass hero">
-      <div class="pill">BLUE GLASSMORPHIC EDITION • DEC 2026</div>
+      <div class="hero-meta">
+        <div class="pill">BLUE GLASSMORPHIC EDITION</div>
+        <div class="clock-pill" id="liveDateTime" aria-live="polite">Loading date &amp; time...</div>
+      </div>
       <h1>Next-Gen <span>Digital Classroom</span> &amp; CBT Hub</h1>
       <p>
-        Access structured video lessons from tutors, get instant step-by-step help from the AI Study Assistant, and take timed computer-based exams—all in one place.
+        Access structured video lessons from tutors, start free 1-on-1 study calls, get instant step-by-step help from the AI Study Assistant, and take timed computer-based exams—all in one place.
       </p>
       <div class="hero-actions">
         <a href="classroom.html" class="btn">Enter Online Class</a>
+        <a href="study-room.html" class="btn soft">Free Study Room</a>
         <a href="ai.html" class="btn soft">Ask AI Tutor</a>
         <a href="home.html" class="btn soft">CBT Exam Portal</a>
       </div>
@@ -389,7 +416,19 @@
       <article class="card">
         <div>
           <div class="card-top">
-            <span class="card-num">02 • AI ASSISTANT</span>
+            <span class="card-num">02 • STUDY ROOM</span>
+            <span class="card-tag">Free 1-on-1 Call</span>
+          </div>
+          <h2>Peer Study Room</h2>
+          <p>Connect directly with a study partner or tutor for free voice and video revision with zero minute limits.</p>
+        </div>
+        <a href="study-room.html" class="card-link">Enter Study Room →</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top">
+            <span class="card-num">03 • AI ASSISTANT</span>
             <span class="card-tag">24/7 Support</span>
           </div>
           <h2>AI Study Tutor</h2>
@@ -401,7 +440,7 @@
       <article class="card">
         <div>
           <div class="card-top">
-            <span class="card-num">03 • ASSESSMENT</span>
+            <span class="card-num">04 • ASSESSMENT</span>
             <span class="card-tag">Timed Exam</span>
           </div>
           <h2>CBT Exam Portal</h2>
@@ -410,10 +449,10 @@
         <a href="home.html" class="card-link">Go to CBT Portal →</a>
       </article>
 
-      <article class="card">
+      <article class="card" style="grid-column: 1 / -1;">
         <div>
           <div class="card-top">
-            <span class="card-num">04 • STAFF PORTAL</span>
+            <span class="card-num">05 • STAFF PORTAL</span>
             <span class="card-tag">Tutors &amp; Admin</span>
           </div>
           <h2>Tutor Class Studio &amp; Admin</h2>
@@ -430,6 +469,7 @@
       <span><strong>LA2 COACHING CENTER</strong> • All-in-One Educational Platform</span>
       <div class="footer-links">
         <a href="classroom.html">Classes</a>
+        <a href="study-room.html">Study Room</a>
         <a href="ai.html">AI Tutor</a>
         <a href="home.html">CBT</a>
         <a href="tutor-class.html">Tutor Studio</a>
@@ -437,5 +477,31 @@
       </div>
     </footer>
   </div>
+
+  <script>
+    (function () {
+      const clockEl = document.getElementById("liveDateTime");
+      if (!clockEl) return;
+
+      function updateClock() {
+        const now = new Date();
+        const datePart = now.toLocaleDateString("en-NG", {
+          weekday: "short",
+          day: "numeric",
+          month: "short",
+          year: "numeric"
+        });
+        const timePart = now.toLocaleTimeString("en-NG", {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit"
+        });
+        clockEl.textContent = `${datePart} • ${timePart}`;
+      }
+
+      updateClock();
+      setInterval(updateClock, 1000);
+    })();
+  </script>
 </body>
 </html>
