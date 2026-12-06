@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AI Study Tutor — LA2 Coaching Center</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
-  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
   <style>
     :root {
       --glass: rgba(15, 23, 42, 0.54);
@@ -500,7 +500,7 @@
     const removeImgBtn = document.getElementById("removeImgBtn");
 
     const history = [];
-    let pendingImage = null;
+    let pendingImage = null; // { base64, mimeType, dataUrl, name }
 
     const katexOptions = {
       delimiters: [
@@ -706,11 +706,6 @@
 
     removeImgBtn.addEventListener("click", clearAttachment);
 
-    function resizeInput() {
-      promptInput.style.height = "auto";
-      promptInput.style.height = Math.min(promptInput.scrollHeight, 140) + "px";
-    }
-
     async function sendPrompt(text) {
       const clean = String(text || "").trim();
       const imgToSend = pendingImage;
@@ -718,7 +713,6 @@
 
       appendMessage(clean, "user", imgToSend ? imgToSend.dataUrl : "");
       promptInput.value = "";
-      resizeInput();
       clearAttachment();
       sendBtn.disabled = true;
 
@@ -776,8 +770,6 @@
       sendPrompt(promptInput.value);
     });
 
-    promptInput.addEventListener("input", resizeInput);
-
     promptInput.addEventListener("keydown", (e) => {
       if (e.key === "Enter" && !e.shiftKey) {
         e.preventDefault();
@@ -796,34 +788,6 @@
       clearAttachment();
       messagesEl.innerHTML = `<div class="msg ai">Chat cleared. What topic or question photo would you like to study next?</div>`;
     });
-
-    (function consumeAiHandoff() {
-      try {
-        const raw = localStorage.getItem("la2_ai_handoff");
-        if (!raw) return;
-        localStorage.removeItem("la2_ai_handoff");
-
-        const payload = JSON.parse(raw);
-        if (!payload) return;
-
-        if (payload.subject && subjectSelect) {
-          const match = Array.from(subjectSelect.options).find(
-            (opt) => opt.value.toLowerCase() === String(payload.subject).toLowerCase()
-          );
-          if (match) subjectSelect.value = match.value;
-        }
-
-        if (payload.prompt) {
-          promptInput.value = String(payload.prompt);
-          resizeInput();
-          if (payload.autoSend) {
-            sendPrompt(payload.prompt);
-          } else {
-            promptInput.focus();
-          }
-        }
-      } catch (_) {}
-    })();
   </script>
 </body>
 </html>
