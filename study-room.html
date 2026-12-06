@@ -270,15 +270,20 @@
     }
 
     .wa-call-status {
-      font-size: 0.88rem;
-      color: #d1d7db;
-      background: rgba(11, 20, 26, 0.62);
-      padding: 5px 14px;
+      font-size: 0.9rem;
+      color: #e2e8f0;
+      background: rgba(11, 20, 26, 0.72);
+      padding: 6px 16px;
       border-radius: 999px;
       backdrop-filter: blur(8px);
     }
 
-    /* Top bar inside WhatsApp call */
+    .wa-call-status.ended {
+      background: rgba(239, 68, 68, 0.85);
+      color: #ffffff;
+      font-weight: 700;
+    }
+
     .wa-top-bar {
       position: relative;
       z-index: 4;
@@ -304,7 +309,6 @@
       cursor: pointer;
     }
 
-    /* Floating Picture-in-Picture (PiP) card */
     .wa-pip {
       position: absolute;
       right: 16px;
@@ -347,7 +351,6 @@
       color: #fff;
     }
 
-    /* Bottom WhatsApp Control Dock */
     .wa-bottom-bar {
       position: relative;
       z-index: 4;
@@ -473,14 +476,12 @@
       <div class="wa-call-status" id="callStatusLabel">Ringing...</div>
     </div>
 
-    <!-- Floating Self / Swapped PiP Card -->
     <div class="wa-pip" id="pipBox" title="Tap to swap screen">
       <video id="pipVideo" class="mirror" autoplay playsinline muted></video>
       <span class="wa-pip-label" id="pipLabel">You</span>
     </div>
 
-    <!-- Bottom WhatsApp Action Buttons -->
-    <div class="wa-bottom-bar">
+    <div class="wa-bottom-bar" id="callControlsBar">
       <div class="wa-ctrl-group" id="flipCamGroup">
         <button type="button" class="wa-circle-btn" id="flipCamBtn" aria-label="Switch Camera">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -583,6 +584,7 @@
     const partnerNameLabel = document.getElementById("partnerNameLabel");
     const callStatusLabel = document.getElementById("callStatusLabel");
 
+    const callControlsBar = document.getElementById("callControlsBar");
     const flipCamGroup = document.getElementById("flipCamGroup");
     const flipCamBtn = document.getElementById("flipCamBtn");
     const flipCamText = document.getElementById("flipCamText");
@@ -602,10 +604,58 @@
     let isHost = false;
     let micMuted = false;
     let camEnabled = false;
-    let currentFacing = "user"; // "user" = front, "environment" = back
-    let isSwapped = false; // false = remote on full screen, local on PiP
+    let currentFacing = "user";
+    let isSwapped = false;
     let callTimerInterval = null;
-    let callSeconds = 0;
+    let exitTimeout = null;
+    let isEnding = false;
+    let hasPlayedConnectTone = false;
+    let audioCtx = null;
+
+    function playToneSequence(notes) {
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        if (!audioCtx) audioCtx = new AudioContextClass();
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+
+        const startAt = audioCtx.currentTime;
+        notes.forEach(({ freq, offset, duration, gain = 0.08, type = "sine" }) => {
+          const osc = audioCtx.createOscillator();
+          const amp = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, startAt + offset);
+
+          amp.gain.setValueAtTime(0.0001, startAt + offset);
+          amp.gain.exponentialRampToValueAtTime(gain, startAt + offset + 0.015);
+          amp.gain.exponentialRampToValueAtTime(0.0001, startAt + offset + duration);
+
+          osc.connect(amp);
+          amp.connect(audioCtx.destination);
+
+          osc.start(startAt + offset);
+          osc.stop(startAt + offset + duration + 0.02);
+        });
+      } catch {}
+    }
+
+    function playConnectSound() {
+      if (hasPlayedConnectTone) return;
+      hasPlayedConnectTone = true;
+      playToneSequence([
+        { freq: 587.33, offset: 0, duration: 0.12, gain: 0.07 },
+        { freq: 880, offset: 0.14, duration: 0.18, gain: 0.08 }
+      ]);
+    }
+
+    function playEndCallSound() {
+      playToneSequence([
+        { freq: 523.25, offset: 0, duration: 0.14, gain: 0.08 },
+        { freq: 392.0, offset: 0.15, duration: 0.22, gain: 0.08 }
+      ]);
+    }
 
     onAuthStateChanged(auth, (user) => {
       if (user && !displayNameInput.value.trim()) {
@@ -633,13 +683,16 @@
     }
 
     function startCallTimer() {
-      if (callTimerInterval) return;
-      callSeconds = 0;
+      playConnectSound();
+      if (callTimerInterval || isEnding) return;
+      let secs = 0;
+      callStatusLabel.classList.remove("ended");
+      callStatusLabel.textContent = "00:00";
       callTimerInterval = setInterval(() => {
-        callSeconds++;
-        const mins = String(Math.floor(callSeconds / 60)).padStart(2, "0");
-        const secs = String(callSeconds % 60).padStart(2, "0");
-        callStatusLabel.textContent = `${mins}:${secs}`;
+        secs++;
+        const m = String(Math.floor(secs / 60)).padStart(2, "0");
+        const s = String(secs % 60).padStart(2, "0");
+        callStatusLabel.textContent = `${m}:${s}`;
       }, 1000);
     }
 
@@ -648,15 +701,15 @@
         clearInterval(callTimerInterval);
         callTimerInterval = null;
       }
-      callSeconds = 0;
     }
 
     function renderVideoStreams() {
+      if (isEnding) return;
+
       const hasRemoteVideo = remoteStream && remoteStream.getVideoTracks().some((t) => t.readyState === "live" && t.enabled);
       const hasLocalVideo = localStream && localStream.getVideoTracks().some((t) => t.readyState === "live" && t.enabled);
 
       if (!isSwapped) {
-        // Default WhatsApp layout: Partner on full screen, You on small PiP
         mainStageVideo.srcObject = remoteStream;
         mainStageVideo.muted = false;
         mainStageVideo.classList.remove("mirror");
@@ -676,7 +729,6 @@
 
         pipBox.classList.toggle("hidden", !hasLocalVideo);
       } else {
-        // Swapped layout: You on full screen (great when showing notes with back camera!), Partner on PiP
         mainStageVideo.srcObject = localStream;
         mainStageVideo.muted = true;
         mainStageVideo.classList.toggle("mirror", currentFacing === "user");
@@ -733,6 +785,7 @@
       });
 
       pc.ontrack = (event) => {
+        if (isEnding) return;
         if (event.streams && event.streams[0]) {
           event.streams[0].getTracks().forEach((track) => {
             if (!remoteStream.getTracks().some((t) => t.id === track.id)) {
@@ -753,44 +806,41 @@
       };
 
       pc.oniceconnectionstatechange = () => {
+        if (isEnding) return;
         const state = pc.iceConnectionState;
         if (state === "connected" || state === "completed") {
           startCallTimer();
           renderVideoStreams();
-        } else if (state === "failed") {
-          stopCallTimer();
-          callStatusLabel.textContent = "Network Blocked (Try Wi-Fi)";
+        } else if (state === "disconnected" || state === "failed") {
+          showWhatsAppCallEnded("Call ended");
         }
       };
 
       pc.onconnectionstatechange = () => {
+        if (isEnding) return;
         const state = pc.connectionState;
         if (state === "connected") {
           startCallTimer();
           renderVideoStreams();
         } else if (state === "disconnected" || state === "failed" || state === "closed") {
-          stopCallTimer();
-          callStatusLabel.textContent = "Call Ended";
+          showWhatsAppCallEnded("Call ended");
         }
       };
     }
 
-    // Reliable Front <-> Back Camera Switch for Android & iPhone
     async function switchCamera() {
-      if (!pc || !localStream) return;
+      if (!pc || !localStream || isEnding) return;
       const targetFacing = currentFacing === "user" ? "environment" : "user";
       flipCamBtn.disabled = true;
       flipCamText.textContent = "Switching...";
 
       try {
-        // 1. Stop current video track FIRST so mobile hardware releases the camera
         const oldVideoTracks = localStream.getVideoTracks();
         oldVideoTracks.forEach((t) => {
           t.stop();
           localStream.removeTrack(t);
         });
 
-        // 2. Request the opposite camera (try exact constraint first, fallback to deviceId)
         let newStream = null;
         try {
           newStream = await navigator.mediaDevices.getUserMedia({
@@ -818,7 +868,6 @@
 
         localStream.addTrack(newVideoTrack);
 
-        // 3. Replace outgoing WebRTC video track without dropping the call
         const sender = pc.getSenders().find((s) => s.track && s.track.kind === "video");
         if (sender) {
           await sender.replaceTrack(newVideoTrack);
@@ -833,7 +882,7 @@
         camModeBadge.textContent = targetFacing === "environment" ? "Back Cam" : "Front Cam";
         flipCamText.textContent = targetFacing === "environment" ? "Front Cam" : "Back Cam";
         renderVideoStreams();
-      } catch (err) {
+      } catch {
         flipCamText.textContent = currentFacing === "user" ? "Back Cam" : "Front Cam";
         callStatusLabel.textContent = "Could not switch camera";
       } finally {
@@ -849,12 +898,95 @@
     }
 
     function openCallUI(code, partnerName, statusMsg) {
+      isEnding = false;
+      hasPlayedConnectTone = false;
+      if (exitTimeout) {
+        clearTimeout(exitTimeout);
+        exitTimeout = null;
+      }
+      callControlsBar.classList.remove("hidden");
+      callStatusLabel.classList.remove("ended");
       activeRoomText.textContent = code;
       partnerNameLabel.textContent = partnerName;
       partnerAvatar.textContent = partnerName.slice(0, 2).toUpperCase();
       callStatusLabel.textContent = statusMsg;
       lobbyWrapper.classList.add("hidden");
       callScreen.classList.remove("hidden");
+    }
+
+    async function showWhatsAppCallEnded(message = "Call ended") {
+      if (isEnding) return;
+      isEnding = true;
+      stopCallTimer();
+      playEndCallSound();
+
+      if (unsubRoom) {
+        unsubRoom();
+        unsubRoom = null;
+      }
+      if (unsubRemoteCandidates) {
+        unsubRemoteCandidates();
+        unsubRemoteCandidates = null;
+      }
+      if (localStream) {
+        localStream.getTracks().forEach((t) => t.stop());
+        localStream = null;
+      }
+      if (pc) {
+        pc.close();
+        pc = null;
+      }
+
+      mainStageVideo.srcObject = null;
+      mainStageVideo.classList.add("hidden");
+      pipVideo.srcObject = null;
+      pipBox.classList.add("hidden");
+      callControlsBar.classList.add("hidden");
+      centerAvatarOverlay.classList.remove("hidden");
+      callStatusLabel.classList.add("ended");
+      callStatusLabel.textContent = message;
+
+      const roomToClean = currentRoomId;
+      const wasHost = isHost;
+      currentRoomId = null;
+      isHost = false;
+
+      if (roomToClean && wasHost) {
+        try {
+          const roomRef = doc(db, "studyRooms", roomToClean);
+          await clearSubcollection(roomRef, "callerCandidates");
+          await clearSubcollection(roomRef, "calleeCandidates");
+          await deleteDoc(roomRef);
+        } catch {}
+      }
+
+      exitTimeout = setTimeout(() => {
+        resetToLobby(message);
+      }, 1500);
+    }
+
+    function resetToLobby(message = "Call ended") {
+      if (exitTimeout) {
+        clearTimeout(exitTimeout);
+        exitTimeout = null;
+      }
+      isEnding = false;
+      hasPlayedConnectTone = false;
+      micMuted = false;
+      camEnabled = false;
+      currentFacing = "user";
+      isSwapped = false;
+
+      muteBtn.classList.remove("active-state");
+      muteBtnText.textContent = "Mute";
+      camBtn.classList.remove("active-state");
+      camBtnText.textContent = "Cam Off";
+      callStatusLabel.classList.remove("ended");
+      callControlsBar.classList.remove("hidden");
+
+      callScreen.classList.add("hidden");
+      lobbyWrapper.classList.remove("hidden");
+      lobbyStatus.textContent = `${message}. Start or join another room anytime.`;
     }
 
     async function createRoom(withVideo) {
@@ -887,6 +1019,7 @@
 
         await setDoc(roomRef, {
           hostName: getUserName(),
+          status: "active",
           createdAt: serverTimestamp(),
           offer: {
             type: offer.type,
@@ -900,7 +1033,15 @@
 
         unsubRoom = onSnapshot(roomRef, async (snapshot) => {
           const data = snapshot.data();
-          if (pc && !pc.currentRemoteDescription && data?.answer) {
+          if (!data) return;
+
+          if (data.status === "ended") {
+            const whoEnded = data.endedBy ? `${data.endedBy} ended the call` : "Call ended";
+            await showWhatsAppCallEnded(whoEnded);
+            return;
+          }
+
+          if (pc && !pc.currentRemoteDescription && data.answer) {
             const guest = data.guestName || "Study Partner";
             partnerNameLabel.textContent = guest;
             partnerAvatar.textContent = guest.slice(0, 2).toUpperCase();
@@ -919,7 +1060,7 @@
         });
       } catch (err) {
         lobbyStatus.textContent = "Error: " + (err.message || "Allow camera/mic permission");
-        await hangupCall(true);
+        resetToLobby("Could not start call");
       } finally {
         setButtonsDisabled(false);
       }
@@ -939,8 +1080,8 @@
       try {
         const roomRef = doc(db, "studyRooms", code);
         const roomSnap = await getDoc(roomRef);
-        if (!roomSnap.exists() || !roomSnap.data()?.offer) {
-          throw new Error("Room not found. Ask the host to start it first.");
+        if (!roomSnap.exists() || !roomSnap.data()?.offer || roomSnap.data()?.status === "ended") {
+          throw new Error("Room not found or call already ended.");
         }
 
         const roomData = roomSnap.data();
@@ -962,6 +1103,7 @@
 
         await updateDoc(roomRef, {
           guestName: getUserName(),
+          status: "connected",
           answer: {
             type: answer.type,
             sdp: answer.sdp
@@ -971,6 +1113,14 @@
         currentRoomId = code;
         isHost = false;
         openCallUI(code, hostName, "Connecting...");
+
+        unsubRoom = onSnapshot(roomRef, async (snapshot) => {
+          const data = snapshot.data();
+          if (!data || data.status === "ended") {
+            const whoEnded = data?.endedBy ? `${data.endedBy} ended the call` : "Call ended";
+            await showWhatsAppCallEnded(whoEnded);
+          }
+        });
 
         const callerCandidatesCol = collection(roomRef, "callerCandidates");
         unsubRemoteCandidates = onSnapshot(callerCandidatesCol, (snapshot) => {
@@ -982,77 +1132,42 @@
         });
       } catch (err) {
         lobbyStatus.textContent = err.message || "Could not join room.";
-        await hangupCall(true);
+        resetToLobby("Could not join call");
       } finally {
         setButtonsDisabled(false);
       }
     }
 
-    async function hangupCall(keepLobbyMsg = false) {
-      stopCallTimer();
-      if (unsubRoom) {
-        unsubRoom();
-        unsubRoom = null;
-      }
-      if (unsubRemoteCandidates) {
-        unsubRemoteCandidates();
-        unsubRemoteCandidates = null;
-      }
-      if (localStream) {
-        localStream.getTracks().forEach((t) => t.stop());
-        localStream = null;
-      }
-      if (pc) {
-        pc.close();
-        pc = null;
-      }
-
-      if (currentRoomId && isHost) {
+    async function handleEndCallTap() {
+      if (currentRoomId) {
         try {
           const roomRef = doc(db, "studyRooms", currentRoomId);
-          await clearSubcollection(roomRef, "callerCandidates");
-          await clearSubcollection(roomRef, "calleeCandidates");
-          await deleteDoc(roomRef);
+          await updateDoc(roomRef, {
+            status: "ended",
+            endedBy: getUserName()
+          });
         } catch {}
       }
-
-      currentRoomId = null;
-      isHost = false;
-      micMuted = false;
-      camEnabled = false;
-      currentFacing = "user";
-      isSwapped = false;
-
-      mainStageVideo.srcObject = null;
-      pipVideo.srcObject = null;
-      muteBtn.classList.remove("active-state");
-      muteBtnText.textContent = "Mute";
-      camBtn.classList.remove("active-state");
-      camBtnText.textContent = "Cam Off";
-
-      callScreen.classList.add("hidden");
-      lobbyWrapper.classList.remove("hidden");
-      if (!keepLobbyMsg) {
-        lobbyStatus.textContent = "Call ended. Start or join another room anytime.";
-      }
+      await showWhatsAppCallEnded("Call ended");
     }
 
-    // Tap floating PiP box to swap full-screen view (just like WhatsApp)
     pipBox.addEventListener("click", () => {
       isSwapped = !isSwapped;
       renderVideoStreams();
     });
 
-    // Tapping anywhere on the call screen ensures iOS Safari unlocks audio playback
     callScreen.addEventListener("click", () => {
-      if (remoteStream) {
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      if (remoteStream && !isEnding) {
         mainStageVideo.play().catch(() => {});
         pipVideo.play().catch(() => {});
       }
     });
 
     muteBtn.addEventListener("click", () => {
-      if (!localStream) return;
+      if (!localStream || isEnding) return;
       micMuted = !micMuted;
       localStream.getAudioTracks().forEach((t) => (t.enabled = !micMuted));
       muteBtn.classList.toggle("active-state", micMuted);
@@ -1060,7 +1175,7 @@
     });
 
     camBtn.addEventListener("click", () => {
-      if (!localStream) return;
+      if (!localStream || isEnding) return;
       const videoTracks = localStream.getVideoTracks();
       if (!videoTracks.length) return;
       camEnabled = !camEnabled;
@@ -1087,10 +1202,13 @@
     createVoiceBtn.addEventListener("click", () => createRoom(false));
     joinVideoBtn.addEventListener("click", () => joinRoom(true));
     joinVoiceBtn.addEventListener("click", () => joinRoom(false));
-    hangupBtn.addEventListener("click", () => hangupCall(false));
+    hangupBtn.addEventListener("click", handleEndCallTap);
 
-    window.addEventListener("beforeunload", () => {
-      if (currentRoomId) hangupCall(true);
+    window.addEventListener("pagehide", () => {
+      if (currentRoomId && !isEnding) {
+        const roomRef = doc(db, "studyRooms", currentRoomId);
+        updateDoc(roomRef, { status: "ended", endedBy: getUserName() }).catch(() => {});
+      }
     });
   </script>
 </body>
