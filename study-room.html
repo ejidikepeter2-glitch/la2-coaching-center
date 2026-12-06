@@ -2,23 +2,21 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>1-on-1 Study Room — LA2 Coaching Center</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Study Room — LA2 Coaching Center</title>
   <style>
     :root {
       --bg-top: #e7f3ed;
       --bg-mid: #e5efe9;
       --bg-bot: #e3ece8;
-      --glass: rgba(255, 255, 255, 0.76);
-      --glass-strong: rgba(255, 255, 255, 0.9);
-      --glass-input: rgba(255, 255, 255, 0.85);
-      --border: rgba(11, 107, 67, 0.16);
+      --glass: rgba(255, 255, 255, 0.82);
+      --glass-strong: rgba(255, 255, 255, 0.94);
+      --border: rgba(11, 107, 67, 0.18);
       --border-hi: rgba(11, 107, 67, 0.42);
       --emerald: #0b6b43;
       --emerald-dark: #074b2e;
-      --emerald-soft: rgba(11, 107, 67, 0.1);
-      --emerald-glow: rgba(11, 107, 67, 0.22);
-      --danger: #b91c1c;
+      --emerald-soft: rgba(11, 107, 67, 0.12);
+      --danger: #ef4444;
       --text: #0f291e;
       --muted: #436154;
     }
@@ -36,47 +34,18 @@
       background:
         radial-gradient(circle at 12% 14%, rgba(11, 107, 67, 0.14), transparent 42%),
         radial-gradient(circle at 88% 12%, rgba(7, 75, 46, 0.12), transparent 45%),
-        radial-gradient(circle at 50% 95%, rgba(16, 185, 129, 0.12), transparent 52%),
         linear-gradient(160deg, var(--bg-top) 0%, var(--bg-mid) 52%, var(--bg-bot) 100%);
-      padding: 20px 16px 40px;
+      padding: 18px 14px 36px;
       display: flex;
       justify-content: center;
-      position: relative;
-      overflow-x: hidden;
-    }
-
-    .orb {
-      position: fixed;
-      border-radius: 999px;
-      filter: blur(90px);
-      pointer-events: none;
-      z-index: 0;
-    }
-
-    .orb-1 {
-      width: 300px;
-      height: 300px;
-      background: rgba(16, 185, 129, 0.18);
-      top: -80px;
-      left: -60px;
-    }
-
-    .orb-2 {
-      width: 340px;
-      height: 340px;
-      background: rgba(11, 107, 67, 0.14);
-      bottom: -90px;
-      right: -70px;
     }
 
     .wrap {
-      position: relative;
-      z-index: 1;
       width: 100%;
-      max-width: 1060px;
+      max-width: 720px;
       display: flex;
       flex-direction: column;
-      gap: 20px;
+      gap: 16px;
     }
 
     .glass {
@@ -89,161 +58,76 @@
     }
 
     header.glass {
-      padding: 14px 20px;
+      padding: 12px 18px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 12px;
+      gap: 10px;
     }
 
     .brand {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       text-decoration: none;
       color: var(--text);
     }
 
     .brand-badge {
-      width: 42px;
-      height: 42px;
-      border-radius: 13px;
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
       background: linear-gradient(135deg, var(--emerald-dark), var(--emerald));
       display: flex;
       align-items: center;
       justify-content: center;
       font-weight: 900;
-      font-size: 0.9rem;
-      color: #ffffff;
-      box-shadow: 0 6px 16px var(--emerald-glow);
+      font-size: 0.85rem;
+      color: #fff;
     }
 
     .brand-title {
       font-weight: 800;
-      font-size: 0.98rem;
+      font-size: 0.94rem;
       color: var(--emerald-dark);
     }
 
     .brand-sub {
-      font-size: 0.75rem;
+      font-size: 0.72rem;
       color: var(--muted);
     }
 
     .nav-links {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       flex-wrap: wrap;
     }
 
     .nav-link {
-      padding: 8px 13px;
-      border-radius: 12px;
-      font-size: 0.84rem;
+      padding: 7px 11px;
+      border-radius: 10px;
+      font-size: 0.8rem;
       font-weight: 700;
       color: var(--muted);
       text-decoration: none;
-      transition: background 0.15s ease, color 0.15s ease;
     }
 
-    .nav-link:hover, .nav-link.active {
+    .nav-link.active, .nav-link:hover {
       background: var(--emerald-soft);
       color: var(--emerald-dark);
     }
 
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      padding: 11px 16px;
-      border-radius: 12px;
-      font-weight: 700;
-      font-size: 0.85rem;
-      cursor: pointer;
-      color: #ffffff;
-      background: linear-gradient(135deg, var(--emerald-dark), var(--emerald));
-      border: 1px solid rgba(7, 75, 46, 0.25);
-      box-shadow: 0 6px 16px var(--emerald-glow);
-      transition: transform 0.15s ease, filter 0.15s ease, opacity 0.15s ease;
-      text-decoration: none;
-    }
-
-    .btn:hover:not(:disabled) {
-      transform: translateY(-1px);
-      filter: brightness(1.04);
-    }
-
-    .btn:disabled {
-      opacity: 0.55;
-      cursor: not-allowed;
-    }
-
-    .btn.soft {
-      background: var(--glass-strong);
-      color: var(--emerald-dark);
-      border: 1px solid var(--border-hi);
-      box-shadow: none;
-    }
-
-    .btn.danger {
-      background: var(--danger);
-      border-color: var(--danger);
-      color: #ffffff;
-      box-shadow: 0 6px 16px rgba(185, 28, 28, 0.22);
-    }
-
-    .btn.sm {
-      padding: 8px 13px;
-      font-size: 0.82rem;
-      border-radius: 11px;
-    }
-
-    .stage {
-      padding: 22px 24px;
+    .lobby-card {
+      padding: 24px 20px;
       display: flex;
       flex-direction: column;
-      gap: 18px;
-    }
-
-    .stage-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      flex-wrap: wrap;
-      gap: 12px;
-    }
-
-    .status-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 5px 12px;
-      border-radius: 999px;
-      font-size: 0.74rem;
-      font-weight: 800;
-      letter-spacing: 0.4px;
-      color: var(--emerald-dark);
-      background: var(--emerald-soft);
-      border: 1px solid rgba(11, 107, 67, 0.28);
-    }
-
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 999px;
-      background: var(--emerald);
-    }
-
-    .dot.live {
-      background: #16a34a;
-      box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.22);
+      gap: 16px;
     }
 
     h1 {
-      font-size: clamp(1.35rem, 3vw, 1.85rem);
-      margin-top: 6px;
+      font-size: 1.45rem;
       color: var(--text);
     }
 
@@ -252,15 +136,14 @@
     }
 
     .subtitle {
+      font-size: 0.86rem;
       color: var(--muted);
-      font-size: 0.88rem;
       line-height: 1.45;
-      margin-top: 3px;
     }
 
     .setup-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
       gap: 12px;
     }
 
@@ -271,20 +154,19 @@
     }
 
     .field label {
-      font-size: 0.76rem;
+      font-size: 0.74rem;
       font-weight: 800;
       color: var(--muted);
-      letter-spacing: 0.3px;
     }
 
     .field input {
       width: 100%;
-      padding: 11px 14px;
+      padding: 12px 14px;
       border-radius: 12px;
       border: 1px solid var(--border);
-      background: var(--glass-input);
+      background: var(--glass-strong);
       color: var(--text);
-      font-size: 0.9rem;
+      font-size: 0.92rem;
       outline: none;
     }
 
@@ -292,213 +174,357 @@
       border-color: var(--emerald);
     }
 
-    .action-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-    }
-
-    .room-share-box {
-      padding: 12px 15px;
-      border-radius: 14px;
-      background: var(--emerald-soft);
-      border: 1px solid rgba(11, 107, 67, 0.26);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-      font-size: 0.86rem;
-    }
-
-    .video-grid {
+    .btn-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
-      gap: 16px;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
     }
 
-    .video-box {
-      position: relative;
-      aspect-ratio: 16 / 10;
-      min-height: 220px;
-      border-radius: 18px;
-      background: linear-gradient(145deg, #d7ebe1, #e8f4ee);
-      border: 1px solid var(--border-hi);
-      overflow: hidden;
-      display: flex;
+    .btn {
+      display: inline-flex;
       align-items: center;
       justify-content: center;
+      gap: 8px;
+      padding: 13px 16px;
+      border-radius: 14px;
+      font-weight: 700;
+      font-size: 0.86rem;
+      cursor: pointer;
+      color: #ffffff;
+      background: linear-gradient(135deg, var(--emerald-dark), var(--emerald));
+      border: none;
+      box-shadow: 0 6px 16px rgba(11, 107, 67, 0.22);
     }
 
-    .video-box video {
+    .btn.soft {
+      background: var(--glass-strong);
+      color: var(--emerald-dark);
+      border: 1px solid var(--border-hi);
+      box-shadow: none;
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    /* ================= WHATSAPP-STYLE FULL-SCREEN CALL STAGE ================= */
+    .wa-call-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: #0b141a;
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+
+    .wa-main-video {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
       object-fit: cover;
-      background: #0f291e;
+      background: #0b141a;
+      z-index: 1;
     }
 
-    .video-box.local.front-cam video {
+    .wa-main-video.mirror {
       transform: scaleX(-1);
     }
 
-    .placeholder {
+    .wa-center-info {
       position: relative;
-      z-index: 1;
+      z-index: 2;
+      margin: auto;
       text-align: center;
-      padding: 16px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 6px;
+      gap: 10px;
+      padding: 20px;
+      pointer-events: none;
     }
 
-    .avatar {
-      width: 56px;
-      height: 56px;
+    .wa-avatar {
+      width: 92px;
+      height: 92px;
       border-radius: 999px;
-      background: var(--emerald-soft);
-      border: 1px solid var(--border-hi);
-      color: var(--emerald-dark);
+      background: linear-gradient(135deg, #075e54, #128c7e);
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.9rem;
       font-weight: 800;
-      font-size: 1.1rem;
+      color: #ffffff;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .wa-partner-name {
+      font-size: 1.35rem;
+      font-weight: 700;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7);
+    }
+
+    .wa-call-status {
+      font-size: 0.88rem;
+      color: #d1d7db;
+      background: rgba(11, 20, 26, 0.62);
+      padding: 5px 14px;
+      border-radius: 999px;
+      backdrop-filter: blur(8px);
+    }
+
+    /* Top bar inside WhatsApp call */
+    .wa-top-bar {
+      position: relative;
+      z-index: 4;
+      padding: 16px 16px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0.65) 0%, transparent 100%);
+    }
+
+    .wa-room-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Floating Picture-in-Picture (PiP) card */
+    .wa-pip {
+      position: absolute;
+      right: 16px;
+      bottom: 112px;
+      width: 114px;
+      height: 162px;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #1f2c34;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+      z-index: 5;
+      cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
     }
 
-    .tag {
-      position: absolute;
-      left: 12px;
-      bottom: 12px;
-      z-index: 2;
-      padding: 4px 11px;
-      border-radius: 999px;
-      font-size: 0.75rem;
-      font-weight: 700;
-      background: rgba(255, 255, 255, 0.9);
-      color: var(--emerald-dark);
-      border: 1px solid var(--border);
+    .wa-pip video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
     }
 
-    .info-strip {
-      padding: 16px 20px;
+    .wa-pip video.mirror {
+      transform: scaleX(-1);
+    }
+
+    .wa-pip-label {
+      position: absolute;
+      bottom: 6px;
+      left: 6px;
+      right: 6px;
+      text-align: center;
+      font-size: 0.66rem;
+      font-weight: 700;
+      background: rgba(0, 0, 0, 0.58);
+      padding: 2px 6px;
+      border-radius: 8px;
+      color: #fff;
+    }
+
+    /* Bottom WhatsApp Control Dock */
+    .wa-bottom-bar {
+      position: relative;
+      z-index: 4;
+      padding: 16px 18px 28px;
+      background: linear-gradient(0deg, rgba(0, 0, 0, 0.82) 0%, transparent 100%);
       display: flex;
-      justify-content: space-between;
+      justify-content: center;
       align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
-      font-size: 0.84rem;
-      color: var(--muted);
+      gap: 18px;
+    }
+
+    .wa-ctrl-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .wa-circle-btn {
+      width: 54px;
+      height: 54px;
+      border-radius: 999px;
+      border: none;
+      background: rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(12px);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .wa-circle-btn:active {
+      transform: scale(0.93);
+    }
+
+    .wa-circle-btn.active-state {
+      background: #ffffff;
+      color: #0b141a;
+    }
+
+    .wa-circle-btn.end-call {
+      background: var(--danger);
+      color: #ffffff;
+      width: 60px;
+      height: 60px;
+      box-shadow: 0 8px 22px rgba(239, 68, 68, 0.45);
+    }
+
+    .wa-ctrl-label {
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: #e2e8f0;
     }
 
     .hidden {
       display: none !important;
     }
-
-    @media (max-width: 560px) {
-      .stage {
-        padding: 16px 14px;
-      }
-    }
   </style>
 </head>
 <body>
-  <div class="orb orb-1"></div>
-  <div class="orb orb-2"></div>
-
-  <div class="wrap">
+  <div class="wrap" id="lobbyWrapper">
     <header class="glass">
       <a href="index.html" class="brand">
         <div class="brand-badge">LA2</div>
         <div>
           <div class="brand-title">STUDY ROOM</div>
-          <div class="brand-sub">Free 1-on-1 Peer Video &amp; Voice</div>
+          <div class="brand-sub">WhatsApp-Style Free Video &amp; Voice</div>
         </div>
       </a>
 
       <nav class="nav-links">
         <a href="index.html" class="nav-link">Home</a>
-        <a href="classroom.html" class="nav-link">Online Class</a>
+        <a href="classroom.html" class="nav-link">Class</a>
         <a href="study-room.html" class="nav-link active">Study Room</a>
         <a href="ai.html" class="nav-link">AI Tutor</a>
-        <a href="home.html" class="btn sm">CBT Portal</a>
+        <a href="home.html" class="nav-link">CBT</a>
       </nav>
     </header>
 
-    <section class="glass stage">
-      <div class="stage-top">
-        <div>
-          <div class="status-pill">
-            <span class="dot" id="statusDot"></span>
-            <span id="statusText">READY TO CONNECT</span>
-          </div>
-          <h1>1-on-1 <span>Peer Study Room</span></h1>
-          <p class="subtitle">Direct browser-to-browser video &amp; voice calls with zero minute limits.</p>
+    <section class="glass lobby-card">
+      <div>
+        <h1>1-on-1 <span>Study Call</span></h1>
+        <p class="subtitle" id="lobbyStatus">Enter your name and a room code to start or join a free call.</p>
+      </div>
+
+      <div class="setup-grid">
+        <div class="field">
+          <label for="displayNameInput">YOUR NAME</label>
+          <input type="text" id="displayNameInput" placeholder="e.g. Peter" maxlength="30" />
+        </div>
+        <div class="field">
+          <label for="roomCodeInput">ROOM CODE</label>
+          <input type="text" id="roomCodeInput" placeholder="Leave blank to auto-create" maxlength="25" />
         </div>
       </div>
 
-      <div id="lobbyControls" style="display: flex; flex-direction: column; gap: 14px;">
-        <div class="setup-grid">
-          <div class="field">
-            <label for="displayNameInput">YOUR NAME</label>
-            <input type="text" id="displayNameInput" placeholder="e.g. Peter" maxlength="35" />
-          </div>
-          <div class="field">
-            <label for="roomCodeInput">ROOM CODE</label>
-            <input type="text" id="roomCodeInput" placeholder="e.g. JAMB-PHY-01" maxlength="30" />
-          </div>
-        </div>
-
-        <div class="action-row">
-          <button type="button" id="createVideoBtn" class="btn">Start Video Room</button>
-          <button type="button" id="createVoiceBtn" class="btn soft">Start Voice Room (Data Saver)</button>
-          <button type="button" id="joinVideoBtn" class="btn soft">Join Existing (Video)</button>
-          <button type="button" id="joinVoiceBtn" class="btn soft">Join Existing (Voice)</button>
-        </div>
-      </div>
-
-      <div id="shareBanner" class="room-share-box hidden">
-        <span>Room Code: <strong id="activeRoomLabel">—</strong> — Share this code with your study partner or student.</span>
-        <button type="button" id="copyCodeBtn" class="btn soft sm">Copy Room Code</button>
-      </div>
-
-      <div id="inCallControls" class="action-row hidden">
-        <button type="button" id="muteBtn" class="btn soft sm">Mute Mic</button>
-        <button type="button" id="camBtn" class="btn soft sm">Camera Off</button>
-        <button type="button" id="flipCamBtn" class="btn soft sm">Switch to Back Cam</button>
-        <button type="button" id="hangupBtn" class="btn danger sm">End Call</button>
-      </div>
-
-      <div class="video-grid">
-        <div class="video-box local front-cam" id="localBox">
-          <video id="localVideo" autoplay playsinline muted class="hidden"></video>
-          <div class="placeholder" id="localPlaceholder">
-            <div class="avatar" id="localAvatar">ME</div>
-            <div style="font-weight: 700; font-size: 0.92rem;" id="localStatusMsg">Camera &amp; Mic Standby</div>
-            <div class="subtitle">Start or join a room above</div>
-          </div>
-          <span class="tag" id="localTag">You (Offline)</span>
-        </div>
-
-        <div class="video-box">
-          <video id="remoteVideo" autoplay playsinline class="hidden"></video>
-          <div class="placeholder" id="remotePlaceholder">
-            <div class="avatar">2P</div>
-            <div style="font-weight: 700; font-size: 0.92rem;" id="remoteStatusMsg">Waiting for Partner</div>
-            <div class="subtitle">Partner audio/video appears here once connected</div>
-          </div>
-          <span class="tag" id="remoteTag">Study Partner</span>
-        </div>
+      <div class="btn-grid">
+        <button type="button" id="createVideoBtn" class="btn">Start Video Call</button>
+        <button type="button" id="createVoiceBtn" class="btn soft">Start Voice Call</button>
+        <button type="button" id="joinVideoBtn" class="btn soft">Join Video Call</button>
+        <button type="button" id="joinVoiceBtn" class="btn soft">Join Voice Call</button>
       </div>
     </section>
+  </div>
 
-    <section class="glass info-strip">
-      <span><strong>Tip:</strong> For group classes with 5+ students, use <a href="classroom.html" style="color: var(--emerald-dark); font-weight: 700;">Online Classroom</a>.</span>
-      <span>Powered by Direct WebRTC + Firebase</span>
-    </section>
+  <!-- WHATSAPP-STYLE FULL SCREEN CALL OVERLAY -->
+  <div class="wa-call-screen hidden" id="callScreen">
+    <video id="mainStageVideo" class="wa-main-video hidden" autoplay playsinline></video>
+
+    <div class="wa-top-bar">
+      <button type="button" class="wa-room-chip" id="copyRoomChip">
+        <span>Room: <strong id="activeRoomText">---</strong></span>
+        <span id="copyBadge">Copy</span>
+      </button>
+      <span class="wa-room-chip" id="camModeBadge">Front Cam</span>
+    </div>
+
+    <div class="wa-center-info" id="centerAvatarOverlay">
+      <div class="wa-avatar" id="partnerAvatar">2P</div>
+      <div class="wa-partner-name" id="partnerNameLabel">Waiting for Partner...</div>
+      <div class="wa-call-status" id="callStatusLabel">Ringing...</div>
+    </div>
+
+    <!-- Floating Self / Swapped PiP Card -->
+    <div class="wa-pip" id="pipBox" title="Tap to swap screen">
+      <video id="pipVideo" class="mirror" autoplay playsinline muted></video>
+      <span class="wa-pip-label" id="pipLabel">You</span>
+    </div>
+
+    <!-- Bottom WhatsApp Action Buttons -->
+    <div class="wa-bottom-bar">
+      <div class="wa-ctrl-group" id="flipCamGroup">
+        <button type="button" class="wa-circle-btn" id="flipCamBtn" aria-label="Switch Camera">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 19H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/>
+            <path d="M13 5h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-5"/>
+            <circle cx="12" cy="12" r="3"/>
+            <path d="m18 22-3-3 3-3"/>
+            <path d="m6 2 3 3-3 3"/>
+          </svg>
+        </button>
+        <span class="wa-ctrl-label" id="flipCamText">Back Cam</span>
+      </div>
+
+      <div class="wa-ctrl-group" id="camToggleGroup">
+        <button type="button" class="wa-circle-btn" id="camBtn" aria-label="Toggle Video">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/>
+            <rect x="2" y="6" width="14" height="12" rx="2"/>
+          </svg>
+        </button>
+        <span class="wa-ctrl-label" id="camBtnText">Cam Off</span>
+      </div>
+
+      <div class="wa-ctrl-group">
+        <button type="button" class="wa-circle-btn" id="muteBtn" aria-label="Mute Microphone">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+            <line x1="12" x2="12" y1="19" y2="22"/>
+          </svg>
+        </button>
+        <span class="wa-ctrl-label" id="muteBtnText">Mute</span>
+      </div>
+
+      <div class="wa-ctrl-group">
+        <button type="button" class="wa-circle-btn end-call" id="hangupBtn" aria-label="End Call">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91"/>
+            <line x1="22" x2="2" y1="2" y2="22"/>
+          </svg>
+        </button>
+        <span class="wa-ctrl-label">End</span>
+      </div>
+    </div>
   </div>
 
   <script type="module">
@@ -523,43 +549,49 @@
           urls: [
             "stun:stun.l.google.com:19302",
             "stun:stun1.l.google.com:19302",
-            "stun:stun2.l.google.com:19302"
+            "stun:stun2.l.google.com:19302",
+            "stun:stun.cloudflare.com:3478"
           ]
         }
       ],
       iceCandidatePoolSize: 10
     };
 
-    const statusDot = document.getElementById("statusDot");
-    const statusText = document.getElementById("statusText");
+    const lobbyWrapper = document.getElementById("lobbyWrapper");
+    const lobbyStatus = document.getElementById("lobbyStatus");
     const displayNameInput = document.getElementById("displayNameInput");
     const roomCodeInput = document.getElementById("roomCodeInput");
-    const lobbyControls = document.getElementById("lobbyControls");
-    const inCallControls = document.getElementById("inCallControls");
-    const shareBanner = document.getElementById("shareBanner");
-    const activeRoomLabel = document.getElementById("activeRoomLabel");
-    const copyCodeBtn = document.getElementById("copyCodeBtn");
 
     const createVideoBtn = document.getElementById("createVideoBtn");
     const createVoiceBtn = document.getElementById("createVoiceBtn");
     const joinVideoBtn = document.getElementById("joinVideoBtn");
     const joinVoiceBtn = document.getElementById("joinVoiceBtn");
-    const muteBtn = document.getElementById("muteBtn");
-    const camBtn = document.getElementById("camBtn");
+
+    const callScreen = document.getElementById("callScreen");
+    const mainStageVideo = document.getElementById("mainStageVideo");
+    const pipBox = document.getElementById("pipBox");
+    const pipVideo = document.getElementById("pipVideo");
+    const pipLabel = document.getElementById("pipLabel");
+
+    const copyRoomChip = document.getElementById("copyRoomChip");
+    const activeRoomText = document.getElementById("activeRoomText");
+    const copyBadge = document.getElementById("copyBadge");
+    const camModeBadge = document.getElementById("camModeBadge");
+
+    const centerAvatarOverlay = document.getElementById("centerAvatarOverlay");
+    const partnerAvatar = document.getElementById("partnerAvatar");
+    const partnerNameLabel = document.getElementById("partnerNameLabel");
+    const callStatusLabel = document.getElementById("callStatusLabel");
+
+    const flipCamGroup = document.getElementById("flipCamGroup");
     const flipCamBtn = document.getElementById("flipCamBtn");
+    const flipCamText = document.getElementById("flipCamText");
+    const camToggleGroup = document.getElementById("camToggleGroup");
+    const camBtn = document.getElementById("camBtn");
+    const camBtnText = document.getElementById("camBtnText");
+    const muteBtn = document.getElementById("muteBtn");
+    const muteBtnText = document.getElementById("muteBtnText");
     const hangupBtn = document.getElementById("hangupBtn");
-
-    const localBox = document.getElementById("localBox");
-    const localVideo = document.getElementById("localVideo");
-    const localPlaceholder = document.getElementById("localPlaceholder");
-    const localAvatar = document.getElementById("localAvatar");
-    const localStatusMsg = document.getElementById("localStatusMsg");
-    const localTag = document.getElementById("localTag");
-
-    const remoteVideo = document.getElementById("remoteVideo");
-    const remotePlaceholder = document.getElementById("remotePlaceholder");
-    const remoteStatusMsg = document.getElementById("remoteStatusMsg");
-    const remoteTag = document.getElementById("remoteTag");
 
     let pc = null;
     let localStream = null;
@@ -570,7 +602,10 @@
     let isHost = false;
     let micMuted = false;
     let camEnabled = false;
-    let facingMode = "user"; // "user" = front, "environment" = back
+    let currentFacing = "user"; // "user" = front, "environment" = back
+    let isSwapped = false; // false = remote on full screen, local on PiP
+    let callTimerInterval = null;
+    let callSeconds = 0;
 
     onAuthStateChanged(auth, (user) => {
       if (user && !displayNameInput.value.trim()) {
@@ -583,8 +618,7 @@
     }
 
     function generateRoomCode() {
-      const rand = Math.floor(1000 + Math.random() * 9000);
-      return `LA2-${rand}`;
+      return `LA2-${Math.floor(1000 + Math.random() * 9000)}`;
     }
 
     function getUserName() {
@@ -598,38 +632,82 @@
       joinVoiceBtn.disabled = disabled;
     }
 
-    function updateFlipButtonLabel() {
-      flipCamBtn.textContent = facingMode === "user" ? "Switch to Back Cam" : "Switch to Front Cam";
-      localBox.classList.toggle("front-cam", facingMode === "user");
+    function startCallTimer() {
+      if (callTimerInterval) return;
+      callSeconds = 0;
+      callTimerInterval = setInterval(() => {
+        callSeconds++;
+        const mins = String(Math.floor(callSeconds / 60)).padStart(2, "0");
+        const secs = String(callSeconds % 60).padStart(2, "0");
+        callStatusLabel.textContent = `${mins}:${secs}`;
+      }, 1000);
     }
 
-    function syncRemoteMediaDisplay() {
-      if (!remoteStream) return;
-      remoteVideo.srcObject = remoteStream;
-      remoteVideo.muted = false;
+    function stopCallTimer() {
+      if (callTimerInterval) {
+        clearInterval(callTimerInterval);
+        callTimerInterval = null;
+      }
+      callSeconds = 0;
+    }
 
-      const hasAudio = remoteStream.getAudioTracks().some((t) => t.readyState === "live" || !t.muted);
-      const hasVideo = remoteStream.getVideoTracks().some((t) => t.readyState === "live" && t.enabled);
+    function renderVideoStreams() {
+      const hasRemoteVideo = remoteStream && remoteStream.getVideoTracks().some((t) => t.readyState === "live" && t.enabled);
+      const hasLocalVideo = localStream && localStream.getVideoTracks().some((t) => t.readyState === "live" && t.enabled);
 
-      if (hasVideo) {
-        remoteVideo.classList.remove("hidden");
-        remotePlaceholder.classList.add("hidden");
+      if (!isSwapped) {
+        // Default WhatsApp layout: Partner on full screen, You on small PiP
+        mainStageVideo.srcObject = remoteStream;
+        mainStageVideo.muted = false;
+        mainStageVideo.classList.remove("mirror");
+
+        pipVideo.srcObject = localStream;
+        pipVideo.muted = true;
+        pipVideo.classList.toggle("mirror", currentFacing === "user");
+        pipLabel.textContent = "You";
+
+        if (hasRemoteVideo) {
+          mainStageVideo.classList.remove("hidden");
+          centerAvatarOverlay.classList.add("hidden");
+        } else {
+          mainStageVideo.classList.add("hidden");
+          centerAvatarOverlay.classList.remove("hidden");
+        }
+
+        pipBox.classList.toggle("hidden", !hasLocalVideo);
       } else {
-        remoteVideo.classList.add("hidden");
-        remotePlaceholder.classList.remove("hidden");
-        remoteStatusMsg.textContent = hasAudio
-          ? "Partner Connected (Voice / Camera Off)"
-          : "Waiting for Partner Media...";
+        // Swapped layout: You on full screen (great when showing notes with back camera!), Partner on PiP
+        mainStageVideo.srcObject = localStream;
+        mainStageVideo.muted = true;
+        mainStageVideo.classList.toggle("mirror", currentFacing === "user");
+
+        pipVideo.srcObject = remoteStream;
+        pipVideo.muted = false;
+        pipVideo.classList.remove("mirror");
+        pipLabel.textContent = partnerNameLabel.textContent || "Partner";
+
+        if (hasLocalVideo) {
+          mainStageVideo.classList.remove("hidden");
+          centerAvatarOverlay.classList.add("hidden");
+        } else {
+          mainStageVideo.classList.add("hidden");
+          centerAvatarOverlay.classList.remove("hidden");
+        }
+
+        pipBox.classList.toggle("hidden", !hasRemoteVideo);
       }
 
-      remoteVideo.play().catch(() => {
-        statusText.textContent = "TAP SCREEN OR UNMUTE TO HEAR";
-      });
+      if (remoteStream) {
+        mainStageVideo.play().catch(() => {});
+        pipVideo.play().catch(() => {});
+      }
     }
 
     async function startLocalMedia(withVideo) {
-      facingMode = "user";
-      updateFlipButtonLabel();
+      currentFacing = "user";
+      isSwapped = false;
+      camModeBadge.textContent = withVideo ? "Front Cam" : "Voice Mode";
+      flipCamText.textContent = "Back Cam";
 
       localStream = await navigator.mediaDevices.getUserMedia({
         audio: {
@@ -637,34 +715,18 @@
           noiseSuppression: true,
           autoGainControl: true
         },
-        video: withVideo ? { facingMode: { ideal: "user" } } : false
+        video: withVideo ? { facingMode: "user" } : false
       });
 
-      localVideo.srcObject = localStream;
-      localVideo.muted = true;
-
-      if (withVideo) {
-        localVideo.classList.remove("hidden");
-        localPlaceholder.classList.add("hidden");
-        localVideo.play().catch(() => {});
-        camEnabled = true;
-      } else {
-        localVideo.classList.add("hidden");
-        localPlaceholder.classList.remove("hidden");
-        localStatusMsg.textContent = "Voice Active (Camera Off)";
-        camEnabled = false;
-      }
-
-      const name = getUserName();
-      localAvatar.textContent = name.slice(0, 2).toUpperCase();
-      localTag.textContent = `${name} (${withVideo ? "Video" : "Voice"})`;
+      camEnabled = withVideo;
+      flipCamGroup.classList.toggle("hidden", !withVideo);
+      camToggleGroup.classList.toggle("hidden", !withVideo);
+      renderVideoStreams();
     }
 
     function setupPeerConnection() {
       pc = new RTCPeerConnection(rtcServers);
       remoteStream = new MediaStream();
-      remoteVideo.srcObject = remoteStream;
-      remoteVideo.muted = false;
 
       localStream.getTracks().forEach((track) => {
         pc.addTrack(track, localStream);
@@ -673,94 +735,107 @@
       pc.ontrack = (event) => {
         if (event.streams && event.streams[0]) {
           event.streams[0].getTracks().forEach((track) => {
-            if (!remoteStream.getTracks().some((existing) => existing.id === track.id)) {
+            if (!remoteStream.getTracks().some((t) => t.id === track.id)) {
               remoteStream.addTrack(track);
             }
           });
         } else if (event.track) {
-          if (!remoteStream.getTracks().some((existing) => existing.id === event.track.id)) {
+          if (!remoteStream.getTracks().some((t) => t.id === event.track.id)) {
             remoteStream.addTrack(event.track);
           }
         }
 
         if (event.track) {
-          event.track.onunmute = () => syncRemoteMediaDisplay();
-          event.track.onmute = () => syncRemoteMediaDisplay();
+          event.track.onunmute = () => renderVideoStreams();
+          event.track.onmute = () => renderVideoStreams();
         }
-
-        syncRemoteMediaDisplay();
+        renderVideoStreams();
       };
 
       pc.oniceconnectionstatechange = () => {
-        const iceState = pc.iceConnectionState;
-        if (iceState === "connected" || iceState === "completed") {
-          statusDot.classList.add("live");
-          statusText.textContent = "CONNECTED (FREE P2P)";
-          syncRemoteMediaDisplay();
-        } else if (iceState === "failed") {
-          statusDot.classList.remove("live");
-          statusText.textContent = "NETWORK BLOCKED (4G NAT)";
+        const state = pc.iceConnectionState;
+        if (state === "connected" || state === "completed") {
+          startCallTimer();
+          renderVideoStreams();
+        } else if (state === "failed") {
+          stopCallTimer();
+          callStatusLabel.textContent = "Network Blocked (Try Wi-Fi)";
         }
       };
 
       pc.onconnectionstatechange = () => {
         const state = pc.connectionState;
         if (state === "connected") {
-          statusDot.classList.add("live");
-          statusText.textContent = "CONNECTED (FREE P2P)";
-          syncRemoteMediaDisplay();
+          startCallTimer();
+          renderVideoStreams();
         } else if (state === "disconnected" || state === "failed" || state === "closed") {
-          statusDot.classList.remove("live");
-          statusText.textContent = state === "failed" ? "NETWORK BLOCKED (4G NAT)" : "PARTNER DISCONNECTED";
+          stopCallTimer();
+          callStatusLabel.textContent = "Call Ended";
         }
       };
     }
 
+    // Reliable Front <-> Back Camera Switch for Android & iPhone
     async function switchCamera() {
       if (!pc || !localStream) return;
-      const nextMode = facingMode === "user" ? "environment" : "user";
+      const targetFacing = currentFacing === "user" ? "environment" : "user";
       flipCamBtn.disabled = true;
+      flipCamText.textContent = "Switching...";
 
       try {
-        const newStream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { exact: nextMode } },
-          audio: false
-        }).catch(() => navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: nextMode } },
-          audio: false
-        }));
+        // 1. Stop current video track FIRST so mobile hardware releases the camera
+        const oldVideoTracks = localStream.getVideoTracks();
+        oldVideoTracks.forEach((t) => {
+          t.stop();
+          localStream.removeTrack(t);
+        });
+
+        // 2. Request the opposite camera (try exact constraint first, fallback to deviceId)
+        let newStream = null;
+        try {
+          newStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { exact: targetFacing } },
+            audio: false
+          });
+        } catch {
+          const devices = await navigator.mediaDevices.enumerateDevices();
+          const videoInputs = devices.filter((d) => d.kind === "videoinput");
+          const chosen = videoInputs.find((d) => {
+            const label = d.label.toLowerCase();
+            return targetFacing === "environment"
+              ? label.includes("back") || label.includes("rear") || label.includes("environment")
+              : label.includes("front") || label.includes("user");
+          }) || (targetFacing === "environment" ? videoInputs[videoInputs.length - 1] : videoInputs[0]);
+
+          newStream = await navigator.mediaDevices.getUserMedia({
+            video: chosen ? { deviceId: { exact: chosen.deviceId } } : { facingMode: targetFacing },
+            audio: false
+          });
+        }
 
         const newVideoTrack = newStream.getVideoTracks()[0];
-        if (!newVideoTrack) return;
-
-        const oldVideoTracks = localStream.getVideoTracks();
-        oldVideoTracks.forEach((oldTrack) => {
-          localStream.removeTrack(oldTrack);
-          oldTrack.stop();
-        });
+        if (!newVideoTrack) throw new Error("Camera unavailable");
 
         localStream.addTrack(newVideoTrack);
 
-        const videoSender = pc.getSenders().find((s) => s.track && s.track.kind === "video");
-        if (videoSender) {
-          await videoSender.replaceTrack(newVideoTrack);
+        // 3. Replace outgoing WebRTC video track without dropping the call
+        const sender = pc.getSenders().find((s) => s.track && s.track.kind === "video");
+        if (sender) {
+          await sender.replaceTrack(newVideoTrack);
         } else {
           pc.addTrack(newVideoTrack, localStream);
         }
 
-        facingMode = nextMode;
+        currentFacing = targetFacing;
         camEnabled = true;
-        newVideoTrack.enabled = true;
-
-        localVideo.srcObject = localStream;
-        localVideo.classList.remove("hidden");
-        localPlaceholder.classList.add("hidden");
-        localVideo.play().catch(() => {});
-        camBtn.textContent = "Camera Off";
-        localTag.textContent = `${getUserName()} (${nextMode === "environment" ? "Back Cam" : "Front Cam"})`;
-        updateFlipButtonLabel();
+        camBtn.classList.remove("active-state");
+        camBtnText.textContent = "Cam Off";
+        camModeBadge.textContent = targetFacing === "environment" ? "Back Cam" : "Front Cam";
+        flipCamText.textContent = targetFacing === "environment" ? "Front Cam" : "Back Cam";
+        renderVideoStreams();
       } catch (err) {
-        statusText.textContent = "CAM SWITCH: " + (err.message || "Unavailable");
+        flipCamText.textContent = currentFacing === "user" ? "Back Cam" : "Front Cam";
+        callStatusLabel.textContent = "Could not switch camera";
       } finally {
         flipCamBtn.disabled = false;
       }
@@ -773,9 +848,18 @@
       await Promise.all(deletes);
     }
 
+    function openCallUI(code, partnerName, statusMsg) {
+      activeRoomText.textContent = code;
+      partnerNameLabel.textContent = partnerName;
+      partnerAvatar.textContent = partnerName.slice(0, 2).toUpperCase();
+      callStatusLabel.textContent = statusMsg;
+      lobbyWrapper.classList.add("hidden");
+      callScreen.classList.remove("hidden");
+    }
+
     async function createRoom(withVideo) {
       setButtonsDisabled(true);
-      statusText.textContent = "STARTING ROOM...";
+      lobbyStatus.textContent = "Starting room...";
 
       try {
         let code = sanitizeRoomCode(roomCodeInput.value);
@@ -812,19 +896,16 @@
 
         currentRoomId = code;
         isHost = true;
-        activeRoomLabel.textContent = code;
-        shareBanner.classList.remove("hidden");
-        lobbyControls.classList.add("hidden");
-        inCallControls.classList.remove("hidden");
-        camBtn.classList.toggle("hidden", !withVideo);
-        statusText.textContent = "WAITING FOR PARTNER...";
+        openCallUI(code, "Waiting for Partner...", "Share Room Code to Connect");
 
         unsubRoom = onSnapshot(roomRef, async (snapshot) => {
           const data = snapshot.data();
           if (pc && !pc.currentRemoteDescription && data?.answer) {
-            remoteTag.textContent = data.guestName || "Study Partner";
-            const answerDesc = new RTCSessionDescription(data.answer);
-            await pc.setRemoteDescription(answerDesc);
+            const guest = data.guestName || "Study Partner";
+            partnerNameLabel.textContent = guest;
+            partnerAvatar.textContent = guest.slice(0, 2).toUpperCase();
+            callStatusLabel.textContent = "Connecting...";
+            await pc.setRemoteDescription(new RTCSessionDescription(data.answer));
           }
         });
 
@@ -837,7 +918,7 @@
           });
         });
       } catch (err) {
-        statusText.textContent = "ERROR: " + (err.message || "Check camera/mic permission");
+        lobbyStatus.textContent = "Error: " + (err.message || "Allow camera/mic permission");
         await hangupCall(true);
       } finally {
         setButtonsDisabled(false);
@@ -847,13 +928,13 @@
     async function joinRoom(withVideo) {
       const code = sanitizeRoomCode(roomCodeInput.value);
       if (!code) {
-        statusText.textContent = "ENTER A ROOM CODE FIRST";
+        lobbyStatus.textContent = "Please enter the Room Code first.";
         roomCodeInput.focus();
         return;
       }
 
       setButtonsDisabled(true);
-      statusText.textContent = "JOINING ROOM...";
+      lobbyStatus.textContent = "Joining room...";
 
       try {
         const roomRef = doc(db, "studyRooms", code);
@@ -863,7 +944,7 @@
         }
 
         const roomData = roomSnap.data();
-        remoteTag.textContent = roomData.hostName || "Host";
+        const hostName = roomData.hostName || "Host";
 
         await startLocalMedia(withVideo);
         setupPeerConnection();
@@ -889,11 +970,7 @@
 
         currentRoomId = code;
         isHost = false;
-        activeRoomLabel.textContent = code;
-        shareBanner.classList.remove("hidden");
-        lobbyControls.classList.add("hidden");
-        inCallControls.classList.remove("hidden");
-        camBtn.classList.toggle("hidden", !withVideo);
+        openCallUI(code, hostName, "Connecting...");
 
         const callerCandidatesCol = collection(roomRef, "callerCandidates");
         unsubRemoteCandidates = onSnapshot(callerCandidatesCol, (snapshot) => {
@@ -904,14 +981,15 @@
           });
         });
       } catch (err) {
-        statusText.textContent = err.message || "Could not join room";
+        lobbyStatus.textContent = err.message || "Could not join room.";
         await hangupCall(true);
       } finally {
         setButtonsDisabled(false);
       }
     }
 
-    async function hangupCall(keepErrorText = false) {
+    async function hangupCall(keepLobbyMsg = false) {
+      stopCallTimer();
       if (unsubRoom) {
         unsubRoom();
         unsubRoom = null;
@@ -935,47 +1013,50 @@
           await clearSubcollection(roomRef, "callerCandidates");
           await clearSubcollection(roomRef, "calleeCandidates");
           await deleteDoc(roomRef);
-        } catch {
-          // ignore cleanup errors
-        }
+        } catch {}
       }
 
       currentRoomId = null;
       isHost = false;
       micMuted = false;
       camEnabled = false;
-      facingMode = "user";
-      updateFlipButtonLabel();
+      currentFacing = "user";
+      isSwapped = false;
 
-      localVideo.srcObject = null;
-      localVideo.classList.add("hidden");
-      localPlaceholder.classList.remove("hidden");
-      localStatusMsg.textContent = "Camera & Mic Standby";
-      localTag.textContent = "You (Offline)";
+      mainStageVideo.srcObject = null;
+      pipVideo.srcObject = null;
+      muteBtn.classList.remove("active-state");
+      muteBtnText.textContent = "Mute";
+      camBtn.classList.remove("active-state");
+      camBtnText.textContent = "Cam Off";
 
-      remoteVideo.srcObject = null;
-      remoteVideo.classList.add("hidden");
-      remotePlaceholder.classList.remove("hidden");
-      remoteStatusMsg.textContent = "Waiting for Partner";
-      remoteTag.textContent = "Study Partner";
-
-      statusDot.classList.remove("live");
-      if (!keepErrorText) {
-        statusText.textContent = "READY TO CONNECT";
+      callScreen.classList.add("hidden");
+      lobbyWrapper.classList.remove("hidden");
+      if (!keepLobbyMsg) {
+        lobbyStatus.textContent = "Call ended. Start or join another room anytime.";
       }
-
-      muteBtn.textContent = "Mute Mic";
-      camBtn.textContent = "Camera Off";
-      shareBanner.classList.add("hidden");
-      inCallControls.classList.add("hidden");
-      lobbyControls.classList.remove("hidden");
     }
+
+    // Tap floating PiP box to swap full-screen view (just like WhatsApp)
+    pipBox.addEventListener("click", () => {
+      isSwapped = !isSwapped;
+      renderVideoStreams();
+    });
+
+    // Tapping anywhere on the call screen ensures iOS Safari unlocks audio playback
+    callScreen.addEventListener("click", () => {
+      if (remoteStream) {
+        mainStageVideo.play().catch(() => {});
+        pipVideo.play().catch(() => {});
+      }
+    });
 
     muteBtn.addEventListener("click", () => {
       if (!localStream) return;
       micMuted = !micMuted;
       localStream.getAudioTracks().forEach((t) => (t.enabled = !micMuted));
-      muteBtn.textContent = micMuted ? "Unmute Mic" : "Mute Mic";
+      muteBtn.classList.toggle("active-state", micMuted);
+      muteBtnText.textContent = micMuted ? "Unmute" : "Mute";
     });
 
     camBtn.addEventListener("click", () => {
@@ -984,22 +1065,21 @@
       if (!videoTracks.length) return;
       camEnabled = !camEnabled;
       videoTracks.forEach((t) => (t.enabled = camEnabled));
-      localVideo.classList.toggle("hidden", !camEnabled);
-      localPlaceholder.classList.toggle("hidden", camEnabled);
-      localStatusMsg.textContent = camEnabled ? "" : "Camera Paused";
-      camBtn.textContent = camEnabled ? "Camera Off" : "Turn Camera On";
+      camBtn.classList.toggle("active-state", !camEnabled);
+      camBtnText.textContent = camEnabled ? "Cam Off" : "Cam On";
+      renderVideoStreams();
     });
 
     flipCamBtn.addEventListener("click", switchCamera);
 
-    copyCodeBtn.addEventListener("click", async () => {
+    copyRoomChip.addEventListener("click", async () => {
       if (!currentRoomId) return;
       try {
         await navigator.clipboard.writeText(currentRoomId);
-        copyCodeBtn.textContent = "Copied ✓";
-        setTimeout(() => (copyCodeBtn.textContent = "Copy Room Code"), 1800);
+        copyBadge.textContent = "Copied ✓";
+        setTimeout(() => (copyBadge.textContent = "Copy"), 1800);
       } catch {
-        copyCodeBtn.textContent = currentRoomId;
+        copyBadge.textContent = currentRoomId;
       }
     });
 
