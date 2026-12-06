@@ -20,7 +20,6 @@
       --emerald-soft: rgba(11, 107, 67, 0.1);
       --emerald-glow: rgba(11, 107, 67, 0.22);
       --danger: #b91c1c;
-      --danger-soft: rgba(185, 28, 28, 0.1);
       --text: #0f291e;
       --muted: #436154;
     }
@@ -209,7 +208,6 @@
       border-radius: 11px;
     }
 
-    /* Live Video & Voice Call Stage */
     .live-stage {
       padding: 22px 24px;
       display: flex;
@@ -353,7 +351,6 @@
       border: 1px solid var(--border);
     }
 
-    /* Top Banner & Controls */
     .top-panel {
       padding: 22px 24px;
       display: flex;
@@ -443,7 +440,6 @@
       color: #ffffff;
     }
 
-    /* Main Split Layout */
     .classroom-grid {
       display: grid;
       grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
@@ -515,7 +511,6 @@
       padding-top: 4px;
     }
 
-    /* Lesson List */
     .lessons-panel {
       padding: 20px;
       display: flex;
@@ -766,11 +761,19 @@
     } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
     import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
-    // ==========================================
-    // 1. AGORA LIVE VIDEO & VOICE CLASS SETUP
-    // ==========================================
-    const AGORA_APP_ID = "39621fac31284a0c966ae4b3af803a1d";
-    const AGORA_TOKEN = null; // Set to null for Testing Mode (App ID only)
+    const DEFAULT_AGORA_APP_ID = "279738b42b6944c6bcc8f0e3c4ce67b4";
+
+    async function fetchAgoraCredentials(channelName) {
+      const resp = await fetch(`/api/agora-token?channelName=${encodeURIComponent(channelName)}`);
+      const data = await resp.json();
+      if (!resp.ok || !data.token) {
+        throw new Error(data.error || "Could not get live class token");
+      }
+      return {
+        appId: data.appId || DEFAULT_AGORA_APP_ID,
+        token: data.token
+      };
+    }
 
     const liveDot = document.getElementById("liveDot");
     const callStatusLabel = document.getElementById("callStatusLabel");
@@ -894,8 +897,9 @@
       callStatusLabel.textContent = "CONNECTING...";
 
       try {
+        const { appId, token } = await fetchAgoraCredentials(channelName);
         const client = await ensureClient();
-        await client.join(AGORA_APP_ID, channelName, AGORA_TOKEN, null);
+        await client.join(appId, channelName, token, null);
 
         localAudioTrack = await AgoraRTC.createMicrophoneAudioTrack();
         const tracksToPublish = [localAudioTrack];
@@ -1026,9 +1030,7 @@
       if (isJoined) leaveLiveClass(true);
     });
 
-    // ==========================================
-    // 2. RECORDED LESSONS LIBRARY (FIRESTORE)
-    // ==========================================
+    // RECORDED LESSONS LIBRARY
     const filterBar = document.getElementById("filterBar");
     const searchInput = document.getElementById("searchInput");
     const lessonList = document.getElementById("lessonList");
