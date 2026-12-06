@@ -18,7 +18,7 @@
       --muted: #bae6fd;
     }
 
-    * {
+    *, *::before, *::after {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
@@ -224,14 +224,6 @@
       color: var(--blue-glow);
     }
 
-    .controls-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-
     select {
       padding: 8px 13px;
       border-radius: 12px;
@@ -364,7 +356,9 @@
       <nav class="nav-links">
         <a href="index.html" class="nav-link">Home</a>
         <a href="classroom.html" class="nav-link">Online Class</a>
+        <a href="study-room.html" class="nav-link">Study Room</a>
         <a href="ai.html" class="nav-link active">AI Tutor</a>
+        <a href="about.html" class="nav-link">About</a>
         <a href="home.html" class="btn sm">CBT Portal</a>
       </nav>
     </header>
@@ -436,7 +430,7 @@
       const thinkingEl = appendMessage("Thinking through your question...", "ai");
 
       try {
-        const res = await fetch("/.netlify/functions/ask-ai", {
+        const res = await fetch("/api/ask-ai", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -459,7 +453,7 @@
         history.push({ role: "model", text: data.reply });
       } catch (err) {
         thinkingEl.remove();
-        appendMessage("Network error while reaching the AI tutor. Make sure the site is deployed on Netlify.", "err");
+        appendMessage("Network error while reaching the AI tutor. Check your connection or Vercel deployment.", "err");
       } finally {
         sendBtn.disabled = false;
         promptInput.focus();
