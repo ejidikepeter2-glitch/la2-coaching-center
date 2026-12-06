@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>1-on-1 Study Room — LA2 Coaching Center</title>
+  <style>
+    :root {
+      --bg-top: #e7f3ed;
+      --bg-mid: #e5efe9;
+      --bg-bot: #e3ece8;
+      --glass: rgba(255, 255, 255, 0.76);
+      --glass-strong: rgba(255, 255, 255, 0.9);
+      --glass-input: rgba(255, 255, 255, 0.85);
+      --border: rgba(11, 107, 67, 0.16);
+      --border-hi: rgba(11, 107, 67, 0.42);
+      --emerald: #0b6b43;
+      --emerald-dark: #074b2e;
+      --emerald-soft: rgba(11, 107, 67, 0.1);
+      --emerald-glow: rgba(11, 107, 67, 0.22);
+      --danger: #b91c1c;
+      --text: #0f291e;
+      --muted: #436154;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 12% 14%, rgba(11, 107, 67, 0.14), transparent 42%),
+        radial-gradient(circle at 88% 12%, rgba(7, 75, 46, 0.12), transparent 45%),
+        radial-gradient(circle at 50% 95%, rgba(16, 185, 129, 0.12), transparent 52%),
+        linear-gradient(160deg, var(--bg-top) 0%, var(--bg-mid) 52%, var(--bg-bot) 100%);
+      padding: 20px 16px 40px;
+      display: flex;
+      justify-content: center;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    .orb {
+      position: fixed;
+      border-radius: 999px;
+      filter: blur(90px);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .orb-1 {
+      width: 300px;
+      height: 300px;
+      background: rgba(16, 185, 129, 0.18);
+      top: -80px;
+      left: -60px;
+    }
+
+    .orb-2 {
+      width: 340px;
+      height: 340px;
+      background: rgba(11, 107, 67, 0.14);
+      bottom: -90px;
+      right: -70px;
+    }
+
+    .wrap {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 1060px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .glass {
+      background: var(--glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      box-shadow: 0 12px 32px rgba(7, 75, 46, 0.08);
+    }
+
+    header.glass {
+      padding: 14px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--text);
+    }
+
+    .brand-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, var(--emerald-dark), var(--emerald));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 0.9rem;
+      color: #ffffff;
+      box-shadow: 0 6px 16px var(--emerald-glow);
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 0.98rem;
+      color: var(--emerald-dark);
+    }
+
+    .brand-sub {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .nav-link {
+      padding: 8px 13px;
+      border-radius: 12px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-decoration: none;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .nav-link:hover, .nav-link.active {
+      background: var(--emerald-soft);
+      color: var(--emerald-dark);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 16px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      color: #ffffff;
+      background: linear-gradient(135deg, var(--emerald-dark), var(--emerald));
+      border: 1px solid rgba(7, 75, 46, 0.25);
+      box-shadow: 0 6px 16px var(--emerald-glow);
+      transition: transform 0.15s ease, filter 0.15s ease, opacity 0.15s ease;
+      text-decoration: none;
+    }
+
+    .btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      filter: brightness(1.04);
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn.soft {
+      background: var(--glass-strong);
+      color: var(--emerald-dark);
+      border: 1px solid var(--border-hi);
+      box-shadow: none;
+    }
+
+    .btn.danger {
+      background: var(--danger);
+      border-color: var(--danger);
+      color: #ffffff;
+      box-shadow: 0 6px 16px rgba(185, 28, 28, 0.22);
+    }
+
+    .btn.sm {
+      padding: 8px 13px;
+      font-size: 0.82rem;
+      border-radius: 11px;
+    }
+
+    .stage {
+      padding: 22px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .stage-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      color: var(--emerald-dark);
+      background: var(--emerald-soft);
+      border: 1px solid rgba(11, 107, 67, 0.28);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--emerald);
+    }
+
+    .dot.live {
+      background: #16a34a;
+      box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.22);
+    }
+
+    h1 {
+      font-size: clamp(1.35rem, 3vw, 1.85rem);
+      margin-top: 6px;
+      color: var(--text);
+    }
+
+    h1 span {
+      color: var(--emerald);
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.88rem;
+      line-height: 1.45;
+      margin-top: 3px;
+    }
+
+    .setup-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field label {
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: var(--muted);
+      letter-spacing: 0.3px;
+    }
+
+    .field input {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--glass-input);
+      color: var(--text);
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    .field input:focus {
+      border-color: var(--emerald);
+    }
+
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .room-share-box {
+      padding: 12px 15px;
+      border-radius: 14px;
+      background: var(--emerald-soft);
+      border: 1px solid rgba(11, 107, 67, 0.26);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.86rem;
+    }
+
+    .video-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      gap: 16px;
+    }
+
+    .video-box {
+      position: relative;
+      aspect-ratio: 16 / 10;
+      min-height: 220px;
+      border-radius: 18px;
+      background: linear-gradient(145deg, #d7ebe1, #e8f4ee);
+      border: 1px solid var(--border-hi);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .video-box video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      background: #0f291e;
+    }
+
+    .video-box.local video {
+      transform: scaleX(-1);
+    }
+
+    .placeholder {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .avatar {
+      width: 56px;
+      height: 56px;
+      border-radius: 999px;
+      background: var(--emerald-soft);
+      border: 1px solid var(--border-hi);
+      color: var(--emerald-dark);
+      font-weight: 800;
+      font-size: 1.1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .tag {
+      position: absolute;
+      left: 12px;
+      bottom: 12px;
+      z-index: 2;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.9);
+      color: var(--emerald-dark);
+      border: 1px solid var(--border);
+    }
+
+    .info-strip {
+      padding: 16px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 560px) {
+      .stage {
+        padding: 16px 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+
+  <div class="wrap">
+    <header class="glass">
+      <a href="index.html" class="brand">
+        <div class="brand-badge">LA2</div>
+        <div>
+          <div class="brand-title">STUDY ROOM</div>
+          <div class="brand-sub">Free 1-on-1 Peer Video &amp; Voice</div>
+        </div>
+      </a>
+
+      <nav class="nav-links">
+        <a href="index.html" class="nav-link">Home</a>
+        <a href="classroom.html" class="nav-link">Online Class</a>
+        <a href="study-room.html" class="nav-link active">Study Room</a>
+        <a href="ai.html" class="nav-link">AI Tutor</a>
+        <a href="home.html" class="btn sm">CBT Portal</a>
+      </nav>
+    </header>
+
+    <section class="glass stage">
+      <div class="stage-top">
+        <div>
+          <div class="status-pill">
+            <span class="dot" id="statusDot"></span>
+            <span id="statusText">READY TO CONNECT</span>
+          </div>
+          <h1>1-on-1 <span>Peer Study Room</span></h1>
+          <p class="subtitle">Direct browser-to-browser video &amp; voice calls with zero minute limits.</p>
+        </div>
+      </div>
+
+      <div id="lobbyControls" style="display: flex; flex-direction: column; gap: 14px;">
+        <div class="setup-grid">
+          <div class="field">
+            <label for="displayNameInput">YOUR NAME</label>
+            <input type="text" id="displayNameInput" placeholder="e.g. Peter" maxlength="35" />
+          </div>
+          <div class="field">
+            <label for="roomCodeInput">ROOM CODE</label>
+            <input type="text" id="roomCodeInput" placeholder="e.g. JAMB-PHY-01" maxlength="30" />
+          </div>
+        </div>
+
+        <div class="action-row">
+          <button type="button" id="createVideoBtn" class="btn">Start Video Room</button>
+          <button type="button" id="createVoiceBtn" class="btn soft">Start Voice Room (Data Saver)</button>
+          <button type="button" id="joinVideoBtn" class="btn soft">Join Existing (Video)</button>
+          <button type="button" id="joinVoiceBtn" class="btn soft">Join Existing (Voice)</button>
+        </div>
+      </div>
+
+      <div id="shareBanner" class="room-share-box hidden">
+        <span>Room Code: <strong id="activeRoomLabel">—</strong> — Share this code with your study partner or student.</span>
+        <button type="button" id="copyCodeBtn" class="btn soft sm">Copy Room Code</button>
+      </div>
+
+      <div id="inCallControls" class="action-row hidden">
+        <button type="button" id="muteBtn" class="btn soft sm">Mute Mic</button>
+        <button type="button" id="camBtn" class="btn soft sm">Camera Off</button>
+        <button type="button" id="hangupBtn" class="btn danger sm">End Call</button>
+      </div>
+
+      <div class="video-grid">
+        <div class="video-box local">
+          <video id="localVideo" autoplay playsinline muted class="hidden"></video>
+          <div class="placeholder" id="localPlaceholder">
+            <div class="avatar" id="localAvatar">ME</div>
+            <div style="font-weight: 700; font-size: 0.92rem;" id="localStatusMsg">Camera &amp; Mic Standby</div>
+            <div class="subtitle">Start or join a room above</div>
+          </div>
+          <span class="tag" id="localTag">You (Offline)</span>
+        </div>
+
+        <div class="video-box">
+          <video id="remoteVideo" autoplay playsinline class="hidden"></video>
+          <div class="placeholder" id="remotePlaceholder">
+            <div class="avatar">2P</div>
+            <div style="font-weight: 700; font-size: 0.92rem;" id="remoteStatusMsg">Waiting for Partner</div>
+            <div class="subtitle">Partner audio/video appears here once connected</div>
+          </div>
+          <span class="tag" id="remoteTag">Study Partner</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="glass info-strip">
+      <span><strong>Tip:</strong> For group classes with 5+ students, use <a href="classroom.html" style="color: var(--emerald-dark); font-weight: 700;">Online Classroom</a>.</span>
+      <span>Powered by Direct WebRTC + Firebase</span>
+    </section>
+  </div>
+
+  <script type="module">
+    import { db, auth } from "./firebase-config.js";
+    import {
+      doc,
+      setDoc,
+      getDoc,
+      updateDoc,
+      deleteDoc,
+      collection,
+      addDoc,
+      getDocs,
+      onSnapshot,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+    import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+
+    const rtcServers = {
+      iceServers: [
+        {
+          urls: [
+            "stun:stun.l.google.com:19302",
+            "stun:stun1.l.google.com:19302",
+            "stun:stun2.l.google.com:19302"
+          ]
+        }
+      ],
+      iceCandidatePoolSize: 10
+    };
+
+    const statusDot = document.getElementById("statusDot");
+    const statusText = document.getElementById("statusText");
+    const displayNameInput = document.getElementById("displayNameInput");
+    const roomCodeInput = document.getElementById("roomCodeInput");
+    const lobbyControls = document.getElementById("lobbyControls");
+    const inCallControls = document.getElementById("inCallControls");
+    const shareBanner = document.getElementById("shareBanner");
+    const activeRoomLabel = document.getElementById("activeRoomLabel");
+    const copyCodeBtn = document.getElementById("copyCodeBtn");
+
+    const createVideoBtn = document.getElementById("createVideoBtn");
+    const createVoiceBtn = document.getElementById("createVoiceBtn");
+    const joinVideoBtn = document.getElementById("joinVideoBtn");
+    const joinVoiceBtn = document.getElementById("joinVoiceBtn");
+    const muteBtn = document.getElementById("muteBtn");
+    const camBtn = document.getElementById("camBtn");
+    const hangupBtn = document.getElementById("hangupBtn");
+
+    const localVideo = document.getElementById("localVideo");
+    const localPlaceholder = document.getElementById("localPlaceholder");
+    const localAvatar = document.getElementById("localAvatar");
+    const localStatusMsg = document.getElementById("localStatusMsg");
+    const localTag = document.getElementById("localTag");
+
+    const remoteVideo = document.getElementById("remoteVideo");
+    const remotePlaceholder = document.getElementById("remotePlaceholder");
+    const remoteStatusMsg = document.getElementById("remoteStatusMsg");
+    const remoteTag = document.getElementById("remoteTag");
+
+    let pc = null;
+    let localStream = null;
+    let remoteStream = null;
+    let unsubRoom = null;
+    let unsubRemoteCandidates = null;
+    let currentRoomId = null;
+    let isHost = false;
+    let micMuted = false;
+    let camEnabled = false;
+
+    onAuthStateChanged(auth, (user) => {
+      if (user && !displayNameInput.value.trim()) {
+        displayNameInput.value = user.displayName || (user.email ? user.email.split("@")[0] : "Student");
+      }
+    });
+
+    function sanitizeRoomCode(raw) {
+      return raw.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+    }
+
+    function generateRoomCode() {
+      const rand = Math.floor(1000 + Math.random() * 9000);
+      return `LA2-${rand}`;
+    }
+
+    function getUserName() {
+      return displayNameInput.value.trim() || "Student";
+    }
+
+    function setButtonsDisabled(disabled) {
+      createVideoBtn.disabled = disabled;
+      createVoiceBtn.disabled = disabled;
+      joinVideoBtn.disabled = disabled;
+      joinVoiceBtn.disabled = disabled;
+    }
+
+    async function startLocalMedia(withVideo) {
+      localStream = await navigator.mediaDevices.getUserMedia({
+        audio: true,
+        video: withVideo ? { facingMode: "user" } : false
+      });
+
+      localVideo.srcObject = localStream;
+      if (withVideo) {
+        localVideo.classList.remove("hidden");
+        localPlaceholder.classList.add("hidden");
+        camEnabled = true;
+      } else {
+        localVideo.classList.add("hidden");
+        localPlaceholder.classList.remove("hidden");
+        localStatusMsg.textContent = "Voice Active (Camera Off)";
+        camEnabled = false;
+      }
+
+      const name = getUserName();
+      localAvatar.textContent = name.slice(0, 2).toUpperCase();
+      localTag.textContent = `${name} (${withVideo ? "Video" : "Voice"})`;
+    }
+
+    function setupPeerConnection() {
+      pc = new RTCPeerConnection(rtcServers);
+      remoteStream = new MediaStream();
+      remoteVideo.srcObject = remoteStream;
+
+      localStream.getTracks().forEach((track) => {
+        pc.addTrack(track, localStream);
+      });
+
+      pc.ontrack = (event) => {
+        event.streams[0].getTracks().forEach((track) => {
+          remoteStream.addTrack(track);
+        });
+
+        const hasVideo = remoteStream.getVideoTracks().length > 0;
+        if (hasVideo) {
+          remoteVideo.classList.remove("hidden");
+          remotePlaceholder.classList.add("hidden");
+        } else {
+          remoteVideo.classList.add("hidden");
+          remotePlaceholder.classList.remove("hidden");
+          remoteStatusMsg.textContent = "Partner Connected (Voice Only)";
+        }
+      };
+
+      pc.onconnectionstatechange = () => {
+        const state = pc.connectionState;
+        if (state === "connected") {
+          statusDot.classList.add("live");
+          statusText.textContent = "CONNECTED (FREE P2P)";
+        } else if (state === "disconnected" || state === "failed" || state === "closed") {
+          statusDot.classList.remove("live");
+          statusText.textContent = "PARTNER DISCONNECTED";
+        }
+      };
+    }
+
+    async function clearSubcollection(roomRef, subName) {
+      const snap = await getDocs(collection(roomRef, subName));
+      const deletes = [];
+      snap.forEach((d) => deletes.push(deleteDoc(d.ref)));
+      await Promise.all(deletes);
+    }
+
+    async function createRoom(withVideo) {
+      setButtonsDisabled(true);
+      statusText.textContent = "STARTING ROOM...";
+
+      try {
+        let code = sanitizeRoomCode(roomCodeInput.value);
+        if (!code) {
+          code = generateRoomCode();
+          roomCodeInput.value = code;
+        }
+
+        await startLocalMedia(withVideo);
+        setupPeerConnection();
+
+        const roomRef = doc(db, "studyRooms", code);
+        await clearSubcollection(roomRef, "callerCandidates");
+        await clearSubcollection(roomRef, "calleeCandidates");
+
+        const callerCandidatesCol = collection(roomRef, "callerCandidates");
+        pc.onicecandidate = (event) => {
+          if (event.candidate) {
+            addDoc(callerCandidatesCol, event.candidate.toJSON());
+          }
+        };
+
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+
+        await setDoc(roomRef, {
+          hostName: getUserName(),
+          createdAt: serverTimestamp(),
+          offer: {
+            type: offer.type,
+            sdp: offer.sdp
+          }
+        });
+
+        currentRoomId = code;
+        isHost = true;
+        activeRoomLabel.textContent = code;
+        shareBanner.classList.remove("hidden");
+        lobbyControls.classList.add("hidden");
+        inCallControls.classList.remove("hidden");
+        camBtn.classList.toggle("hidden", !withVideo);
+        statusText.textContent = "WAITING FOR PARTNER...";
+
+        unsubRoom = onSnapshot(roomRef, async (snapshot) => {
+          const data = snapshot.data();
+          if (pc && !pc.currentRemoteDescription && data?.answer) {
+            remoteTag.textContent = data.guestName || "Study Partner";
+            const answerDesc = new RTCSessionDescription(data.answer);
+            await pc.setRemoteDescription(answerDesc);
+          }
+        });
+
+        const calleeCandidatesCol = collection(roomRef, "calleeCandidates");
+        unsubRemoteCandidates = onSnapshot(calleeCandidatesCol, (snapshot) => {
+          snapshot.docChanges().forEach((change) => {
+            if (change.type === "added" && pc) {
+              pc.addIceCandidate(new RTCIceCandidate(change.doc.data())).catch(() => {});
+            }
+          });
+        });
+      } catch (err) {
+        statusText.textContent = "ERROR: " + (err.message || "Check camera/mic permission");
+        await hangupCall(true);
+      } finally {
+        setButtonsDisabled(false);
+      }
+    }
+
+    async function joinRoom(withVideo) {
+      const code = sanitizeRoomCode(roomCodeInput.value);
+      if (!code) {
+        statusText.textContent = "ENTER A ROOM CODE FIRST";
+        roomCodeInput.focus();
+        return;
+      }
+
+      setButtonsDisabled(true);
+      statusText.textContent = "JOINING ROOM...";
+
+      try {
+        const roomRef = doc(db, "studyRooms", code);
+        const roomSnap = await getDoc(roomRef);
+        if (!roomSnap.exists() || !roomSnap.data()?.offer) {
+          throw new Error("Room not found. Ask the host to start it first.");
+        }
+
+        const roomData = roomSnap.data();
+        remoteTag.textContent = roomData.hostName || "Host";
+
+        await startLocalMedia(withVideo);
+        setupPeerConnection();
+
+        const calleeCandidatesCol = collection(roomRef, "calleeCandidates");
+        pc.onicecandidate = (event) => {
+          if (event.candidate) {
+            addDoc(calleeCandidatesCol, event.candidate.toJSON());
+          }
+        };
+
+        await pc.setRemoteDescription(new RTCSessionDescription(roomData.offer));
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+
+        await updateDoc(roomRef, {
+          guestName: getUserName(),
+          answer: {
+            type: answer.type,
+            sdp: answer.sdp
+          }
+        });
+
+        currentRoomId = code;
+        isHost = false;
+        activeRoomLabel.textContent = code;
+        shareBanner.classList.remove("hidden");
+        lobbyControls.classList.add("hidden");
+        inCallControls.classList.remove("hidden");
+        camBtn.classList.toggle("hidden", !withVideo);
+
+        const callerCandidatesCol = collection(roomRef, "callerCandidates");
+        unsubRemoteCandidates = onSnapshot(callerCandidatesCol, (snapshot) => {
+          snapshot.docChanges().forEach((change) => {
+            if (change.type === "added" && pc) {
+              pc.addIceCandidate(new RTCIceCandidate(change.doc.data())).catch(() => {});
+            }
+          });
+        });
+      } catch (err) {
+        statusText.textContent = err.message || "Could not join room";
+        await hangupCall(true);
+      } finally {
+        setButtonsDisabled(false);
+      }
+    }
+
+    async function hangupCall(keepErrorText = false) {
+      if (unsubRoom) {
+        unsubRoom();
+        unsubRoom = null;
+      }
+      if (unsubRemoteCandidates) {
+        unsubRemoteCandidates();
+        unsubRemoteCandidates = null;
+      }
+      if (localStream) {
+        localStream.getTracks().forEach((t) => t.stop());
+        localStream = null;
+      }
+      if (pc) {
+        pc.close();
+        pc = null;
+      }
+
+      if (currentRoomId && isHost) {
+        try {
+          const roomRef = doc(db, "studyRooms", currentRoomId);
+          await clearSubcollection(roomRef, "callerCandidates");
+          await clearSubcollection(roomRef, "calleeCandidates");
+          await deleteDoc(roomRef);
+        } catch {
+          // ignore cleanup errors
+        }
+      }
+
+      currentRoomId = null;
+      isHost = false;
+      micMuted = false;
+      camEnabled = false;
+
+      localVideo.srcObject = null;
+      localVideo.classList.add("hidden");
+      localPlaceholder.classList.remove("hidden");
+      localStatusMsg.textContent = "Camera & Mic Standby";
+      localTag.textContent = "You (Offline)";
+
+      remoteVideo.srcObject = null;
+      remoteVideo.classList.add("hidden");
+      remotePlaceholder.classList.remove("hidden");
+      remoteStatusMsg.textContent = "Waiting for Partner";
+      remoteTag.textContent = "Study Partner";
+
+      statusDot.classList.remove("live");
+      if (!keepErrorText) {
+        statusText.textContent = "READY TO CONNECT";
+      }
+
+      muteBtn.textContent = "Mute Mic";
+      camBtn.textContent = "Camera Off";
+      shareBanner.classList.add("hidden");
+      inCallControls.classList.add("hidden");
+      lobbyControls.classList.remove("hidden");
+    }
+
+    muteBtn.addEventListener("click", () => {
+      if (!localStream) return;
+      micMuted = !micMuted;
+      localStream.getAudioTracks().forEach((t) => (t.enabled = !micMuted));
+      muteBtn.textContent = micMuted ? "Unmute Mic" : "Mute Mic";
+    });
+
+    camBtn.addEventListener("click", () => {
+      if (!localStream) return;
+      const videoTracks = localStream.getVideoTracks();
+      if (!videoTracks.length) return;
+      camEnabled = !camEnabled;
+      videoTracks.forEach((t) => (t.enabled = camEnabled));
+      localVideo.classList.toggle("hidden", !camEnabled);
+      localPlaceholder.classList.toggle("hidden", camEnabled);
+      localStatusMsg.textContent = camEnabled ? "" : "Camera Paused";
+      camBtn.textContent = camEnabled ? "Camera Off" : "Turn Camera On";
+    });
+
+    copyCodeBtn.addEventListener("click", async () => {
+      if (!currentRoomId) return;
+      try {
+        await navigator.clipboard.writeText(currentRoomId);
+        copyCodeBtn.textContent = "Copied ✓";
+        setTimeout(() => (copyCodeBtn.textContent = "Copy Room Code"), 1800);
+      } catch {
+        copyCodeBtn.textContent = currentRoomId;
+      }
+    });
+
+    createVideoBtn.addEventListener("click", () => createRoom(true));
+    createVoiceBtn.addEventListener("click", () => createRoom(false));
+    joinVideoBtn.addEventListener("click", () => joinRoom(true));
+    joinVoiceBtn.addEventListener("click", () => joinRoom(false));
+    hangupBtn.addEventListener("click", () => hangupCall(false));
+
+    window.addEventListener("beforeunload", () => {
+      if (currentRoomId) hangupCall(true);
+    });
+  </script>
+</body>
+</html>
