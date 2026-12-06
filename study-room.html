@@ -279,9 +279,11 @@
     }
 
     .wa-call-status.ended {
-      background: rgba(239, 68, 68, 0.85);
+      background: rgba(239, 68, 68, 0.9);
       color: #ffffff;
       font-weight: 700;
+      padding: 8px 18px;
+      font-size: 0.96rem;
     }
 
     .wa-top-bar {
@@ -609,51 +611,73 @@
     let callTimerInterval = null;
     let exitTimeout = null;
     let isEnding = false;
+    let wasConnected = false;
     let hasPlayedConnectTone = false;
     let audioCtx = null;
 
-    function playToneSequence(notes) {
+    // Must be called synchronously inside user tap/click on Android to unlock AudioContext
+    function unlockAudioContext() {
       try {
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-        if (!AudioContextClass) return;
-        if (!audioCtx) audioCtx = new AudioContextClass();
+        if (!AudioContextClass) return null;
+        if (!audioCtx) {
+          audioCtx = new AudioContextClass();
+        }
         if (audioCtx.state === "suspended") {
           audioCtx.resume().catch(() => {});
         }
+        return audioCtx;
+      } catch {
+        return null;
+      }
+    }
 
-        const startAt = audioCtx.currentTime;
-        notes.forEach(({ freq, offset, duration, gain = 0.08, type = "sine" }) => {
-          const osc = audioCtx.createOscillator();
-          const amp = audioCtx.createGain();
-          osc.type = type;
-          osc.frequency.setValueAtTime(freq, startAt + offset);
+    function playToneSequence(notes) {
+      const ctx = unlockAudioContext();
+      if (!ctx) return;
 
-          amp.gain.setValueAtTime(0.0001, startAt + offset);
-          amp.gain.exponentialRampToValueAtTime(gain, startAt + offset + 0.015);
-          amp.gain.exponentialRampToValueAtTime(0.0001, startAt + offset + duration);
+      const schedule = () => {
+        try {
+          const startAt = ctx.currentTime + 0.02;
+          notes.forEach(({ freq, offset, duration, gain = 0.14, type = "sine" }) => {
+            const osc = ctx.createOscillator();
+            const amp = ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, startAt + offset);
 
-          osc.connect(amp);
-          amp.connect(audioCtx.destination);
+            amp.gain.setValueAtTime(0.0001, startAt + offset);
+            amp.gain.exponentialRampToValueAtTime(gain, startAt + offset + 0.015);
+            amp.gain.exponentialRampToValueAtTime(0.0001, startAt + offset + duration);
 
-          osc.start(startAt + offset);
-          osc.stop(startAt + offset + duration + 0.02);
-        });
-      } catch {}
+            osc.connect(amp);
+            amp.connect(ctx.destination);
+
+            osc.start(startAt + offset);
+            osc.stop(startAt + offset + duration + 0.03);
+          });
+        } catch {}
+      };
+
+      if (ctx.state === "suspended") {
+        ctx.resume().then(schedule).catch(schedule);
+      } else {
+        schedule();
+      }
     }
 
     function playConnectSound() {
       if (hasPlayedConnectTone) return;
       hasPlayedConnectTone = true;
       playToneSequence([
-        { freq: 587.33, offset: 0, duration: 0.12, gain: 0.07 },
-        { freq: 880, offset: 0.14, duration: 0.18, gain: 0.08 }
+        { freq: 659.25, offset: 0, duration: 0.13, gain: 0.15 },
+        { freq: 987.77, offset: 0.15, duration: 0.2, gain: 0.16 }
       ]);
     }
 
     function playEndCallSound() {
       playToneSequence([
-        { freq: 523.25, offset: 0, duration: 0.14, gain: 0.08 },
-        { freq: 392.0, offset: 0.15, duration: 0.22, gain: 0.08 }
+        { freq: 587.33, offset: 0, duration: 0.15, gain: 0.16 },
+        { freq: 440.0, offset: 0.16, duration: 0.24, gain: 0.16 }
       ]);
     }
 
@@ -683,6 +707,7 @@
     }
 
     function startCallTimer() {
+      wasConnected = true;
       playConnectSound();
       if (callTimerInterval || isEnding) return;
       let secs = 0;
@@ -811,7 +836,7 @@
         if (state === "connected" || state === "completed") {
           startCallTimer();
           renderVideoStreams();
-        } else if (state === "disconnected" || state === "failed") {
+        } else if (wasConnected && (state === "disconnected" || state === "failed")) {
           showWhatsAppCallEnded("Call ended");
         }
       };
@@ -822,7 +847,7 @@
         if (state === "connected") {
           startCallTimer();
           renderVideoStreams();
-        } else if (state === "disconnected" || state === "failed" || state === "closed") {
+        } else if (wasConnected && (state === "disconnected" || state === "failed" || state === "closed")) {
           showWhatsAppCallEnded("Call ended");
         }
       };
@@ -899,6 +924,7 @@
 
     function openCallUI(code, partnerName, statusMsg) {
       isEnding = false;
+      wasConnected = false;
       hasPlayedConnectTone = false;
       if (exitTimeout) {
         clearTimeout(exitTimeout);
@@ -962,7 +988,7 @@
 
       exitTimeout = setTimeout(() => {
         resetToLobby(message);
-      }, 1500);
+      }, 1600);
     }
 
     function resetToLobby(message = "Call ended") {
@@ -971,6 +997,7 @@
         exitTimeout = null;
       }
       isEnding = false;
+      wasConnected = false;
       hasPlayedConnectTone = false;
       micMuted = false;
       camEnabled = false;
@@ -990,6 +1017,7 @@
     }
 
     async function createRoom(withVideo) {
+      unlockAudioContext();
       setButtonsDisabled(true);
       lobbyStatus.textContent = "Starting room...";
 
@@ -1067,6 +1095,7 @@
     }
 
     async function joinRoom(withVideo) {
+      unlockAudioContext();
       const code = sanitizeRoomCode(roomCodeInput.value);
       if (!code) {
         lobbyStatus.textContent = "Please enter the Room Code first.";
@@ -1139,27 +1168,34 @@
     }
 
     async function handleEndCallTap() {
-      if (currentRoomId) {
+      unlockAudioContext();
+      const roomId = currentRoomId;
+      const userName = getUserName();
+
+      // Show WhatsApp-style "Call ended" screen + tone immediately on Android
+      const endedPromise = showWhatsAppCallEnded("Call ended");
+
+      if (roomId) {
         try {
-          const roomRef = doc(db, "studyRooms", currentRoomId);
+          const roomRef = doc(db, "studyRooms", roomId);
           await updateDoc(roomRef, {
             status: "ended",
-            endedBy: getUserName()
+            endedBy: userName
           });
         } catch {}
       }
-      await showWhatsAppCallEnded("Call ended");
+
+      await endedPromise;
     }
 
     pipBox.addEventListener("click", () => {
+      unlockAudioContext();
       isSwapped = !isSwapped;
       renderVideoStreams();
     });
 
     callScreen.addEventListener("click", () => {
-      if (audioCtx && audioCtx.state === "suspended") {
-        audioCtx.resume().catch(() => {});
-      }
+      unlockAudioContext();
       if (remoteStream && !isEnding) {
         mainStageVideo.play().catch(() => {});
         pipVideo.play().catch(() => {});
@@ -1167,6 +1203,7 @@
     });
 
     muteBtn.addEventListener("click", () => {
+      unlockAudioContext();
       if (!localStream || isEnding) return;
       micMuted = !micMuted;
       localStream.getAudioTracks().forEach((t) => (t.enabled = !micMuted));
@@ -1175,6 +1212,7 @@
     });
 
     camBtn.addEventListener("click", () => {
+      unlockAudioContext();
       if (!localStream || isEnding) return;
       const videoTracks = localStream.getVideoTracks();
       if (!videoTracks.length) return;
@@ -1185,7 +1223,10 @@
       renderVideoStreams();
     });
 
-    flipCamBtn.addEventListener("click", switchCamera);
+    flipCamBtn.addEventListener("click", () => {
+      unlockAudioContext();
+      switchCamera();
+    });
 
     copyRoomChip.addEventListener("click", async () => {
       if (!currentRoomId) return;
