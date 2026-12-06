@@ -12,6 +12,7 @@
       --border-hi: rgba(56, 189, 248, 0.55);
       --blue-glow: #38bdf8;
       --blue-accent: #2563eb;
+      --wa-green: #22c55e;
       --text: #f8fafc;
       --muted: #bae6fd;
     }
@@ -31,7 +32,7 @@
         radial-gradient(circle at 86% 16%, rgba(37, 99, 235, 0.42), transparent 45%),
         radial-gradient(circle at 50% 92%, rgba(14, 165, 233, 0.26), transparent 50%),
         linear-gradient(145deg, #050f20 0%, #091d3a 52%, #06142b 100%);
-      padding: 22px 16px;
+      padding: 22px 16px 88px;
       display: flex;
       justify-content: center;
       position: relative;
@@ -321,6 +322,94 @@
       text-decoration: underline;
     }
 
+    /* Student Testimonials & Results Section */
+    .trust-section {
+      padding: 28px 26px;
+    }
+
+    .trust-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .trust-head h2 {
+      font-size: 1.35rem;
+    }
+
+    .trust-head h2 span {
+      color: var(--blue-glow);
+    }
+
+    .reviews-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .review-card {
+      padding: 20px;
+      border-radius: 18px;
+      background: var(--glass-card);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .score-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      background: rgba(34, 197, 94, 0.18);
+      border: 1px solid rgba(34, 197, 94, 0.4);
+      color: #86efac;
+      margin-bottom: 8px;
+    }
+
+    .review-quote {
+      font-size: 0.88rem;
+      color: #e2e8f0;
+      line-height: 1.55;
+    }
+
+    .review-author {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    /* Floating WhatsApp Support Button */
+    .wa-float {
+      position: fixed;
+      right: 18px;
+      bottom: 20px;
+      z-index: 999;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 12px 18px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #16a34a, var(--wa-green));
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.85rem;
+      text-decoration: none;
+      box-shadow: 0 10px 26px rgba(22, 163, 74, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      transition: transform 0.15s ease;
+    }
+
+    .wa-float:hover {
+      transform: translateY(-2px);
+    }
+
     /* Footer */
     footer.glass {
       padding: 16px 22px;
@@ -350,7 +439,8 @@
     }
 
     @media (max-width: 760px) {
-      .grid {
+      .grid,
+      .reviews-grid {
         grid-template-columns: 1fr;
       }
 
@@ -379,6 +469,7 @@
         <a href="classroom.html" class="nav-link">Online Class</a>
         <a href="study-room.html" class="nav-link">Study Room</a>
         <a href="ai.html" class="nav-link">AI Tutor</a>
+        <a href="about.html" class="nav-link">About</a>
         <a href="home.html" class="btn sm">CBT Portal</a>
       </nav>
     </header>
@@ -452,17 +543,61 @@
       <article class="card" style="grid-column: 1 / -1;">
         <div>
           <div class="card-top">
-            <span class="card-num">05 • STAFF PORTAL</span>
-            <span class="card-tag">Tutors &amp; Admin</span>
+            <span class="card-num">05 • STAFF &amp; ABOUT</span>
+            <span class="card-tag">Platform Info</span>
           </div>
-          <h2>Tutor Class Studio &amp; Admin</h2>
-          <p>Dedicated portals for tutors to publish new class lessons and manage CBT assessments.</p>
+          <h2>Tutor Studio, Admin &amp; Creator Story</h2>
+          <p>Dedicated portals for tutors to publish class lessons, manage CBT exams, or learn about LA2 Coaching Center and its creator.</p>
         </div>
         <div style="display: flex; gap: 16px; flex-wrap: wrap;">
           <a href="tutor-class.html" class="card-link">Tutor Class Studio →</a>
           <a href="admin.html" class="card-link">CBT Admin →</a>
+          <a href="about.html" class="card-link">About Site &amp; Creator →</a>
         </div>
       </article>
+    </section>
+
+    <!-- Student Results & Testimonials -->
+    <section class="glass trust-section">
+      <div class="trust-head">
+        <div>
+          <div class="pill" style="margin-bottom: 8px;">STUDENT STORIES &amp; RESULTS</div>
+          <h2>Trusted by <span>Exam Candidates</span></h2>
+        </div>
+        <a href="about.html" class="btn soft sm">Meet the Creator →</a>
+      </div>
+
+      <div class="reviews-grid">
+        <article class="review-card">
+          <div>
+            <span class="score-badge">JAMB Mock: 312 / 400</span>
+            <p class="review-quote">
+              "Practicing with the timed CBT portal every evening boosted my speed in Physics and Chemistry before exam day."
+            </p>
+          </div>
+          <div class="review-author">— Chinedu O., Science Candidate</div>
+        </article>
+
+        <article class="review-card">
+          <div>
+            <span class="score-badge">WAEC: 7 A's &amp; 2 B's</span>
+            <p class="review-quote">
+              "Whenever I got stuck on Mathematics past questions at night, the AI Tutor broke down every step clearly."
+            </p>
+          </div>
+          <div class="review-author">— Zainab A., Commercial Candidate</div>
+        </article>
+
+        <article class="review-card">
+          <div>
+            <span class="score-badge">Daily Peer Revision</span>
+            <p class="review-quote">
+              "The free 1-on-1 Study Room lets me and my study partner solve Use of English questions together without worrying about call minutes."
+            </p>
+          </div>
+          <div class="review-author">— Tunde K., UTME Aspirant</div>
+        </article>
+      </div>
     </section>
 
     <footer class="glass">
@@ -472,11 +607,20 @@
         <a href="study-room.html">Study Room</a>
         <a href="ai.html">AI Tutor</a>
         <a href="home.html">CBT</a>
+        <a href="about.html">About</a>
         <a href="tutor-class.html">Tutor Studio</a>
         <a href="admin.html">Admin</a>
       </div>
     </footer>
   </div>
+
+  <!-- Floating WhatsApp Support Button -->
+  <a href="https://wa.me/2349116384042?text=Hello%20LA2%20Coaching%20Center%2C%20I%20need%20help%20with..." target="_blank" rel="noopener" class="wa-float" aria-label="Chat on WhatsApp">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824z"/>
+    </svg>
+    <span>WhatsApp Help</span>
+  </a>
 
   <script>
     (function () {
