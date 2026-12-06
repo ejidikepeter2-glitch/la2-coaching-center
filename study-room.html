@@ -340,7 +340,7 @@
       background: #0f291e;
     }
 
-    .video-box.local video {
+    .video-box.local.front-cam video {
       transform: scaleX(-1);
     }
 
@@ -468,11 +468,12 @@
       <div id="inCallControls" class="action-row hidden">
         <button type="button" id="muteBtn" class="btn soft sm">Mute Mic</button>
         <button type="button" id="camBtn" class="btn soft sm">Camera Off</button>
+        <button type="button" id="flipCamBtn" class="btn soft sm">Switch to Back Cam</button>
         <button type="button" id="hangupBtn" class="btn danger sm">End Call</button>
       </div>
 
       <div class="video-grid">
-        <div class="video-box local">
+        <div class="video-box local front-cam" id="localBox">
           <video id="localVideo" autoplay playsinline muted class="hidden"></video>
           <div class="placeholder" id="localPlaceholder">
             <div class="avatar" id="localAvatar">ME</div>
@@ -545,8 +546,10 @@
     const joinVoiceBtn = document.getElementById("joinVoiceBtn");
     const muteBtn = document.getElementById("muteBtn");
     const camBtn = document.getElementById("camBtn");
+    const flipCamBtn = document.getElementById("flipCamBtn");
     const hangupBtn = document.getElementById("hangupBtn");
 
+    const localBox = document.getElementById("localBox");
     const localVideo = document.getElementById("localVideo");
     const localPlaceholder = document.getElementById("localPlaceholder");
     const localAvatar = document.getElementById("localAvatar");
@@ -567,6 +570,7 @@
     let isHost = false;
     let micMuted = false;
     let camEnabled = false;
+    let facingMode = "user"; // "user" = front, "environment" = back
 
     onAuthStateChanged(auth, (user) => {
       if (user && !displayNameInput.value.trim()) {
@@ -594,16 +598,55 @@
       joinVoiceBtn.disabled = disabled;
     }
 
+    function updateFlipButtonLabel() {
+      flipCamBtn.textContent = facingMode === "user" ? "Switch to Back Cam" : "Switch to Front Cam";
+      localBox.classList.toggle("front-cam", facingMode === "user");
+    }
+
+    function syncRemoteMediaDisplay() {
+      if (!remoteStream) return;
+      remoteVideo.srcObject = remoteStream;
+      remoteVideo.muted = false;
+
+      const hasAudio = remoteStream.getAudioTracks().some((t) => t.readyState === "live" || !t.muted);
+      const hasVideo = remoteStream.getVideoTracks().some((t) => t.readyState === "live" && t.enabled);
+
+      if (hasVideo) {
+        remoteVideo.classList.remove("hidden");
+        remotePlaceholder.classList.add("hidden");
+      } else {
+        remoteVideo.classList.add("hidden");
+        remotePlaceholder.classList.remove("hidden");
+        remoteStatusMsg.textContent = hasAudio
+          ? "Partner Connected (Voice / Camera Off)"
+          : "Waiting for Partner Media...";
+      }
+
+      remoteVideo.play().catch(() => {
+        statusText.textContent = "TAP SCREEN OR UNMUTE TO HEAR";
+      });
+    }
+
     async function startLocalMedia(withVideo) {
+      facingMode = "user";
+      updateFlipButtonLabel();
+
       localStream = await navigator.mediaDevices.getUserMedia({
-        audio: true,
-        video: withVideo ? { facingMode: "user" } : false
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true
+        },
+        video: withVideo ? { facingMode: { ideal: "user" } } : false
       });
 
       localVideo.srcObject = localStream;
+      localVideo.muted = true;
+
       if (withVideo) {
         localVideo.classList.remove("hidden");
         localPlaceholder.classList.add("hidden");
+        localVideo.play().catch(() => {});
         camEnabled = true;
       } else {
         localVideo.classList.add("hidden");
@@ -621,24 +664,42 @@
       pc = new RTCPeerConnection(rtcServers);
       remoteStream = new MediaStream();
       remoteVideo.srcObject = remoteStream;
+      remoteVideo.muted = false;
 
       localStream.getTracks().forEach((track) => {
         pc.addTrack(track, localStream);
       });
 
       pc.ontrack = (event) => {
-        event.streams[0].getTracks().forEach((track) => {
-          remoteStream.addTrack(track);
-        });
+        if (event.streams && event.streams[0]) {
+          event.streams[0].getTracks().forEach((track) => {
+            if (!remoteStream.getTracks().some((existing) => existing.id === track.id)) {
+              remoteStream.addTrack(track);
+            }
+          });
+        } else if (event.track) {
+          if (!remoteStream.getTracks().some((existing) => existing.id === event.track.id)) {
+            remoteStream.addTrack(event.track);
+          }
+        }
 
-        const hasVideo = remoteStream.getVideoTracks().length > 0;
-        if (hasVideo) {
-          remoteVideo.classList.remove("hidden");
-          remotePlaceholder.classList.add("hidden");
-        } else {
-          remoteVideo.classList.add("hidden");
-          remotePlaceholder.classList.remove("hidden");
-          remoteStatusMsg.textContent = "Partner Connected (Voice Only)";
+        if (event.track) {
+          event.track.onunmute = () => syncRemoteMediaDisplay();
+          event.track.onmute = () => syncRemoteMediaDisplay();
+        }
+
+        syncRemoteMediaDisplay();
+      };
+
+      pc.oniceconnectionstatechange = () => {
+        const iceState = pc.iceConnectionState;
+        if (iceState === "connected" || iceState === "completed") {
+          statusDot.classList.add("live");
+          statusText.textContent = "CONNECTED (FREE P2P)";
+          syncRemoteMediaDisplay();
+        } else if (iceState === "failed") {
+          statusDot.classList.remove("live");
+          statusText.textContent = "NETWORK BLOCKED (4G NAT)";
         }
       };
 
@@ -647,11 +708,62 @@
         if (state === "connected") {
           statusDot.classList.add("live");
           statusText.textContent = "CONNECTED (FREE P2P)";
+          syncRemoteMediaDisplay();
         } else if (state === "disconnected" || state === "failed" || state === "closed") {
           statusDot.classList.remove("live");
-          statusText.textContent = "PARTNER DISCONNECTED";
+          statusText.textContent = state === "failed" ? "NETWORK BLOCKED (4G NAT)" : "PARTNER DISCONNECTED";
         }
       };
+    }
+
+    async function switchCamera() {
+      if (!pc || !localStream) return;
+      const nextMode = facingMode === "user" ? "environment" : "user";
+      flipCamBtn.disabled = true;
+
+      try {
+        const newStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { exact: nextMode } },
+          audio: false
+        }).catch(() => navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: nextMode } },
+          audio: false
+        }));
+
+        const newVideoTrack = newStream.getVideoTracks()[0];
+        if (!newVideoTrack) return;
+
+        const oldVideoTracks = localStream.getVideoTracks();
+        oldVideoTracks.forEach((oldTrack) => {
+          localStream.removeTrack(oldTrack);
+          oldTrack.stop();
+        });
+
+        localStream.addTrack(newVideoTrack);
+
+        const videoSender = pc.getSenders().find((s) => s.track && s.track.kind === "video");
+        if (videoSender) {
+          await videoSender.replaceTrack(newVideoTrack);
+        } else {
+          pc.addTrack(newVideoTrack, localStream);
+        }
+
+        facingMode = nextMode;
+        camEnabled = true;
+        newVideoTrack.enabled = true;
+
+        localVideo.srcObject = localStream;
+        localVideo.classList.remove("hidden");
+        localPlaceholder.classList.add("hidden");
+        localVideo.play().catch(() => {});
+        camBtn.textContent = "Camera Off";
+        localTag.textContent = `${getUserName()} (${nextMode === "environment" ? "Back Cam" : "Front Cam"})`;
+        updateFlipButtonLabel();
+      } catch (err) {
+        statusText.textContent = "CAM SWITCH: " + (err.message || "Unavailable");
+      } finally {
+        flipCamBtn.disabled = false;
+      }
     }
 
     async function clearSubcollection(roomRef, subName) {
@@ -832,6 +944,8 @@
       isHost = false;
       micMuted = false;
       camEnabled = false;
+      facingMode = "user";
+      updateFlipButtonLabel();
 
       localVideo.srcObject = null;
       localVideo.classList.add("hidden");
@@ -875,6 +989,8 @@
       localStatusMsg.textContent = camEnabled ? "" : "Camera Paused";
       camBtn.textContent = camEnabled ? "Camera Off" : "Turn Camera On";
     });
+
+    flipCamBtn.addEventListener("click", switchCamera);
 
     copyCodeBtn.addEventListener("click", async () => {
       if (!currentRoomId) return;
