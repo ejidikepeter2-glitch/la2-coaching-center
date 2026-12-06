@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AI Study Tutor — LA2 Coaching Center</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
   <style>
     :root {
       --glass: rgba(15, 23, 42, 0.54);
@@ -278,8 +281,15 @@
       border-radius: 16px;
       font-size: 0.92rem;
       line-height: 1.62;
-      white-space: pre-wrap;
       word-break: break-word;
+    }
+
+    .msg.user {
+      align-self: flex-end;
+      white-space: pre-wrap;
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.65), rgba(56, 189, 248, 0.42));
+      border: 1px solid rgba(186, 230, 253, 0.35);
+      color: #fff;
     }
 
     .msg.ai {
@@ -289,18 +299,46 @@
       color: #f1f5f9;
     }
 
-    .msg.user {
-      align-self: flex-end;
-      background: linear-gradient(135deg, rgba(37, 99, 235, 0.65), rgba(56, 189, 248, 0.42));
-      border: 1px solid rgba(186, 230, 253, 0.35);
-      color: #fff;
-    }
-
     .msg.err {
       align-self: flex-start;
+      white-space: pre-wrap;
       background: rgba(239, 68, 68, 0.16);
       border: 1px solid rgba(248, 113, 113, 0.4);
       color: var(--danger);
+    }
+
+    .msg.ai h3,
+    .msg.ai h4 {
+      color: #7dd3fc;
+      margin: 10px 0 6px;
+      font-size: 1rem;
+    }
+
+    .msg.ai p {
+      margin-bottom: 8px;
+    }
+
+    .msg.ai p:last-child {
+      margin-bottom: 0;
+    }
+
+    .msg.ai ul {
+      margin: 6px 0 8px 18px;
+    }
+
+    .msg.ai li {
+      margin-bottom: 4px;
+    }
+
+    .msg.ai hr {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 10px 0;
+    }
+
+    .msg.ai .katex-display {
+      overflow-x: auto;
+      padding: 4px 0;
     }
 
     .composer {
@@ -410,10 +448,113 @@
 
     const history = [];
 
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function formatInline(text) {
+      return escapeHtml(text)
+        .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+        .replace(/`([^`\n]+)`/g, "<code>$1</code>");
+    }
+
+    function formatAiText(rawText) {
+      // Protect math blocks ($...$ and $$...$$) before formatting markdown lines
+      const mathSlots = [];
+      let protectedText = String(rawText).replace(/(\$\$[\s\S]+?\$\$|\$[^$\n]+?\$)/g, (match) => {
+        const idx = mathSlots.length;
+        mathSlots.push(match);
+        return `@@MATH_${idx}@@`;
+      });
+
+      const lines = protectedText.split("\n");
+      const htmlParts = [];
+      let inList = false;
+
+      for (const line of lines) {
+        const trimmed = line.trim();
+
+        if (!trimmed) {
+          if (inList) {
+            htmlParts.push("</ul>");
+            inList = false;
+          }
+          continue;
+        }
+
+        if (/^---+$/.test(trimmed)) {
+          if (inList) {
+            htmlParts.push("</ul>");
+            inList = false;
+          }
+          htmlParts.push("<hr />");
+          continue;
+        }
+
+        const headingMatch = trimmed.match(/^#{1,4}\s+(.*)$/);
+        if (headingMatch) {
+          if (inList) {
+            htmlParts.push("</ul>");
+            inList = false;
+          }
+          htmlParts.push(`<h3>${formatInline(headingMatch[1])}</h3>`);
+          continue;
+        }
+
+        const bulletMatch = trimmed.match(/^[-*]\s+(.*)$/);
+        if (bulletMatch) {
+          if (!inList) {
+            htmlParts.push("<ul>");
+            inList = true;
+          }
+          htmlParts.push(`<li>${formatInline(bulletMatch[1])}</li>`);
+          continue;
+        }
+
+        if (inList) {
+          htmlParts.push("</ul>");
+          inList = false;
+        }
+        htmlParts.push(`<p>${formatInline(trimmed)}</p>`);
+      }
+
+      if (inList) {
+        htmlParts.push("</ul>");
+      }
+
+      return htmlParts.join("").replace(/@@MATH_(\d+)@@/g, (_, idx) => {
+        const mathExpr = mathSlots[Number(idx)] || "";
+        return escapeHtml(mathExpr);
+      });
+    }
+
+    function renderMathInElement(el) {
+      if (window.renderMathInElement) {
+        window.renderMathInElement(el, {
+          delimiters: [
+            { left: "$$", right: "$$", display: true },
+            { left: "$", right: "$", display: false }
+          ],
+          throwOnError: false
+        });
+      }
+    }
+
     function appendMessage(text, role = "ai") {
       const div = document.createElement("div");
       div.className = `msg ${role}`;
-      div.textContent = text;
+
+      if (role === "ai") {
+        div.innerHTML = formatAiText(text);
+        renderMathInElement(div);
+      } else {
+        div.textContent = text;
+      }
+
       messagesEl.appendChild(div);
       messagesEl.scrollTop = messagesEl.scrollHeight;
       return div;
