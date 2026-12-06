@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AI Study Tutor — LA2 Coaching Center</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
-  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
   <style>
     :root {
       --glass: rgba(15, 23, 42, 0.54);
@@ -153,8 +153,8 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-      padding: 10px 18px;
+      gap: 6px;
+      padding: 10px 16px;
       border-radius: 13px;
       font-weight: 700;
       font-size: 0.86rem;
@@ -165,6 +165,7 @@
       box-shadow: 0 8px 20px rgba(37, 99, 235, 0.35);
       transition: transform 0.15s ease, filter 0.15s ease;
       text-decoration: none;
+      white-space: nowrap;
     }
 
     .btn:hover {
@@ -292,6 +293,15 @@
       color: #fff;
     }
 
+    .msg.user img {
+      display: block;
+      max-width: 220px;
+      max-height: 220px;
+      border-radius: 12px;
+      margin-bottom: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
     .msg.ai {
       align-self: flex-start;
       background: var(--glass-card);
@@ -341,14 +351,38 @@
       padding: 4px 0;
     }
 
+    .attach-preview {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      border-radius: 14px;
+      background: var(--glass-card);
+      border: 1px solid var(--border);
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .attach-preview.show {
+      display: flex;
+    }
+
+    .attach-preview img {
+      width: 48px;
+      height: 48px;
+      object-fit: cover;
+      border-radius: 8px;
+    }
+
     .composer {
       display: flex;
-      gap: 10px;
+      gap: 8px;
       align-items: flex-end;
     }
 
     textarea {
       flex: 1;
+      min-width: 0;
       min-height: 50px;
       max-height: 140px;
       padding: 12px 14px;
@@ -373,6 +407,11 @@
 
       .chat-shell {
         padding: 16px 14px;
+      }
+
+      .btn {
+        padding: 10px 12px;
+        font-size: 0.82rem;
       }
     }
   </style>
@@ -428,11 +467,19 @@
       </div>
 
       <div class="messages" id="messages">
-        <div class="msg ai">Hello! I'm your LA2 Coaching Center AI Study Tutor. Pick a subject above or type any question—I'll break it down step-by-step for you.</div>
+        <div class="msg ai">Hello! I'm your LA2 Coaching Center AI Study Tutor. Type a question or upload a photo of a textbook/CBT question and I'll solve it step-by-step.</div>
+      </div>
+
+      <div class="attach-preview" id="attachPreview">
+        <img id="previewThumb" alt="Selected question image" />
+        <span id="previewName" style="flex: 1;">Question image attached</span>
+        <button type="button" id="removeImgBtn" class="btn soft sm">Remove</button>
       </div>
 
       <form id="chatForm" class="composer">
-        <textarea id="promptInput" rows="1" placeholder="Ask a question, paste a problem, or request a quick quiz..."></textarea>
+        <input type="file" id="imageInput" accept="image/*" hidden />
+        <button type="button" id="attachBtn" class="btn soft" title="Upload question image">Photo</button>
+        <textarea id="promptInput" rows="1" placeholder="Ask a question or attach a photo of a question..."></textarea>
         <button type="submit" id="sendBtn" class="btn">Send</button>
       </form>
     </section>
@@ -445,8 +492,15 @@
     const sendBtn = document.getElementById("sendBtn");
     const subjectSelect = document.getElementById("subjectSelect");
     const clearBtn = document.getElementById("clearBtn");
+    const imageInput = document.getElementById("imageInput");
+    const attachBtn = document.getElementById("attachBtn");
+    const attachPreview = document.getElementById("attachPreview");
+    const previewThumb = document.getElementById("previewThumb");
+    const previewName = document.getElementById("previewName");
+    const removeImgBtn = document.getElementById("removeImgBtn");
 
     const history = [];
+    let pendingImage = null; // { base64, mimeType, dataUrl, name }
 
     const katexOptions = {
       delimiters: [
@@ -460,20 +514,24 @@
 
     function renderMathInElement(el) {
       if (!el) return;
-      if (typeof window.renderMathInElement === "function") {
-        window.renderMathInElement(el, katexOptions);
-        return;
-      }
-      let attempts = 0;
-      const timer = setInterval(() => {
-        attempts += 1;
+      try {
         if (typeof window.renderMathInElement === "function") {
-          clearInterval(timer);
           window.renderMathInElement(el, katexOptions);
-        } else if (attempts >= 30) {
-          clearInterval(timer);
+          return;
         }
-      }, 150);
+        let attempts = 0;
+        const timer = setInterval(() => {
+          attempts += 1;
+          if (typeof window.renderMathInElement === "function") {
+            clearInterval(timer);
+            try {
+              window.renderMathInElement(el, katexOptions);
+            } catch (_) {}
+          } else if (attempts >= 30) {
+            clearInterval(timer);
+          }
+        }, 150);
+      } catch (_) {}
     }
 
     function escapeHtml(str) {
@@ -559,7 +617,7 @@
       });
     }
 
-    function appendMessage(text, role = "ai") {
+    function appendMessage(text, role = "ai", imageDataUrl = "") {
       const div = document.createElement("div");
       div.className = `msg ${role}`;
 
@@ -567,7 +625,17 @@
         div.innerHTML = formatAiText(text);
         renderMathInElement(div);
       } else {
-        div.textContent = text;
+        if (imageDataUrl) {
+          const img = document.createElement("img");
+          img.src = imageDataUrl;
+          img.alt = "Uploaded question";
+          div.appendChild(img);
+        }
+        if (text) {
+          const textNode = document.createElement("div");
+          textNode.textContent = text;
+          div.appendChild(textNode);
+        }
       }
 
       messagesEl.appendChild(div);
@@ -575,12 +643,77 @@
       return div;
     }
 
+    function compressImageFile(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 1024;
+            let { width, height } = img;
+            if (width > maxDim || height > maxDim) {
+              if (width >= height) {
+                height = Math.round((height * maxDim) / width);
+                width = maxDim;
+              } else {
+                width = Math.round((width * maxDim) / height);
+                height = maxDim;
+              }
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, width, height);
+            const dataUrl = canvas.toDataURL("image/jpeg", 0.78);
+            const base64 = dataUrl.split(",")[1] || "";
+            resolve({
+              base64,
+              mimeType: "image/jpeg",
+              dataUrl,
+              name: file.name || "question.jpg"
+            });
+          };
+          img.onerror = () => reject(new Error("Could not read image."));
+          img.src = reader.result;
+        };
+        reader.onerror = () => reject(new Error("Could not load file."));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function clearAttachment() {
+      pendingImage = null;
+      imageInput.value = "";
+      previewThumb.src = "";
+      attachPreview.classList.remove("show");
+    }
+
+    attachBtn.addEventListener("click", () => imageInput.click());
+
+    imageInput.addEventListener("change", async () => {
+      const file = imageInput.files && imageInput.files[0];
+      if (!file) return;
+      try {
+        pendingImage = await compressImageFile(file);
+        previewThumb.src = pendingImage.dataUrl;
+        previewName.textContent = pendingImage.name;
+        attachPreview.classList.add("show");
+      } catch (err) {
+        appendMessage(err.message || "Failed to attach image.", "err");
+      }
+    });
+
+    removeImgBtn.addEventListener("click", clearAttachment);
+
     async function sendPrompt(text) {
       const clean = String(text || "").trim();
-      if (!clean) return;
+      const imgToSend = pendingImage;
+      if (!clean && !imgToSend) return;
 
-      appendMessage(clean, "user");
+      appendMessage(clean, "user", imgToSend ? imgToSend.dataUrl : "");
       promptInput.value = "";
+      clearAttachment();
       sendBtn.disabled = true;
 
       const thinkingEl = appendMessage("Thinking through your question...", "ai");
@@ -592,11 +725,21 @@
           body: JSON.stringify({
             message: clean,
             subject: subjectSelect.value,
-            history
+            history,
+            image: imgToSend
+              ? { base64: imgToSend.base64, mimeType: imgToSend.mimeType }
+              : null
           })
         });
 
-        const data = await res.json();
+        const rawBody = await res.text();
+        let data = {};
+        try {
+          data = JSON.parse(rawBody);
+        } catch (_) {
+          data = { error: rawBody || `Server returned status ${res.status}` };
+        }
+
         thinkingEl.remove();
 
         if (!res.ok || !data.reply) {
@@ -605,11 +748,17 @@
         }
 
         appendMessage(data.reply, "ai");
-        history.push({ role: "user", text: clean });
+        history.push({
+          role: "user",
+          text: clean || "[Uploaded a question image]"
+        });
         history.push({ role: "model", text: data.reply });
       } catch (err) {
         thinkingEl.remove();
-        appendMessage("Network error while reaching the AI tutor. Check your connection or Vercel deployment.", "err");
+        appendMessage(
+          `Error reaching AI Tutor: ${err && err.message ? err.message : "Network error"}.`,
+          "err"
+        );
       } finally {
         sendBtn.disabled = false;
         promptInput.focus();
@@ -636,7 +785,8 @@
 
     clearBtn.addEventListener("click", () => {
       history.length = 0;
-      messagesEl.innerHTML = `<div class="msg ai">Chat cleared. What topic would you like to study next?</div>`;
+      clearAttachment();
+      messagesEl.innerHTML = `<div class="msg ai">Chat cleared. What topic or question photo would you like to study next?</div>`;
     });
   </script>
 </body>
