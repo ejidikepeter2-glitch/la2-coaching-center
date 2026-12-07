@@ -428,8 +428,6 @@
       getRedirectResult
     } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
-    // IMPORTANT: Match the Firebase version number (10.12.2) to the version in your firebase-config.js!
-
     const loginTab = document.getElementById("loginTab");
     const signupTab = document.getElementById("signupTab");
     const formTitle = document.getElementById("formTitle");
@@ -446,9 +444,18 @@
     const authForm = document.getElementById("authForm");
 
     let isSignUp = false;
+    let isRedirecting = false;
 
     const params = new URLSearchParams(window.location.search);
-    const redirectTo = params.get("next") || "index.html";
+    const rawNext = params.get("next") || sessionStorage.getItem("la2_auth_next") || "index.html";
+    const safeNext = rawNext.includes("login.html") ? "index.html" : rawNext.replace(/^\/+/, "");
+
+    function goToApp() {
+      if (isRedirecting) return;
+      isRedirecting = true;
+      sessionStorage.removeItem("la2_auth_next");
+      window.location.replace("/" + safeNext);
+    }
 
     function showMessage(text, isSuccess = false) {
       feedbackBox.textContent = text;
@@ -463,7 +470,7 @@
     getRedirectResult(auth)
       .then((result) => {
         if (result && result.user) {
-          window.location.replace(redirectTo);
+          goToApp();
         }
       })
       .catch((err) => {
@@ -474,7 +481,7 @@
 
     onAuthStateChanged(auth, (user) => {
       if (user) {
-        window.location.replace(redirectTo);
+        goToApp();
       }
     });
 
@@ -509,6 +516,8 @@
       const originalText = labelSpan.textContent;
       labelSpan.textContent = "Connecting to Google...";
 
+      sessionStorage.setItem("la2_auth_next", safeNext);
+
       const provider = new GoogleAuthProvider();
       provider.setCustomParameters({ prompt: "select_account" });
 
@@ -520,7 +529,7 @@
           return;
         }
         await signInWithPopup(auth, provider);
-        window.location.replace(redirectTo);
+        goToApp();
       } catch (err) {
         if (err.code === "auth/popup-blocked" || err.code === "auth/operation-not-supported-in-this-environment") {
           await signInWithRedirect(auth, provider);
@@ -568,7 +577,7 @@
           await signInWithEmailAndPassword(auth, email, password);
         }
 
-        window.location.replace(redirectTo);
+        goToApp();
       } catch (err) {
         showMessage(err.message.replace("Firebase: ", ""));
         submitBtn.disabled = false;
