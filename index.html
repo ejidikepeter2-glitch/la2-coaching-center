@@ -7,13 +7,16 @@
   <title>LA2 Coaching Center — Digital Learning Hub</title>
   <style>
     :root {
-      --glass: rgba(15, 23, 42, 0.54);
+      --glass: rgba(15, 23, 42, 0.56);
       --glass-card: rgba(255, 255, 255, 0.08);
-      --glass-input: rgba(5, 16, 36, 0.78);
+      --glass-input: rgba(5, 16, 36, 0.82);
       --border: rgba(147, 197, 253, 0.26);
       --border-hi: rgba(56, 189, 248, 0.58);
       --blue-glow: #38bdf8;
       --blue-accent: #2563eb;
+      --gold-1: #fde68a;
+      --gold-2: #f59e0b;
+      --gold-3: #d97706;
       --wa-green: #22c55e;
       --text: #f8fafc;
       --muted: #bae6fd;
@@ -32,7 +35,7 @@
       background:
         radial-gradient(circle at 14% 18%, rgba(56, 189, 248, 0.34), transparent 42%),
         radial-gradient(circle at 86% 16%, rgba(37, 99, 235, 0.42), transparent 45%),
-        radial-gradient(circle at 50% 92%, rgba(14, 165, 233, 0.26), transparent 50%),
+        radial-gradient(circle at 50% 92%, rgba(245, 158, 11, 0.14), transparent 52%),
         linear-gradient(145deg, #050f20 0%, #091d3a 52%, #06142b 100%);
       padding: 22px 16px 96px;
       display: flex;
@@ -69,7 +72,7 @@
       position: relative;
       z-index: 1;
       width: 100%;
-      max-width: 1060px;
+      max-width: 1080px;
       display: flex;
       flex-direction: column;
       gap: 20px;
@@ -172,11 +175,24 @@
       filter: brightness(1.06);
     }
 
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
     .btn.soft {
       background: var(--glass-card);
       color: var(--text);
       border: 1px solid var(--border);
       box-shadow: none;
+    }
+
+    .btn.gold {
+      background: linear-gradient(135deg, var(--gold-3), var(--gold-2), var(--gold-1));
+      color: #1e1b08;
+      border: 1px solid rgba(254, 243, 199, 0.75);
+      box-shadow: 0 8px 22px rgba(245, 158, 11, 0.32);
     }
 
     .btn.sm {
@@ -212,7 +228,7 @@
       border: 1px solid rgba(125, 211, 252, 0.32);
     }
 
-    .clock-pill, .user-pill {
+    .clock-pill, .user-pill, .role-pill {
       display: inline-flex;
       align-items: center;
       gap: 7px;
@@ -231,6 +247,12 @@
       color: #dcfce7;
     }
 
+    .role-pill.tutor-role {
+      background: rgba(245, 158, 11, 0.2);
+      border-color: rgba(253, 230, 138, 0.65);
+      color: #fef08a;
+    }
+
     h1 {
       font-size: clamp(1.9rem, 4vw, 2.85rem);
       line-height: 1.14;
@@ -246,7 +268,7 @@
       color: var(--muted);
       font-size: 1rem;
       line-height: 1.62;
-      max-width: 60ch;
+      max-width: 62ch;
       margin-bottom: 22px;
     }
 
@@ -254,7 +276,33 @@
       display: flex;
       gap: 12px;
       flex-wrap: wrap;
-      margin-bottom: 22px;
+      margin-bottom: 20px;
+    }
+
+    .stats-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .stat-box {
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: rgba(5, 16, 36, 0.56);
+      border: 1px solid rgba(147, 197, 253, 0.2);
+    }
+
+    .stat-val {
+      font-size: 1.15rem;
+      font-weight: 900;
+      color: #fff;
+    }
+
+    .stat-lbl {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 2px;
     }
 
     .quick-search-row {
@@ -361,9 +409,10 @@
       text-decoration: underline;
     }
 
-    /* Live Testimonials Section */
+    /* Gold-Framed Live Testimonials Section */
     .trust-section {
       padding: 28px 26px;
+      border-color: rgba(251, 191, 36, 0.34);
     }
 
     .trust-head {
@@ -372,15 +421,18 @@
       align-items: flex-end;
       flex-wrap: wrap;
       gap: 12px;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
 
     .trust-head h2 {
-      font-size: 1.35rem;
+      font-size: 1.38rem;
     }
 
     .trust-head h2 span {
-      color: var(--blue-glow);
+      background: linear-gradient(135deg, var(--gold-1), var(--gold-2));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
     }
 
     .live-badge {
@@ -391,73 +443,195 @@
       font-weight: 800;
       padding: 4px 10px;
       border-radius: 999px;
-      background: rgba(34, 197, 94, 0.16);
-      border: 1px solid rgba(134, 239, 172, 0.35);
-      color: #86efac;
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid rgba(253, 230, 138, 0.45);
+      color: #fde68a;
       margin-left: 8px;
       vertical-align: middle;
+    }
+
+    .filter-pills {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .filter-btn {
+      padding: 6px 13px;
+      border-radius: 999px;
+      border: 1px solid rgba(251, 191, 36, 0.3);
+      background: rgba(5, 16, 36, 0.65);
+      color: #fde68a;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .filter-btn.active {
+      background: linear-gradient(135deg, var(--gold-3), var(--gold-2), var(--gold-1));
+      color: #1e1b08;
+      border-color: #fef3c7;
     }
 
     .reviews-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 14px;
-      margin-bottom: 20px;
+      gap: 16px;
+      margin-bottom: 22px;
     }
 
+    /* Gold Frame Card */
     .review-card {
-      padding: 20px;
-      border-radius: 18px;
-      background: var(--glass-card);
-      border: 1px solid var(--border);
+      position: relative;
+      padding: 22px;
+      border-radius: 20px;
+      background: linear-gradient(160deg, rgba(24, 34, 56, 0.84), rgba(10, 18, 36, 0.92));
+      border: 1.5px solid rgba(251, 191, 36, 0.58);
+      box-shadow:
+        0 14px 34px rgba(2, 10, 27, 0.55),
+        0 0 0 1px rgba(254, 243, 199, 0.16) inset,
+        0 0 24px rgba(245, 158, 11, 0.14);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 14px;
+      gap: 16px;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .review-card:hover {
+      transform: translateY(-3px);
+      box-shadow:
+        0 18px 40px rgba(2, 10, 27, 0.65),
+        0 0 0 1px rgba(254, 243, 199, 0.3) inset,
+        0 0 30px rgba(245, 158, 11, 0.25);
+    }
+
+    .review-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .gold-avatar-ring {
+      width: 58px;
+      height: 58px;
+      min-width: 58px;
+      border-radius: 50%;
+      padding: 3px;
+      background: linear-gradient(135deg, #fef08a, #f59e0b, #b45309, #fde68a);
+      box-shadow: 0 0 16px rgba(245, 158, 11, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .gold-avatar-ring img,
+    .gold-avatar-fallback {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid #09152b;
+      background: linear-gradient(135deg, #1e3a8a, #0f172a);
+      color: #fde68a;
+      font-weight: 900;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
     .score-badge {
       display: inline-block;
       padding: 4px 10px;
       border-radius: 999px;
-      font-size: 0.74rem;
+      font-size: 0.72rem;
       font-weight: 800;
-      background: rgba(34, 197, 94, 0.18);
-      border: 1px solid rgba(34, 197, 94, 0.4);
-      color: #86efac;
-      margin-bottom: 8px;
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.22), rgba(253, 230, 138, 0.14));
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      color: #fde68a;
+      margin-bottom: 5px;
+    }
+
+    .track-label {
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-weight: 600;
     }
 
     .review-quote {
-      font-size: 0.88rem;
-      color: #e2e8f0;
-      line-height: 1.55;
+      font-size: 0.89rem;
+      color: #f1f5f9;
+      line-height: 1.58;
+    }
+
+    .review-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(251, 191, 36, 0.2);
     }
 
     .review-author {
-      font-size: 0.8rem;
+      font-size: 0.82rem;
       font-weight: 700;
-      color: var(--muted);
+      color: #fde68a;
     }
 
-    .review-form-box {
-      padding: 18px;
-      border-radius: 18px;
-      background: rgba(5, 16, 36, 0.62);
-      border: 1px solid var(--border);
+    .verified-tag {
+      font-size: 0.68rem;
+      font-weight: 800;
+      color: #cbd5e1;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(251, 191, 36, 0.25);
+    }
+
+    /* Tutor-Only Testimonial Composer */
+    .tutor-panel {
+      padding: 20px;
+      border-radius: 20px;
+      background: rgba(5, 16, 36, 0.74);
+      border: 1px solid rgba(251, 191, 36, 0.45);
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 14px;
     }
 
-    .review-form-grid {
+    .tutor-panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .tutor-form-grid {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: 1fr 1fr 1fr;
       gap: 10px;
     }
 
-    .review-form-box input,
-    .review-form-box textarea {
+    .photo-upload-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      padding: 12px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px dashed rgba(251, 191, 36, 0.45);
+    }
+
+    .tutor-panel input,
+    .tutor-panel select,
+    .tutor-panel textarea {
       width: 100%;
       padding: 10px 12px;
       border-radius: 12px;
@@ -469,9 +643,24 @@
       outline: none;
     }
 
-    .review-form-box input:focus,
-    .review-form-box textarea:focus {
-      border-color: var(--blue-glow);
+    .tutor-panel input:focus,
+    .tutor-panel select:focus,
+    .tutor-panel textarea:focus {
+      border-color: var(--gold-2);
+    }
+
+    .student-notice {
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: rgba(5, 16, 36, 0.52);
+      border: 1px solid rgba(147, 197, 253, 0.22);
+      font-size: 0.84rem;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
     }
 
     .review-status {
@@ -532,10 +721,18 @@
       color: #fff;
     }
 
+    @media (max-width: 860px) {
+      .stats-strip,
+      .tutor-form-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
     @media (max-width: 760px) {
       .grid,
       .reviews-grid,
-      .review-form-grid {
+      .stats-strip,
+      .tutor-form-grid {
         grid-template-columns: 1fr;
       }
 
@@ -572,9 +769,10 @@
 
     <section class="glass hero">
       <div class="hero-meta">
-        <div class="pill">BLUE GLASSMORPHIC EDITION</div>
+        <div class="pill">BLUE &amp; GOLD EDITION</div>
         <div class="clock-pill" id="liveDateTime" aria-live="polite">Loading date &amp; time...</div>
         <div class="user-pill" id="studentGreeting">Welcome, Student</div>
+        <div class="role-pill" id="accessBadge">Member Access</div>
       </div>
       <h1>Next-Gen <span>Digital Classroom</span> &amp; CBT Hub</h1>
       <p>
@@ -585,6 +783,25 @@
         <a href="study-room.html" class="btn soft">Free Study Room</a>
         <a href="ai.html" class="btn soft">Ask AI Tutor</a>
         <a href="home.html" class="btn soft">CBT Exam Portal</a>
+      </div>
+
+      <div class="stats-strip">
+        <div class="stat-box">
+          <div class="stat-val">5+ Hubs</div>
+          <div class="stat-lbl">Class, CBT, AI, Study &amp; Tutor</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val">24/7</div>
+          <div class="stat-lbl">AI Study Assistant Access</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val">1-on-1</div>
+          <div class="stat-lbl">Unlimited Peer Study Calls</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="liveReviewCount">3+</div>
+          <div class="stat-lbl">Verified Student Stories</div>
+        </div>
       </div>
 
       <div class="quick-search-row">
@@ -665,12 +882,12 @@
       </article>
     </section>
 
-    <!-- Live Student Testimonials & Results Section -->
+    <!-- Gold-Framed Live Student Testimonials Section -->
     <section class="glass trust-section">
       <div class="trust-head">
         <div>
-          <div class="pill" style="margin-bottom: 8px;">
-            STUDENT STORIES &amp; RESULTS
+          <div class="pill" style="margin-bottom: 8px; border-color: rgba(251, 191, 36, 0.45); color: #fde68a;">
+            VERIFIED STUDENT STORIES &amp; RESULTS
             <span class="live-badge">● LIVE FIRESTORE</span>
           </div>
           <h2>Trusted by <span>Exam Candidates</span></h2>
@@ -678,54 +895,63 @@
         <a href="about.html" class="btn soft sm">Meet the Creator →</a>
       </div>
 
-      <div class="reviews-grid" id="liveReviewsGrid">
-        <article class="review-card">
-          <div>
-            <span class="score-badge">JAMB Mock: 312 / 400</span>
-            <p class="review-quote">
-              "Practicing with the timed CBT portal every evening boosted my speed in Physics and Chemistry before exam day."
-            </p>
-          </div>
-          <div class="review-author">— Chinedu O., Science Candidate</div>
-        </article>
-
-        <article class="review-card">
-          <div>
-            <span class="score-badge">WAEC: 7 A's &amp; 2 B's</span>
-            <p class="review-quote">
-              "Whenever I got stuck on Mathematics past questions at night, the AI Tutor broke down every step clearly."
-            </p>
-          </div>
-          <div class="review-author">— Zainab A., Commercial Candidate</div>
-        </article>
-
-        <article class="review-card">
-          <div>
-            <span class="score-badge">Daily Peer Revision</span>
-            <p class="review-quote">
-              "The free 1-on-1 Study Room lets me and my study partner solve Use of English questions together without worrying about call minutes."
-            </p>
-          </div>
-          <div class="review-author">— Tunde K., UTME Aspirant</div>
-        </article>
+      <div class="filter-pills" id="trackFilters">
+        <button type="button" class="filter-btn active" data-track="ALL">All Tracks</button>
+        <button type="button" class="filter-btn" data-track="JAMB / UTME">JAMB / UTME</button>
+        <button type="button" class="filter-btn" data-track="WAEC">WAEC</button>
+        <button type="button" class="filter-btn" data-track="Study & AI">Study &amp; AI</button>
       </div>
 
-      <form class="review-form-box" id="testimonialForm">
-        <div style="font-weight: 800; font-size: 0.94rem;">Post a Live Testimonial</div>
-        <div class="review-form-grid">
-          <input type="text" id="reviewName" placeholder="Your name & track (e.g. Peter E., Science)" required />
-          <input type="text" id="reviewBadge" placeholder="Score / Milestone (e.g. JAMB CBT: 310+)" required />
+      <div class="reviews-grid" id="liveReviewsGrid"></div>
+
+      <!-- Hidden unless signed in as an authorized Tutor/Admin -->
+      <form class="tutor-panel" id="tutorTestimonialForm" style="display: none;">
+        <div class="tutor-panel-head">
+          <div style="font-weight: 800; font-size: 0.96rem; color: #fde68a;">
+            Tutor Studio: Publish Verified Student Testimonial
+          </div>
+          <span class="pill" style="border-color: rgba(251, 191, 36, 0.45); color: #fde68a;">TUTOR ONLY</span>
         </div>
-        <textarea id="reviewQuote" rows="2" placeholder="Share how LA2 Coaching Center helped your study routine..." required></textarea>
+
+        <div class="tutor-form-grid">
+          <input type="text" id="reviewName" placeholder="Student name (e.g. Chinedu O.)" required />
+          <input type="text" id="reviewBadge" placeholder="Score / Badge (e.g. JAMB Mock: 312 / 400)" required />
+          <select id="reviewTrack" aria-label="Exam track">
+            <option value="JAMB / UTME">JAMB / UTME</option>
+            <option value="WAEC">WAEC</option>
+            <option value="Study & AI">Study &amp; AI</option>
+          </select>
+        </div>
+
+        <div class="photo-upload-row">
+          <div class="gold-avatar-ring">
+            <div class="gold-avatar-fallback" id="photoPreviewBox">LA2</div>
+          </div>
+          <div style="flex: 1; min-width: 220px; display: flex; flex-direction: column; gap: 8px;">
+            <label for="studentPhotoFile" style="font-size: 0.8rem; font-weight: 700; color: #fde68a;">
+              Upload Student Picture (Gold Frame Preview)
+            </label>
+            <input type="file" id="studentPhotoFile" accept="image/*" />
+            <input type="url" id="studentPhotoUrl" placeholder="Or paste student photo URL (optional)" />
+          </div>
+        </div>
+
+        <textarea id="reviewQuote" rows="2" placeholder="Write the student's testimonial..." required></textarea>
+
         <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
-          <span class="review-status" id="reviewStatus">Updates live across the portal via Firestore.</span>
-          <button type="submit" class="btn sm" id="reviewSubmitBtn">Publish Testimonial</button>
+          <span class="review-status" id="reviewStatus">Only verified tutors can publish testimonials.</span>
+          <button type="submit" class="btn gold sm" id="reviewSubmitBtn">Publish Gold Testimonial</button>
         </div>
       </form>
+
+      <div class="student-notice" id="studentReadOnlyNotice">
+        <span>Testimonials are curated and published by <strong>LA2 Tutors</strong> to keep results authentic and spam-free.</span>
+        <a href="https://wa.me/2349116384042?text=Hello%20LA2%20Tutor%2C%20I%20would%20like%20to%20share%20my%20exam%20result%20for%20the%20testimonials%20board." target="_blank" rel="noopener" class="btn soft sm">Submit Result to Tutor</a>
+      </div>
     </section>
 
     <footer class="glass">
-      <span><strong>LA2 COACHING CENTER</strong> • All-in-One Educational Platform</span>
+      <span><strong>LA2 COACHING CENTER</strong> • All-in-One Educational Platform • Built with <strong>Gemini</strong></span>
       <div class="footer-links">
         <a href="classroom.html">Classes</a>
         <a href="study-room.html">Study Room</a>
@@ -791,10 +1017,12 @@
 
   <script type="module">
     import { auth, db } from "./firebase-config.js";
-    import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+    import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
     import {
       collection,
       addDoc,
+      doc,
+      getDoc,
       onSnapshot,
       query,
       orderBy,
@@ -802,14 +1030,57 @@
       serverTimestamp
     } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
+    // Optional: add tutor/admin emails here OR set { role: "tutor" } in Firestore users/{uid}
+    const TUTOR_EMAILS = [
+      "peterejidike53@gmail.com"
+    ];
+
     const greetingEl = document.getElementById("studentGreeting");
+    const accessBadgeEl = document.getElementById("accessBadge");
+    const logoutBtn = document.getElementById("logoutBtn");
     const reviewsGrid = document.getElementById("liveReviewsGrid");
-    const testimonialForm = document.getElementById("testimonialForm");
+    const liveReviewCountEl = document.getElementById("liveReviewCount");
+    const trackFiltersEl = document.getElementById("trackFilters");
+    const tutorForm = document.getElementById("tutorTestimonialForm");
+    const studentNotice = document.getElementById("studentReadOnlyNotice");
     const reviewNameInput = document.getElementById("reviewName");
     const reviewBadgeInput = document.getElementById("reviewBadge");
+    const reviewTrackInput = document.getElementById("reviewTrack");
     const reviewQuoteInput = document.getElementById("reviewQuote");
+    const photoFileInput = document.getElementById("studentPhotoFile");
+    const photoUrlInput = document.getElementById("studentPhotoUrl");
+    const photoPreviewBox = document.getElementById("photoPreviewBox");
     const reviewStatus = document.getElementById("reviewStatus");
     const reviewSubmitBtn = document.getElementById("reviewSubmitBtn");
+
+    const fallbackReviews = [
+      {
+        author: "Chinedu O.",
+        badge: "JAMB Mock: 312 / 400",
+        track: "JAMB / UTME",
+        quote: "Practicing with the timed CBT portal every evening boosted my speed in Physics and Chemistry before exam day.",
+        photo: ""
+      },
+      {
+        author: "Zainab A.",
+        badge: "WAEC: 7 A's & 2 B's",
+        track: "WAEC",
+        quote: "Whenever I got stuck on Mathematics past questions at night, the AI Tutor broke down every step clearly.",
+        photo: ""
+      },
+      {
+        author: "Tunde K.",
+        badge: "Daily Peer Revision",
+        track: "Study & AI",
+        quote: "The free 1-on-1 Study Room lets me and my study partner solve Use of English questions together without worrying about call minutes.",
+        photo: ""
+      }
+    ];
+
+    let allReviews = [...fallbackReviews];
+    let activeTrack = "ALL";
+    let uploadedPhotoDataUrl = "";
+    let isTutor = false;
 
     function escapeHtml(str) {
       return String(str || "")
@@ -819,78 +1090,245 @@
         .replace(/"/g, "&quot;");
     }
 
-    onAuthStateChanged(auth, (user) => {
-      if (user && greetingEl) {
-        const firstName = (user.displayName || user.email || "Student").split(/[\s@]/)[0];
-        greetingEl.textContent = `Hi, ${firstName}`;
-        if (reviewNameInput && !reviewNameInput.value && user.displayName) {
-          reviewNameInput.value = user.displayName;
+    function getInitials(name) {
+      const parts = String(name || "LA").trim().split(/\s+/);
+      return parts.slice(0, 2).map((p) => p[0]?.toUpperCase() || "").join("") || "LA";
+    }
+
+    function updatePhotoPreview(src, nameText) {
+      if (!photoPreviewBox) return;
+      if (src) {
+        photoPreviewBox.outerHTML = `<img id="photoPreviewBox" src="${escapeHtml(src)}" alt="Student preview" />`;
+      } else {
+        if (photoPreviewBox.tagName === "IMG") {
+          photoPreviewBox.outerHTML = `<div class="gold-avatar-fallback" id="photoPreviewBox">${escapeHtml(getInitials(nameText))}</div>`;
+        } else {
+          photoPreviewBox.textContent = getInitials(nameText);
         }
+      }
+    }
+
+    function compressImageToDataUrl(file, maxSize = 240, quality = 0.78) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.onerror = reject;
+          img.src = reader.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    photoFileInput?.addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        uploadedPhotoDataUrl = await compressImageToDataUrl(file);
+        if (photoUrlInput) photoUrlInput.value = "";
+        updatePhotoPreview(uploadedPhotoDataUrl, reviewNameInput?.value);
+      } catch {
+        reviewStatus.textContent = "Could not load that image. Try another photo or paste a URL.";
       }
     });
 
-    function renderReviews(items) {
-      if (!items.length || !reviewsGrid) return;
-      reviewsGrid.innerHTML = items
-        .map(
-          (item) => `
+    photoUrlInput?.addEventListener("input", () => {
+      const url = photoUrlInput.value.trim();
+      if (url) {
+        uploadedPhotoDataUrl = "";
+        updatePhotoPreview(url, reviewNameInput?.value);
+      } else if (!uploadedPhotoDataUrl) {
+        updatePhotoPreview("", reviewNameInput?.value);
+      }
+    });
+
+    reviewNameInput?.addEventListener("input", () => {
+      if (!uploadedPhotoDataUrl && !(photoUrlInput?.value || "").trim()) {
+        updatePhotoPreview("", reviewNameInput.value);
+      }
+    });
+
+    function renderFilteredReviews() {
+      if (!reviewsGrid) return;
+      const filtered =
+        activeTrack === "ALL"
+          ? allReviews
+          : allReviews.filter((r) => (r.track || "JAMB / UTME") === activeTrack);
+
+      if (liveReviewCountEl) {
+        liveReviewCountEl.textContent = `${allReviews.length}+`;
+      }
+
+      if (!filtered.length) {
+        reviewsGrid.innerHTML = `
+          <article class="review-card" style="grid-column: 1 / -1;">
+            <p class="review-quote">No testimonials listed under "${escapeHtml(activeTrack)}" yet.</p>
+          </article>
+        `;
+        return;
+      }
+
+      reviewsGrid.innerHTML = filtered
+        .map((item) => {
+          const avatarHtml = item.photo
+            ? `<img src="${escapeHtml(item.photo)}" alt="${escapeHtml(item.author || "Student")}" />`
+            : `<div class="gold-avatar-fallback">${escapeHtml(getInitials(item.author))}</div>`;
+
+          return `
             <article class="review-card">
               <div>
-                <span class="score-badge">${escapeHtml(item.badge || "Verified Student")}</span>
+                <div class="review-top">
+                  <div class="gold-avatar-ring">${avatarHtml}</div>
+                  <div>
+                    <span class="score-badge">${escapeHtml(item.badge || "Verified Result")}</span>
+                    <div class="track-label">${escapeHtml(item.track || "Exam Candidate")}</div>
+                  </div>
+                </div>
                 <p class="review-quote">"${escapeHtml(item.quote || "")}"</p>
               </div>
-              <div class="review-author">— ${escapeHtml(item.author || "LA2 Student")}</div>
+              <div class="review-footer">
+                <div class="review-author">— ${escapeHtml(item.author || "LA2 Student")}</div>
+                <span class="verified-tag">Tutor Verified</span>
+              </div>
             </article>
-          `
-        )
+          `;
+        })
         .join("");
     }
+
+    renderFilteredReviews();
+
+    trackFiltersEl?.addEventListener("click", (e) => {
+      const btn = e.target.closest(".filter-btn");
+      if (!btn) return;
+      activeTrack = btn.dataset.track || "ALL";
+      trackFiltersEl.querySelectorAll(".filter-btn").forEach((b) => {
+        b.classList.toggle("active", b === btn);
+      });
+      renderFilteredReviews();
+    });
+
+    async function checkTutorRole(user) {
+      if (!user) return false;
+      const email = (user.email || "").toLowerCase();
+      if (TUTOR_EMAILS.map((e) => e.toLowerCase()).includes(email)) {
+        return true;
+      }
+      try {
+        const userSnap = await getDoc(doc(db, "users", user.uid));
+        if (userSnap.exists()) {
+          const role = String(userSnap.data().role || "").toLowerCase();
+          if (role === "tutor" || role === "admin") return true;
+        }
+      } catch {
+        // Ignore missing user profile doc
+      }
+      return false;
+    }
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) return;
+      const firstName = (user.displayName || user.email || "Student").split(/[\s@]/)[0];
+      if (greetingEl) greetingEl.textContent = `Hi, ${firstName}`;
+
+      isTutor = await checkTutorRole(user);
+      if (isTutor) {
+        if (accessBadgeEl) {
+          accessBadgeEl.textContent = "Tutor Access";
+          accessBadgeEl.classList.add("tutor-role");
+        }
+        if (tutorForm) tutorForm.style.display = "flex";
+        if (studentNotice) studentNotice.style.display = "none";
+      } else {
+        if (accessBadgeEl) {
+          accessBadgeEl.textContent = "Student Access";
+          accessBadgeEl.classList.remove("tutor-role");
+        }
+        if (tutorForm) tutorForm.style.display = "none";
+        if (studentNotice) studentNotice.style.display = "flex";
+      }
+    });
+
+    logoutBtn?.addEventListener("click", async () => {
+      await signOut(auth);
+      window.location.replace("login.html");
+    });
 
     const testimonialsQuery = query(
       collection(db, "testimonials"),
       orderBy("createdAt", "desc"),
-      limit(6)
+      limit(12)
     );
 
     onSnapshot(
       testimonialsQuery,
       (snap) => {
         if (!snap.empty) {
-          const docs = snap.docs.map((d) => d.data());
-          renderReviews(docs);
+          allReviews = snap.docs.map((d) => d.data());
+        } else {
+          allReviews = [...fallbackReviews];
         }
+        renderFilteredReviews();
       },
       (err) => {
         console.warn("Live testimonials listener notice:", err.message);
       }
     );
 
-    testimonialForm?.addEventListener("submit", async (e) => {
+    tutorForm?.addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (!isTutor) {
+        reviewStatus.textContent = "Only authorized tutors can publish testimonials.";
+        return;
+      }
+
       const author = reviewNameInput.value.trim();
       const badge = reviewBadgeInput.value.trim();
+      const track = reviewTrackInput.value;
       const quote = reviewQuoteInput.value.trim();
+      const photo = uploadedPhotoDataUrl || (photoUrlInput?.value || "").trim();
+
       if (!author || !badge || !quote) return;
 
       reviewSubmitBtn.disabled = true;
       reviewSubmitBtn.textContent = "Publishing...";
-      reviewStatus.textContent = "Saving your testimonial to Firestore...";
+      reviewStatus.textContent = "Saving gold-framed testimonial to Firestore...";
 
       try {
         await addDoc(collection(db, "testimonials"), {
           author,
           badge,
+          track,
           quote,
+          photo,
+          publishedBy: auth.currentUser?.email || "tutor",
           uid: auth.currentUser?.uid || null,
           createdAt: serverTimestamp()
         });
+
+        reviewNameInput.value = "";
+        reviewBadgeInput.value = "";
         reviewQuoteInput.value = "";
-        reviewStatus.textContent = "Published live! Thank you for sharing.";
+        if (photoFileInput) photoFileInput.value = "";
+        if (photoUrlInput) photoUrlInput.value = "";
+        uploadedPhotoDataUrl = "";
+        updatePhotoPreview("", "");
+        reviewStatus.textContent = "Published live! Added to the gold testimonials board.";
       } catch (err) {
         reviewStatus.textContent = `Could not publish: ${err.message}`;
       } finally {
         reviewSubmitBtn.disabled = false;
-        reviewSubmitBtn.textContent = "Publish Testimonial";
+        reviewSubmitBtn.textContent = "Publish Gold Testimonial";
       }
     });
   </script>
