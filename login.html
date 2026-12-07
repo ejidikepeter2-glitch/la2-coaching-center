@@ -7,10 +7,8 @@
   <style>
     :root {
       --glass: rgba(12, 22, 44, 0.68);
-      --glass-card: rgba(255, 255, 255, 0.06);
       --glass-input: rgba(5, 16, 36, 0.78);
       --border: rgba(147, 197, 253, 0.25);
-      --border-hi: rgba(56, 189, 248, 0.6);
       --blue-glow: #38bdf8;
       --blue-accent: #2563eb;
       --text: #f8fafc;
@@ -323,6 +321,7 @@
       background: rgba(239, 68, 68, 0.16);
       border: 1px solid rgba(248, 113, 113, 0.4);
       color: var(--danger);
+      word-break: break-word;
     }
 
     .msg.success {
@@ -467,6 +466,12 @@
       feedbackBox.classList.remove("show", "success");
     }
 
+    function resetGoogleButton() {
+      const labelSpan = googleBtn.querySelector("span");
+      googleBtn.disabled = false;
+      labelSpan.textContent = "Continue with Google";
+    }
+
     getRedirectResult(auth)
       .then((result) => {
         if (result && result.user) {
@@ -474,8 +479,9 @@
         }
       })
       .catch((err) => {
+        resetGoogleButton();
         if (err && err.message) {
-          showMessage(err.message.replace("Firebase: ", ""));
+          showMessage(`${err.code || "auth"}: ${err.message.replace("Firebase: ", "")}`);
         }
       });
 
@@ -513,7 +519,6 @@
       clearMessage();
       googleBtn.disabled = true;
       const labelSpan = googleBtn.querySelector("span");
-      const originalText = labelSpan.textContent;
       labelSpan.textContent = "Connecting to Google...";
 
       sessionStorage.setItem("la2_auth_next", safeNext);
@@ -521,23 +526,26 @@
       const provider = new GoogleAuthProvider();
       provider.setCustomParameters({ prompt: "select_account" });
 
-      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-
       try {
-        if (isMobile) {
-          await signInWithRedirect(auth, provider);
-          return;
-        }
         await signInWithPopup(auth, provider);
         goToApp();
       } catch (err) {
-        if (err.code === "auth/popup-blocked" || err.code === "auth/operation-not-supported-in-this-environment") {
-          await signInWithRedirect(auth, provider);
-          return;
+        if (
+          err.code === "auth/popup-blocked" ||
+          err.code === "auth/operation-not-supported-in-this-environment" ||
+          err.code === "auth/popup-closed-by-user"
+        ) {
+          try {
+            await signInWithRedirect(auth, provider);
+            return;
+          } catch (redirErr) {
+            showMessage(`${redirErr.code || "auth"}: ${redirErr.message.replace("Firebase: ", "")}`);
+            resetGoogleButton();
+            return;
+          }
         }
-        showMessage(err.message.replace("Firebase: ", ""));
-        googleBtn.disabled = false;
-        labelSpan.textContent = originalText;
+        showMessage(`${err.code || "auth"}: ${err.message.replace("Firebase: ", "")}`);
+        resetGoogleButton();
       }
     });
 
