@@ -460,11 +460,17 @@
       feedbackBox.classList.remove("show", "success");
     }
 
-    getRedirectResult(auth).catch((err) => {
-      if (err && err.message) {
-        showMessage(err.message.replace("Firebase: ", ""));
-      }
-    });
+    getRedirectResult(auth)
+      .then((result) => {
+        if (result && result.user) {
+          window.location.replace(redirectTo);
+        }
+      })
+      .catch((err) => {
+        if (err && err.message) {
+          showMessage(err.message.replace("Firebase: ", ""));
+        }
+      });
 
     onAuthStateChanged(auth, (user) => {
       if (user) {
@@ -506,7 +512,13 @@
       const provider = new GoogleAuthProvider();
       provider.setCustomParameters({ prompt: "select_account" });
 
+      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+
       try {
+        if (isMobile) {
+          await signInWithRedirect(auth, provider);
+          return;
+        }
         await signInWithPopup(auth, provider);
         window.location.replace(redirectTo);
       } catch (err) {
