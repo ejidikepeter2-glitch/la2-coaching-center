@@ -2,9 +2,8 @@ import { auth } from "./firebase-config.js";
 import {
   onAuthStateChanged,
   signOut
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
-// Hide page content until Firebase confirms user is signed in
 document.documentElement.style.visibility = "hidden";
 
 onAuthStateChanged(auth, (user) => {
@@ -14,10 +13,8 @@ onAuthStateChanged(auth, (user) => {
     return;
   }
 
-  // User is signed in — reveal page
   document.documentElement.style.visibility = "visible";
 
-  // Wire up any Sign Out button on the page (id="logoutBtn")
   const logoutBtn = document.getElementById("logoutBtn");
   if (logoutBtn) {
     logoutBtn.addEventListener("click", async () => {
