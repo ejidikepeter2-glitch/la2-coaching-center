@@ -809,7 +809,7 @@
           type="search"
           id="moduleSearch"
           class="search-input"
-          placeholder="Filter modules (e.g. CBT, AI Tutor, Study Room, Classroom, Admin)..."
+          placeholder="Filter modules (e.g. CBT, AI Tutor, Study Room, Classroom, About)..."
           aria-label="Filter study modules"
         />
         <button type="button" id="resetFilterBtn" class="btn soft sm">Show All</button>
@@ -868,15 +868,15 @@
       <article class="card" style="grid-column: 1 / -1;" data-keywords="staff tutor studio admin creator about">
         <div>
           <div class="card-top">
-            <span class="card-num">05 • STAFF &amp; ABOUT</span>
+            <span class="card-num">05 • PLATFORM &amp; ABOUT</span>
             <span class="card-tag">Platform Info</span>
           </div>
-          <h2>Tutor Studio, Admin &amp; Creator Story</h2>
-          <p>Dedicated portals for tutors to publish class lessons, manage CBT exams, or learn about LA2 Coaching Center and its creator.</p>
+          <h2>About LA2 Coaching Center &amp; Creator</h2>
+          <p>Learn about the mission behind LA2 Coaching Center, our exam preparation tools, and the creator.</p>
         </div>
         <div style="display: flex; gap: 16px; flex-wrap: wrap;">
-          <a href="tutor-class.html" class="card-link">Tutor Class Studio →</a>
-          <a href="admin.html" class="card-link">CBT Admin →</a>
+          <a href="tutor-class.html" class="card-link" data-tutor-only="true">Tutor Class Studio →</a>
+          <a href="admin.html" class="card-link" data-tutor-only="true">CBT Admin →</a>
           <a href="about.html" class="card-link">About Site &amp; Creator →</a>
         </div>
       </article>
@@ -958,8 +958,8 @@
         <a href="ai.html">AI Tutor</a>
         <a href="home.html">CBT</a>
         <a href="about.html">About</a>
-        <a href="tutor-class.html">Tutor Studio</a>
-        <a href="admin.html">Admin</a>
+        <a href="tutor-class.html" data-tutor-only="true">Tutor Studio</a>
+        <a href="admin.html" data-tutor-only="true">Admin</a>
       </div>
     </footer>
   </div>
@@ -1030,7 +1030,6 @@
       serverTimestamp
     } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
-    // Optional: add tutor/admin emails here OR set { role: "tutor" } in Firestore users/{uid}
     const TUTOR_EMAILS = [
       "peterejidike53@gmail.com"
     ];
@@ -1096,14 +1095,15 @@
     }
 
     function updatePhotoPreview(src, nameText) {
-      if (!photoPreviewBox) return;
+      const currentPreview = document.getElementById("photoPreviewBox");
+      if (!currentPreview) return;
       if (src) {
-        photoPreviewBox.outerHTML = `<img id="photoPreviewBox" src="${escapeHtml(src)}" alt="Student preview" />`;
+        currentPreview.outerHTML = `<img id="photoPreviewBox" src="${escapeHtml(src)}" alt="Student preview" />`;
       } else {
-        if (photoPreviewBox.tagName === "IMG") {
-          photoPreviewBox.outerHTML = `<div class="gold-avatar-fallback" id="photoPreviewBox">${escapeHtml(getInitials(nameText))}</div>`;
+        if (currentPreview.tagName === "IMG") {
+          currentPreview.outerHTML = `<div class="gold-avatar-fallback" id="photoPreviewBox">${escapeHtml(getInitials(nameText))}</div>`;
         } else {
-          photoPreviewBox.textContent = getInitials(nameText);
+          currentPreview.textContent = getInitials(nameText);
         }
       }
     }
@@ -1249,6 +1249,9 @@
         }
         if (tutorForm) tutorForm.style.display = "flex";
         if (studentNotice) studentNotice.style.display = "none";
+        document.querySelectorAll('[data-tutor-only="true"]').forEach((el) => {
+          el.style.display = "";
+        });
       } else {
         if (accessBadgeEl) {
           accessBadgeEl.textContent = "Student Access";
@@ -1256,6 +1259,9 @@
         }
         if (tutorForm) tutorForm.style.display = "none";
         if (studentNotice) studentNotice.style.display = "flex";
+        document.querySelectorAll('[data-tutor-only="true"]').forEach((el) => {
+          el.style.display = "none";
+        });
       }
     });
 
