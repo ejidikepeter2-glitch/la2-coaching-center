@@ -593,6 +593,22 @@
       border: 1px solid rgba(251, 191, 36, 0.25);
     }
 
+    .delete-review-btn {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(248, 113, 113, 0.5);
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .delete-review-btn:hover {
+      background: rgba(239, 68, 68, 0.32);
+    }
+
     /* Tutor-Only Testimonial Composer */
     .tutor-panel {
       padding: 20px;
@@ -647,6 +663,21 @@
     .tutor-panel select:focus,
     .tutor-panel textarea:focus {
       border-color: var(--gold-2);
+    }
+
+    .tutor-role-box {
+      margin-top: 8px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(251, 191, 36, 0.25);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .tutor-role-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
     }
 
     .student-notice {
@@ -942,6 +973,18 @@
           <span class="review-status" id="reviewStatus">Only verified tutors can publish testimonials.</span>
           <button type="submit" class="btn gold sm" id="reviewSubmitBtn">Publish Gold Testimonial</button>
         </div>
+
+        <div class="tutor-role-box">
+          <div style="font-weight: 800; font-size: 0.9rem; color: #fde68a;">
+            Manage Tutor Permissions (By Registered Email)
+          </div>
+          <div class="tutor-role-row">
+            <input type="email" id="manageTutorEmail" placeholder="Enter registered user's email (e.g. tutor@gmail.com)" style="flex: 1; min-width: 220px;" />
+            <button type="button" class="btn gold sm" id="promoteTutorBtn">Make Tutor</button>
+            <button type="button" class="btn soft sm" id="demoteStudentBtn">Set as Student</button>
+          </div>
+          <span class="review-status" id="roleManageStatus">User must sign in at least once before changing their role.</span>
+        </div>
       </form>
 
       <div class="student-notice" id="studentReadOnlyNotice">
@@ -1021,8 +1064,12 @@
     import {
       collection,
       addDoc,
+      deleteDoc,
       doc,
       getDoc,
+      getDocs,
+      updateDoc,
+      where,
       onSnapshot,
       query,
       orderBy,
@@ -1048,12 +1095,17 @@
     const reviewQuoteInput = document.getElementById("reviewQuote");
     const photoFileInput = document.getElementById("studentPhotoFile");
     const photoUrlInput = document.getElementById("studentPhotoUrl");
-    const photoPreviewBox = document.getElementById("photoPreviewBox");
     const reviewStatus = document.getElementById("reviewStatus");
     const reviewSubmitBtn = document.getElementById("reviewSubmitBtn");
 
+    const manageTutorEmailInput = document.getElementById("manageTutorEmail");
+    const promoteTutorBtn = document.getElementById("promoteTutorBtn");
+    const demoteStudentBtn = document.getElementById("demoteStudentBtn");
+    const roleManageStatus = document.getElementById("roleManageStatus");
+
     const fallbackReviews = [
       {
+        id: null,
         author: "Chinedu O.",
         badge: "JAMB Mock: 312 / 400",
         track: "JAMB / UTME",
@@ -1061,6 +1113,7 @@
         photo: ""
       },
       {
+        id: null,
         author: "Zainab A.",
         badge: "WAEC: 7 A's & 2 B's",
         track: "WAEC",
@@ -1068,6 +1121,7 @@
         photo: ""
       },
       {
+        id: null,
         author: "Tunde K.",
         badge: "Daily Peer Revision",
         track: "Study & AI",
@@ -1184,6 +1238,11 @@
             ? `<img src="${escapeHtml(item.photo)}" alt="${escapeHtml(item.author || "Student")}" />`
             : `<div class="gold-avatar-fallback">${escapeHtml(getInitials(item.author))}</div>`;
 
+          const actionHtml =
+            isTutor && item.id
+              ? `<button type="button" class="delete-review-btn" data-delete-id="${escapeHtml(item.id)}">Delete</button>`
+              : `<span class="verified-tag">Tutor Verified</span>`;
+
           return `
             <article class="review-card">
               <div>
@@ -1198,13 +1257,33 @@
               </div>
               <div class="review-footer">
                 <div class="review-author">— ${escapeHtml(item.author || "LA2 Student")}</div>
-                <span class="verified-tag">Tutor Verified</span>
+                ${actionHtml}
               </div>
             </article>
           `;
         })
         .join("");
     }
+
+    reviewsGrid?.addEventListener("click", async (e) => {
+      const delBtn = e.target.closest("[data-delete-id]");
+      if (!delBtn || !isTutor) return;
+      const docId = delBtn.dataset.deleteId;
+      if (!docId) return;
+
+      if (!confirm("Delete this testimonial permanently?")) return;
+
+      delBtn.disabled = true;
+      delBtn.textContent = "Deleting...";
+      try {
+        await deleteDoc(doc(db, "testimonials", docId));
+        reviewStatus.textContent = "Testimonial deleted.";
+      } catch (err) {
+        reviewStatus.textContent = `Delete failed: ${err.message}`;
+        delBtn.disabled = false;
+        delBtn.textContent = "Delete";
+      }
+    });
 
     renderFilteredReviews();
 
@@ -1236,6 +1315,48 @@
       return false;
     }
 
+    async function updateUserRoleByEmail(targetRole) {
+      if (!isTutor) return;
+      const targetEmail = (manageTutorEmailInput?.value || "").trim().toLowerCase();
+      if (!targetEmail) {
+        roleManageStatus.textContent = "Enter the registered user's email address first.";
+        return;
+      }
+
+      roleManageStatus.textContent = `Searching for ${targetEmail}...`;
+      try {
+        const usersRef = collection(db, "users");
+        const q = query(usersRef, where("email", "==", targetEmail));
+        let snap = await getDocs(q);
+
+        if (snap.empty) {
+          const allUsersSnap = await getDocs(usersRef);
+          const matched = allUsersSnap.docs.filter(
+            (d) => String(d.data().email || "").trim().toLowerCase() === targetEmail
+          );
+          if (!matched.length) {
+            roleManageStatus.textContent = "No user profile found for that email. Ask them to sign in once first.";
+            return;
+          }
+          for (const d of matched) {
+            await updateDoc(doc(db, "users", d.id), { role: targetRole });
+          }
+        } else {
+          for (const d of snap.docs) {
+            await updateDoc(doc(db, "users", d.id), { role: targetRole });
+          }
+        }
+
+        roleManageStatus.textContent = `Updated ${targetEmail} to "${targetRole}".`;
+        manageTutorEmailInput.value = "";
+      } catch (err) {
+        roleManageStatus.textContent = `Role update failed: ${err.message}`;
+      }
+    }
+
+    promoteTutorBtn?.addEventListener("click", () => updateUserRoleByEmail("tutor"));
+    demoteStudentBtn?.addEventListener("click", () => updateUserRoleByEmail("student"));
+
     onAuthStateChanged(auth, async (user) => {
       if (!user) return;
       const firstName = (user.displayName || user.email || "Student").split(/[\s@]/)[0];
@@ -1263,6 +1384,7 @@
           el.style.display = "none";
         });
       }
+      renderFilteredReviews();
     });
 
     logoutBtn?.addEventListener("click", async () => {
@@ -1280,7 +1402,7 @@
       testimonialsQuery,
       (snap) => {
         if (!snap.empty) {
-          allReviews = snap.docs.map((d) => d.data());
+          allReviews = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
         } else {
           allReviews = [...fallbackReviews];
         }
