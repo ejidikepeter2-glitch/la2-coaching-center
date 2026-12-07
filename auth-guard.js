@@ -10,38 +10,65 @@ import {
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
+// ONLY put tutor/admin emails here. Anyone else is forced to "student".
 const TUTOR_EMAILS = [
   "peterejidike53@gmail.com"
 ];
 
 document.documentElement.style.visibility = "hidden";
 
-async function resolveUserRole(user) {
-  const email = (user.email || "").toLowerCase();
-  const isDefaultTutor = TUTOR_EMAILS.map((e) => e.toLowerCase()).includes(email);
+function isTutorRole(role) {
+  const r = String(role || "").trim().toLowerCase();
+  return r === "tutor" || r === "admin";
+}
+
+async function getVerifiedRole(user) {
+  const email = String(user.email || "").trim().toLowerCase();
+  const whitelistedTutor = TUTOR_EMAILS.map((e) => e.toLowerCase()).includes(email);
   const userRef = doc(db, "users", user.uid);
 
   try {
     const snap = await getDoc(userRef);
+
     if (snap.exists()) {
-      const role = String(snap.data().role || "student").toLowerCase();
-      if (isDefaultTutor && role !== "tutor" && role !== "admin") {
+      const data = snap.data() || {};
+      const dbRole = String(data.role || "student").trim().toLowerCase();
+
+      // If whitelisted email isn't marked tutor yet, promote it; otherwise trust DB role if tutor/admin
+      if (whitelistedTutor && !isTutorRole(dbRole)) {
+        await setDoc(userRef, { role: "tutor", email: user.email || "" }, { merge: true });
         return "tutor";
       }
-      return role;
+
+      // If NOT whitelisted and DB isn't explicitly tutor/admin, force "student"
+      if (!whitelistedTutor && !isTutorRole(dbRole)) {
+        return "student";
+      }
+
+      return isTutorRole(dbRole) ? "tutor" : "student";
     }
 
-    const assignedRole = isDefaultTutor ? "tutor" : "student";
+    // First-time user: always create as "student" unless in TUTOR_EMAILS
+    const initialRole = whitelistedTutor ? "tutor" : "student";
     await setDoc(userRef, {
+      uid: user.uid,
       email: user.email || "",
       displayName: user.displayName || "",
-      role: assignedRole,
+      role: initialRole,
       createdAt: serverTimestamp()
     });
-    return assignedRole;
-  } catch {
-    return isDefaultTutor ? "tutor" : "student";
+    return initialRole;
+  } catch (err) {
+    console.error("Role check error:", err);
+    return whitelistedTutor ? "tutor" : "student";
   }
+}
+
+function applyRoleVisibility(role) {
+  const tutorAllowed = isTutorRole(role);
+  document.querySelectorAll('[data-tutor-only="true"]').forEach((el) => {
+    el.style.display = tutorAllowed ? "" : "none";
+  });
 }
 
 onAuthStateChanged(auth, async (user) => {
@@ -51,23 +78,22 @@ onAuthStateChanged(auth, async (user) => {
     return;
   }
 
-  const role = await resolveUserRole(user);
+  const role = await getVerifiedRole(user);
   window.LA2_USER_ROLE = role;
 
-  const requiredRole = (document.documentElement.dataset.requireRole || "").toLowerCase();
-  if (requiredRole === "tutor" && role !== "tutor" && role !== "admin") {
-    alert("Access restricted: Only authorized LA2 tutors can open this page.");
+  const pageRequiresTutor =
+    (document.documentElement.dataset.requireRole || "").trim().toLowerCase() === "tutor";
+
+  if (pageRequiresTutor && !isTutorRole(role)) {
     window.location.replace("index.html");
     return;
   }
 
+  applyRoleVisibility(role);
   document.documentElement.style.visibility = "visible";
 
-  if (role !== "tutor" && role !== "admin") {
-    document.querySelectorAll('[data-tutor-only="true"]').forEach((el) => {
-      el.style.display = "none";
-    });
-  }
+  // Re-apply after DOM is ready in case dynamic elements load slightly later
+  window.addEventListener("DOMContentLoaded", () => applyRoleVisibility(role), { once: true });
 
   const logoutBtn = document.getElementById("logoutBtn");
   if (logoutBtn) {
