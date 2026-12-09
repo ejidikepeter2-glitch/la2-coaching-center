@@ -1,3 +1,4 @@
+const { FieldValue } = require("firebase-admin/firestore");
 const { requireUser, isSuperAdmin, isAdmin, sendError } = require("../_lib/firebase-admin");
 
 module.exports = async function handler(req, res) {
@@ -7,7 +8,7 @@ module.exports = async function handler(req, res) {
   }
 
   try {
-    const { app, decoded } = await requireUser(req);
+    const { auth, db, decoded } = await requireUser(req);
     const body = req.body || {};
     const action = String(body.action || "").toLowerCase();
     const email = String(body.email || "").trim().toLowerCase();
@@ -27,7 +28,7 @@ module.exports = async function handler(req, res) {
       return res.status(403).json({ error: "Only the Super Admin can appoint or remove administrators." });
     }
 
-    const auth = app.auth();
+    // Use the verified Firebase Authentication Admin client.
     const target = await auth.getUserByEmail(email);
     if (target.uid === decoded.uid && isSuperAdmin(decoded)) {
       return res.status(400).json({ error: "The Super Admin account cannot be changed here." });
@@ -53,8 +54,7 @@ module.exports = async function handler(req, res) {
     }
 
     await auth.setCustomUserClaims(target.uid, next);
-    const db = app.firestore();
-    const timestamp = app.firestore.FieldValue.serverTimestamp();
+    const timestamp = FieldValue.serverTimestamp();
 
     await db.collection("users").doc(target.uid).set({
       email: target.email || email,
