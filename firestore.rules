@@ -67,10 +67,10 @@ service cloud.firestore {
     }
 
     match /questions/{questionId} {
-      allow read: if signedIn()
+      allow read: if isStaff() || (signedIn()
         && resource.data.examCode is string
         && exists(/databases/$(database)/documents/exams/$(resource.data.examCode))
-        && get(/databases/$(database)/documents/exams/$(resource.data.examCode)).data.isOpenForExam == true;
+        && get(/databases/$(database)/documents/exams/$(resource.data.examCode)).data.isOpenForExam == true);
       allow create, update, delete: if isStaff();
     }
 
@@ -113,6 +113,11 @@ service cloud.firestore {
     // Denied until the room model is migrated to participant-bound membership.
     match /studyRooms/{roomId}/{document=**} {
       allow read, write: if false;
+    }
+
+    match /activity_logs/{logId} {
+      allow read: if isAdmin();
+      allow create, update, delete: if false;
     }
 
     // No catch-all allow rule. Every unlisted collection is denied by default.
