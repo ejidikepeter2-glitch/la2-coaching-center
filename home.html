@@ -1448,6 +1448,10 @@
       showEntryMsg(gateErr);
       return;
     }
+    if (candidateCode !== String(studentProfile.candidateCode || "").toUpperCase()) {
+      showEntryMsg("Enter the candidate code assigned to your signed-in account.");
+      return;
+    }
 
     showEntryMsg("Checking Exam Number...", true);
 
