@@ -1684,69 +1684,24 @@
     isSubmitting = true;
     isExamActive = false;
     clearInterval(timerInterval);
-
     document.getElementById("calcModal").classList.add("hidden");
     document.getElementById("zoomModal").classList.add("hidden");
     document.getElementById("profileModal").classList.add("hidden");
     document.getElementById("submitExamBtn").disabled = true;
 
     try {
-      const keySnap = await getDocs(
-        query(collection(db, "answer_keys"), where("examCode", "==", sessionMeta.examCode))
-      );
-      const answerKeys = {};
-      keySnap.forEach((d) => { answerKeys[d.id] = d.data(); });
-
-      const subjTotal = {};
-      const subjCorrect = {};
-      subjects.forEach((s) => {
-        subjTotal[s] = 0;
-        subjCorrect[s] = 0;
+      const token = await currentUser.getIdToken();
+      const response = await fetch("/api/exams/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
+        body: JSON.stringify({
+          examCode: sessionMeta.examCode,
+          answers: userAnswers,
+          submitReason: reason
+        })
       });
-
-      allQuestions.forEach((q) => {
-        subjTotal[q.subject] = (subjTotal[q.subject] || 0) + 1;
-        const k = answerKeys[q.id];
-        if (k && userAnswers[q.id] === k.correctOption) {
-          subjCorrect[q.subject] = (subjCorrect[q.subject] || 0) + 1;
-        }
-      });
-
-      const subjectScores = {};
-      let sumScaled = 0;
-      subjects.forEach((s) => {
-        const scaled = subjTotal[s] > 0
-          ? Math.round((subjCorrect[s] / subjTotal[s]) * 100)
-          : 0;
-        subjectScores[s] = scaled;
-        sumScaled += scaled;
-      });
-
-      const totalScore = subjects.length > 0
-        ? Math.round((sumScaled / (subjects.length * 100)) * 400)
-        : 0;
-
-      const docId = `${sessionMeta.examCode}_${sessionMeta.candidateCode}`;
-      await setDoc(doc(db, "results", docId), {
-        uid: sessionMeta.uid,
-        examCode: sessionMeta.examCode,
-        studentName: sessionMeta.studentName,
-        studentCode: sessionMeta.candidateCode,
-        candidateDetails: {
-          age: studentProfile.age || "",
-          phone: studentProfile.phone || "",
-          gender: studentProfile.gender || "",
-          state: studentProfile.state || "",
-          school: studentProfile.school || "",
-          photoUrl: studentProfile.photoUrl || ""
-        },
-        answers: userAnswers,
-        subjectScores,
-        totalScore,
-        submitReason: reason,
-        submittedAt: serverTimestamp()
-      });
-
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Exam submission failed.");
       await showResultScreen(sessionMeta.examCode, sessionMeta.candidateCode, reason);
     } catch (err) {
       alert("Submission error: " + err.message);
@@ -1787,20 +1742,15 @@
   }
 
   async function showResultScreen(examCode, candidateCode, reason) {
-    const examSnap = await getDoc(doc(db, "exams", examCode));
-    if (!examSnap.exists()) {
-      showEntryMsg(`Exam "${examCode}" not found.`);
+    const token = await currentUser.getIdToken();
+    const response = await fetch(`/api/exams/result?examCode=${encodeURIComponent(examCode)}`, {
+      headers: { "Authorization": `Bearer ${token}` }
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      showEntryMsg(data.error || "Unable to load your result.");
       return;
     }
-    const examData = examSnap.data();
-
-    const resSnap = await getDoc(doc(db, "results", `${examCode}_${candidateCode}`));
-    if (!resSnap.exists()) {
-      showEntryMsg(`No record found for candidate code "${candidateCode}" in exam "${examCode}".`);
-      return;
-    }
-    const myRes = resSnap.data();
-    const subDt = formatSubmissionDateTime(myRes.submittedAt);
 
     const reasonNote =
       reason === "minimized"
@@ -1811,53 +1761,37 @@
             ? "Auto-submitted because exam time expired."
             : "";
 
-    // STRICT LOCK: While resultsReleased is false, show ONLY the pending lock screen
-    if (!examData.resultsReleased) {
+    if (data.status === "pending") {
+      const subDt = formatSubmissionDateTime(data.submittedAt);
       setActiveScreen(pendingScreen);
       document.getElementById("pendingBody").innerHTML = `
-        ${reasonNote ? `<p style="color: #991b1b; background: #fee2e2; padding: 10px 12px; border-radius: 10px; font-weight: 700; margin-top: 0;">${reasonNote}</p>` : ""}
-        <p style="margin: 0 0 6px;">
-          Candidate: <strong>${myRes.studentName}</strong> (${myRes.studentCode}) • Exam #<strong>${examCode}</strong>
-        </p>
-        <p style="margin: 0 0 12px; font-size: 0.86rem; color: var(--muted);">
-          Submitted: <strong>${subDt.dateText}</strong> at <strong>${subDt.timeText}</strong>
-        </p>
-        <div class="lock-banner">
-          Results are locked by your tutor. Your score, ranking position, and green/red corrections will only appear after the tutor clicks <strong>Release Results</strong>.
-        </div>
+        ${reasonNote ? `<p style="color:#991b1b;background:#fee2e2;padding:10px 12px;border-radius:10px;font-weight:700;margin-top:0;">${reasonNote}</p>` : ""}
+        <p style="margin:0 0 6px;">Candidate: <strong>${data.studentName}</strong> (${data.studentCode}) • Exam #<strong>${examCode}</strong></p>
+        <p style="margin:0 0 12px;font-size:.86rem;color:var(--muted);">Submitted: <strong>${subDt.dateText}</strong> at <strong>${subDt.timeText}</strong></p>
+        <div class="lock-banner">Your answers have been graded securely. Results are locked by your tutor. Your score, ranking and corrections will appear after results are released.</div>
       `;
       return;
     }
 
-    // RELEASED: Show full result sheet, active main exam leaderboard, and green/red corrections
+    const myRes = data.result;
+    const subDt = formatSubmissionDateTime(myRes.submittedAt);
     setActiveScreen(resultScreen);
     const statusBox = document.getElementById("resultStatusBox");
-
     const infoBits = [];
     if (myRes.candidateDetails?.age) infoBits.push(`Age: ${myRes.candidateDetails.age}`);
-    if (myRes.candidateDetails?.phone) infoBits.push(`Tel: ${myRes.candidateDetails.phone}`);
     if (myRes.candidateDetails?.state) infoBits.push(myRes.candidateDetails.state);
     if (myRes.candidateDetails?.school) infoBits.push(myRes.candidateDetails.school);
-
     const subsHtml = Object.entries(myRes.subjectScores || {})
-      .map(([k, v]) => `<span style="margin-right: 12px;"><strong>${k}:</strong> ${v}/100</span>`)
+      .map(([k, v]) => `<span style="margin-right:12px;"><strong>${k}:</strong> ${v}/100</span>`)
       .join("");
-
     statusBox.innerHTML = `
-      ${reasonNote ? `<p style="color: #991b1b; background: #fee2e2; padding: 10px 12px; border-radius: 10px; font-weight: 700;">${reasonNote}</p>` : ""}
-      <div class="profile-card" style="margin-bottom: 10px;">
-        ${myRes.candidateDetails?.photoUrl
-          ? `<img src="${myRes.candidateDetails.photoUrl}" class="avatar-sm" style="width: 52px; height: 52px;" alt="Candidate" />`
-          : ""}
-        <div>
-          <div style="font-weight: 800;">${myRes.studentName} (${myRes.studentCode}) • Exam #${examCode}</div>
-          ${infoBits.length ? `<div class="profile-meta">${infoBits.join(" • ")}</div>` : ""}
-          <div class="profile-meta">Submitted: <strong>${subDt.dateText}</strong> at <strong>${subDt.timeText}</strong></div>
-        </div>
+      <div class="profile-card" style="margin-bottom:10px;">
+        ${myRes.candidateDetails?.photoUrl ? `<img src="${myRes.candidateDetails.photoUrl}" class="avatar-sm" style="width:52px;height:52px;" alt="Candidate" />` : ""}
+        <div><div style="font-weight:800;">${myRes.studentName} (${myRes.studentCode}) • Exam #${examCode}</div>
+        ${infoBits.length ? `<div class="profile-meta">${infoBits.join(" • ")}</div>` : ""}
+        <div class="profile-meta">Submitted: <strong>${subDt.dateText}</strong> at <strong>${subDt.timeText}</strong></div></div>
       </div>
-      <div style="font-size: 1.45rem; font-weight: 800; color: var(--emerald-dark); margin-bottom: 6px;">
-        ${myRes.totalScore} / 400
-      </div>
+      <div style="font-size:1.45rem;font-weight:800;color:var(--emerald-dark);margin-bottom:6px;">${myRes.totalScore} / 400</div>
       <div>${subsHtml}</div>
     `;
 
@@ -1865,79 +1799,39 @@
     const activeMainCode = stateSnap.exists()
       ? String(stateSnap.data().activeExamCode || "").toUpperCase()
       : examCode;
-
     const boardGlass = document.getElementById("boardGlass");
     if (activeMainCode && activeMainCode === examCode) {
       boardGlass.classList.remove("hidden");
       document.getElementById("boardMainCode").textContent = activeMainCode;
-
-      const resListSnap = await getDocs(query(collection(db, "results"), where("examCode", "==", activeMainCode)));
-      const list = [];
-      resListSnap.forEach((d) => list.push(d.data()));
-      list.sort((a, b) => (b.totalScore || 0) - (a.totalScore || 0));
-
-      let pos = 0;
-      let prev = null;
-      const ranked = list.map((item, idx) => {
-        const sc = Number(item.totalScore || 0);
-        if (sc !== prev) {
-          pos = idx + 1;
-          prev = sc;
-        }
-        return { ...item, sc, pos };
+      const tokenAgain = await currentUser.getIdToken();
+      const boardResponse = await fetch(`/api/exams/leaderboard?examCode=${encodeURIComponent(activeMainCode)}`, {
+        headers: { "Authorization": `Bearer ${tokenAgain}` }
       });
-
-      document.getElementById("leaderboardBody").innerHTML = ranked.slice(0, 10).map((r) => `
-        <tr style="${r.studentCode === candidateCode ? "background: rgba(16, 185, 129, 0.16); font-weight: 800;" : ""}">
-          <td>${formatOrdinal(r.pos)}</td>
-          <td>${r.studentName}</td>
-          <td>${r.studentCode}</td>
-          <td>${r.sc} / 400</td>
+      const boardData = await boardResponse.json();
+      if (!boardResponse.ok) throw new Error(boardData.error || "Leaderboard unavailable.");
+      document.getElementById("leaderboardBody").innerHTML = boardData.rows.map((r) => `
+        <tr style="${r.studentCode === myRes.studentCode ? "background:rgba(16,185,129,.16);font-weight:800;" : ""}">
+          <td>${formatOrdinal(r.position)}</td><td>${r.studentName}</td><td>${r.studentCode}</td><td>${r.totalScore} / 400</td>
         </tr>
-      `).join("");
+      `).join("") || "<tr><td colspan='4'>No results yet.</td></tr>";
     } else {
       boardGlass.classList.add("hidden");
     }
 
-    const [qSnap, kSnap] = await Promise.all([
-      getDocs(query(collection(db, "questions"), where("examCode", "==", examCode))),
-      getDocs(query(collection(db, "answer_keys"), where("examCode", "==", examCode)))
-    ]);
-
-    const keysMap = {};
-    kSnap.forEach((d) => { keysMap[d.id] = d.data(); });
-
-    let corrHtml = "";
-    let qNum = 0;
-    qSnap.forEach((d) => {
-      qNum++;
-      const q = d.data();
-      const k = keysMap[d.id] || {};
-      const chosen = myRes.answers?.[d.id] || "Not Answered";
-      const isCorrect = chosen === k.correctOption;
-
-      corrHtml += `
+    const corrHtml = (myRes.corrections || []).map((item, index) => {
+      const chosen = item.chosen || "Not Answered";
+      const isCorrect = chosen === item.correctOption;
+      return `
         <div class="corr-card ${isCorrect ? "corr-right" : "corr-wrong"}">
-          <div>
-            <strong>Q${qNum} [${q.subject}]</strong>
-            <span class="verdict-pill ${isCorrect ? "verdict-right" : "verdict-wrong"}">
-              ${isCorrect ? "CORRECT" : (chosen === "Not Answered" ? "UNANSWERED" : "MISSED")}
-            </span>
+          <div><strong>Q${index + 1} [${item.subject}]</strong>
+            <span class="verdict-pill ${isCorrect ? "verdict-right" : "verdict-wrong"}">${isCorrect ? "CORRECT" : (chosen === "Not Answered" ? "UNANSWERED" : "MISSED")}</span>
           </div>
-          <div style="margin-top: 7px;">${q.questionText}</div>
-          <div style="margin-top: 7px; font-size: 0.88rem;">
-            Your Choice: <strong>${chosen}</strong> •
-            Correct Answer: <strong>${k.correctOption || "-"}</strong>
-          </div>
-          <div style="margin-top: 5px; font-size: 0.86rem; color: var(--muted);">
-            <strong>Explanation:</strong> ${k.explanation || "No explanation provided."}
-          </div>
-        </div>
-      `;
-    });
-
-    document.getElementById("correctionsContainer").innerHTML =
-      corrHtml || "<p>No questions found for review.</p>";
+          <div style="margin-top:7px;">${item.questionText}</div>
+          <div style="margin-top:7px;font-size:.88rem;">Your Choice: <strong>${chosen}</strong> • Correct Answer: <strong>${item.correctOption || "-"}</strong></div>
+          <div style="margin-top:5px;font-size:.86rem;color:var(--muted);"><strong>Explanation:</strong> ${item.explanation}</div>
+        </div>`;
+    }).join("");
+    document.getElementById("correctionsContainer").innerHTML = corrHtml || "<p>No questions found for review.</p>";
   }
 
   function returnToPortal() {
