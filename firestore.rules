@@ -56,7 +56,7 @@ service cloud.firestore {
         && request.auth.uid == studentId
         && request.resource.data.uid == resource.data.uid
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(["fullName", "age", "phone", "gender", "state", "school", "candidateCode", "photoUrl", "updatedAt"])
+          .hasOnly(["fullName", "age", "phone", "gender", "state", "school", "photoUrl", "updatedAt"])
       );
       allow delete: if isSuperAdmin();
     }
