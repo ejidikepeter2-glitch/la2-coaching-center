@@ -410,6 +410,66 @@
         padding: 24px 18px;
       }
     }
+  
+    /* LA2 2.0 visual foundation — emerald, white and gold */
+    :root {
+      --la2-emerald: #087a50;
+      --la2-emerald-dark: #075638;
+      --la2-gold: #d6a52a;
+      --la2-white: #ffffff;
+    }
+    body {
+      color: #153328 !important;
+      background:
+        radial-gradient(circle at 12% 12%, rgba(16, 185, 129, .13), transparent 40%),
+        radial-gradient(circle at 88% 18%, rgba(214, 165, 42, .10), transparent 42%),
+        linear-gradient(145deg, #f7fbf8 0%, #edf6f0 52%, #fffdf7 100%) !important;
+    }
+    .glass, header.glass, footer.glass, .card, .section-box, .info-card,
+    .creator-card, .stat-card {
+      color: #153328 !important;
+      background: rgba(255,255,255,.90) !important;
+      border-color: rgba(8,122,80,.15) !important;
+      box-shadow: 0 12px 32px rgba(12,55,37,.08) !important;
+    }
+    .brand, .brand-title, h1, h2, h3, .rank-name, .stat-val {
+      color: #123b2b !important;
+    }
+    .brand-badge, .badge, .btn:not(.soft), .tab.active {
+      background: linear-gradient(135deg, #087a50, #075638) !important;
+      border-color: rgba(214,165,42,.55) !important;
+      color: #fff !important;
+      box-shadow: 0 7px 18px rgba(8,122,80,.18) !important;
+    }
+    h1 span, .stat-num, .creator-role, .nav-link:hover, .nav-link.active {
+      color: #b18417 !important;
+    }
+    .nav-link, .brand-sub, .lead, .hero p, .sub, .footer-links a, footer.glass {
+      color: #526b60 !important;
+    }
+    .nav-link:hover, .nav-link.active {
+      background: rgba(8,122,80,.09) !important;
+    }
+    .btn.gold, .pill {
+      background: linear-gradient(135deg, #f4df9b, #d6a52a) !important;
+      color: #3f3210 !important;
+      border-color: rgba(177,132,23,.35) !important;
+    }
+    .btn.soft {
+      background: #fff !important;
+      color: #075638 !important;
+      border-color: rgba(8,122,80,.24) !important;
+    }
+    input, select {
+      background: #fff !important;
+      color: #153328 !important;
+      border-color: rgba(8,122,80,.22) !important;
+    }
+    .orb { opacity: .18 !important; }
+    @media (max-width: 760px) {
+      body { padding-left: 12px !important; padding-right: 12px !important; }
+    }
+
   </style>
 </head>
 <body>
