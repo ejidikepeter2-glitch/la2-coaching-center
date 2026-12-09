@@ -13,9 +13,12 @@ function getAdminApp() {
   let serviceAccount;
   try {
     serviceAccount = JSON.parse(raw);
-    if (serviceAccount.private_key) {
-      serviceAccount.private_key = serviceAccount.private_key.replace(/\\n/g, "\n");
+    if (serviceAccount.project_id !== "jamb-cbt-mock" || !serviceAccount.client_email || !serviceAccount.private_key) {
+      const error = new Error("The Firebase service account does not match the LA2 project.");
+      error.code = "CONFIG_INVALID";
+      throw error;
     }
+    serviceAccount.private_key = serviceAccount.private_key.replace(/\\n/g, "\n");
   } catch {
     const error = new Error("FIREBASE_SERVICE_ACCOUNT_JSON is not valid JSON.");
     error.code = "CONFIG_INVALID";
