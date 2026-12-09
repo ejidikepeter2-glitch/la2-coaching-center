@@ -879,6 +879,44 @@ a{color:#087a50}
   .footer-links a{color:var(--la2-green)!important}
   .wa-float{bottom:18px!important;right:18px!important}
   @media(max-width:760px){.wrap{width:calc(100% - 24px)!important;margin:12px auto!important;gap:14px!important}header.glass{position:relative;top:auto;padding:13px!important}.nav-links{width:100%;overflow-x:auto;flex-wrap:nowrap!important;padding-bottom:3px}.nav-link{white-space:nowrap!important;font-size:.78rem!important;padding:8px 10px!important}.hero{padding:23px 18px!important}.hero h1{font-size:2rem!important}.stats-strip{grid-template-columns:1fr 1fr!important}.grid{grid-template-columns:1fr!important}.grid .card{min-height:175px!important}.wa-float{bottom:12px!important;right:12px!important}}
+
+/* Premium icon sidebar navigation */
+body{padding:0!important}
+.wrap{width:100%!important;max-width:none!important;margin:0!important;display:block!important;padding-left:272px!important}
+.la2-sidebar{position:fixed;inset:0 auto 0 0;width:252px;z-index:100;display:flex;flex-direction:column;padding:25px 17px 18px;background:linear-gradient(165deg,#064b34 0%,#07583d 58%,#043b2b 100%);color:#f4fff8;box-shadow:12px 0 36px rgba(4,59,43,.13)}
+.sidebar-brand{display:flex;align-items:center;gap:11px;padding:2px 7px 27px;border-bottom:1px solid rgba(255,255,255,.13)}
+.sidebar-brand strong{display:block;font-size:11px;letter-spacing:.07em;line-height:1.4}.sidebar-brand small{display:block;color:#b9d8c7;font-size:9px;letter-spacing:.18em;margin-top:4px}
+.sidebar-caption{font-size:9px;letter-spacing:.18em;font-weight:800;color:#9fcab1;margin:27px 10px 12px}
+.sidebar-nav{display:grid;gap:7px}.sidebar-link{height:49px;padding:0 11px;display:flex;align-items:center;gap:12px;border-radius:13px;text-decoration:none;color:#d7eee0;font-size:13px;font-weight:650;transition:.18s ease}
+.sidebar-link:hover{background:rgba(255,255,255,.09);color:#fff;transform:translateX(2px)}
+.sidebar-link.active{background:linear-gradient(100deg,rgba(231,197,105,.23),rgba(255,255,255,.09));color:#fff;border:1px solid rgba(231,197,105,.38);box-shadow:inset 3px 0 #e4c36a}
+.side-icon{width:31px;height:31px;display:grid;place-items:center;border-radius:10px;background:rgba(255,255,255,.09);color:#e9cf83;flex:none}
+.side-icon svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.sidebar-link i{font-style:normal;font-size:9px;color:#91bca2;margin-left:auto;opacity:.75}
+.sidebar-bottom{margin-top:auto}.sidebar-help{display:flex;align-items:center;gap:10px;padding:13px 10px;margin-bottom:13px;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:rgba(255,255,255,.06)}
+.help-icon{width:30px;height:30px;display:grid;place-items:center;border-radius:9px;background:rgba(228,195,106,.18);color:#f1d88e}
+.sidebar-help strong{display:block;font-size:11px}.sidebar-help small{display:block;color:#b9d8c7;font-size:9px;margin-top:3px}
+.sidebar-logout{width:100%;height:46px;display:flex;align-items:center;gap:12px;padding:0 11px;border:1px solid rgba(255,255,255,.16);border-radius:12px;background:rgba(255,255,255,.07);color:#fff;font:650 13px inherit;cursor:pointer;text-align:left}
+.sidebar-logout:hover{background:rgba(255,255,255,.14)}
+.dashboard-main{min-width:0;max-width:1240px;margin:0 auto;padding:24px 26px 42px}
+.dashboard-main>.hero,.dashboard-main>.grid,.dashboard-main>.trust-section,.dashboard-main>footer{margin-bottom:22px}
+.dashboard-main>header{display:none!important}
+.mobile-topbar{display:none}
+.sidebar-toggle{display:none}
+.sidebar-scrim{display:none}
+@media(max-width:760px){
+ .wrap{padding-left:0!important}.dashboard-main{padding:12px 12px 36px}
+ .la2-sidebar{width:276px;transform:translateX(-105%);transition:transform .24s ease;box-shadow:18px 0 50px rgba(0,0,0,.2)}
+ body.sidebar-open .la2-sidebar{transform:translateX(0)}
+ .sidebar-scrim{position:fixed;inset:0;z-index:90;border:0;background:rgba(5,29,20,.42);backdrop-filter:blur(2px)}
+ body.sidebar-open .sidebar-scrim{display:block}
+ .mobile-topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;padding:10px 12px;background:#fff;border:1px solid #e1ebe4;border-radius:15px;box-shadow:0 7px 20px rgba(6,75,52,.06)}
+ .sidebar-toggle{display:flex;flex-direction:column;justify-content:center;gap:4px;width:40px;height:40px;border:1px solid #dce9e0;border-radius:11px;background:#f5faf6;padding:10px;cursor:pointer;order:2}
+ .sidebar-toggle span{height:2px;width:18px;background:#07583c;border-radius:2px}
+ .mobile-topbar .brand-badge{width:36px;height:36px;font-size:12px}
+ .mobile-topbar .brand-title{font-size:11px!important}.mobile-topbar .brand-sub{font-size:9px!important}
+}
+
 </style>
 </head>
 <body>
@@ -886,25 +924,25 @@ a{color:#087a50}
   <div class="orb orb-2"></div>
 
   <div class="wrap">
-    <header class="glass">
-      <a href="dashboard.html" class="brand">
-        <div class="brand-badge">LA2</div>
-        <div>
-          <div class="brand-title">LA2 COACHING CENTER</div>
-          <div class="brand-sub">Digital Learning Ecosystem</div>
+      <button class="sidebar-toggle" id="sidebarToggle" type="button" aria-label="Open navigation" aria-expanded="false"><span></span><span></span><span></span></button>
+      <aside class="la2-sidebar" id="la2Sidebar" aria-label="Main navigation">
+        <div class="sidebar-brand"><div class="brand-badge">LA2</div><div><strong>LA2 COACHING CENTER</strong><small>LEARNING SPACE</small></div></div>
+        <div class="sidebar-caption">YOUR WORKSPACE</div>
+        <nav class="sidebar-nav">
+          <a href="dashboard.html" class="sidebar-link active"><span class="side-icon"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></span><span>Dashboard</span><i>01</i></a>
+          <a href="classroom.html" class="sidebar-link"><span class="side-icon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8m-4-3v3m-5-9 3-3 3 3 4-4"/></svg></span><span>Online Class</span><i>02</i></a>
+          <a href="study-room.html" class="sidebar-link"><span class="side-icon"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m7-10a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm13 10v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><span>Study Room</span><i>03</i></a>
+          <a href="ai.html" class="sidebar-link"><span class="side-icon"><svg viewBox="0 0 24 24"><path d="M12 3a7 7 0 0 0-4 12.74V19h8v-3.26A7 7 0 0 0 12 3zm-3 19h6m-3-19v2m8 5h2M2 10h2m14.66-5.66 1.41-1.41M4.93 3.93l1.41 1.41"/></svg></span><span>AI Study Tutor</span><i>04</i></a>
+          <a href="home.html" class="sidebar-link"><span class="side-icon"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h2m4 0h2m-8 4h2m4 0h2"/></svg></span><span>CBT Exam Portal</span><i>05</i></a>
+          <a href="about.html" class="sidebar-link"><span class="side-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9h.01"/></svg></span><span>About LA2</span><i>06</i></a>
+        </nav>
+        <div class="sidebar-bottom"><div class="sidebar-help"><span class="help-icon">✦</span><div><strong>Need a hand?</strong><small>We're here to help you learn.</small></div></div>
+          <button type="button" id="logoutBtn" class="sidebar-logout"><span class="side-icon"><svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5m5 5H3m9-9h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg></span><span>Sign Out</span></button>
         </div>
-      </a>
-
-      <nav class="nav-links">
-        <a href="dashboard.html" class="nav-link active">Home</a>
-        <a href="classroom.html" class="nav-link">Online Class</a>
-        <a href="study-room.html" class="nav-link">Study Room</a>
-        <a href="ai.html" class="nav-link">AI Tutor</a>
-        <a href="about.html" class="nav-link">About</a>
-        <a href="home.html" class="btn sm">CBT Portal</a>
-        <button type="button" id="logoutBtn" class="btn soft sm">Sign Out</button>
-      </nav>
-    </header>
+      </aside>
+      <button class="sidebar-scrim" id="sidebarScrim" type="button" aria-label="Close navigation"></button>
+      <div class="dashboard-main">
+        <div class="mobile-topbar"><a href="dashboard.html" class="brand"><div class="brand-badge">LA2</div><div><div class="brand-title">LA2 COACHING CENTER</div><div class="brand-sub">Digital Learning Ecosystem</div></div></a></div>
 
     <section class="glass hero">
       <div class="hero-meta">
@@ -1122,6 +1160,23 @@ a{color:#087a50}
     </svg>
     <span>WhatsApp Help</span>
   </a>
+
+
+  <script>
+    (() => {
+      const toggle = document.getElementById("sidebarToggle");
+      const scrim = document.getElementById("sidebarScrim");
+      const sidebar = document.getElementById("la2Sidebar");
+      const close = () => { document.body.classList.remove("sidebar-open"); toggle?.setAttribute("aria-expanded","false"); };
+      toggle?.addEventListener("click", () => {
+        const open = document.body.classList.toggle("sidebar-open");
+        toggle.setAttribute("aria-expanded", String(open));
+      });
+      scrim?.addEventListener("click", close);
+      sidebar?.querySelectorAll("a").forEach(link => link.addEventListener("click", close));
+      document.addEventListener("keydown", e => { if(e.key === "Escape") close(); });
+    })();
+  </script>
 
   <script>
     (function () {
