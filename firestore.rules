@@ -1,0 +1,120 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner() {
+      return signedIn()
+        && request.auth.token.email == "peterejidike53@gmail.com";
+    }
+
+    function isSuperAdmin() {
+      return isOwner() || (signedIn() && request.auth.token.superAdmin == true);
+    }
+
+    function isAdmin() {
+      return isSuperAdmin() || (signedIn() && request.auth.token.admin == true);
+    }
+
+    function isTutor() {
+      return isAdmin() || (signedIn() && request.auth.token.tutor == true);
+    }
+
+    function isStaff() {
+      return isTutor();
+    }
+
+    function examIsReleased(examCode) {
+      return exists(/databases/$(database)/documents/exams/$(examCode))
+        && get(/databases/$(database)/documents/exams/$(examCode)).data.resultsReleased == true;
+    }
+
+    match /users/{userId} {
+      allow read: if signedIn() && (request.auth.uid == userId || isStaff());
+      allow create: if signedIn()
+        && request.auth.uid == userId
+        && (!("role" in request.resource.data) || request.resource.data.role == "student");
+      allow update: if isStaff() || (
+        signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(["displayName", "photoURL", "updatedAt"])
+        && (!("role" in request.resource.data) || request.resource.data.role == resource.data.role)
+      );
+      allow delete: if isSuperAdmin();
+    }
+
+    match /students/{studentId} {
+      allow read: if signedIn() && (request.auth.uid == studentId || isStaff());
+      allow create: if signedIn() && request.auth.uid == studentId
+        && request.resource.data.uid == request.auth.uid;
+      allow update: if isStaff() || (
+        signedIn()
+        && request.auth.uid == studentId
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(["fullName", "age", "phone", "gender", "state", "school", "candidateCode", "photoUrl", "updatedAt"])
+      );
+      allow delete: if isSuperAdmin();
+    }
+
+    match /exams/{examCode} {
+      allow read: if signedIn();
+      allow create, update, delete: if isStaff();
+    }
+
+    match /questions/{questionId} {
+      allow read: if signedIn()
+        && resource.data.examCode is string
+        && exists(/databases/$(database)/documents/exams/$(resource.data.examCode))
+        && get(/databases/$(database)/documents/exams/$(resource.data.examCode)).data.isOpenForExam == true;
+      allow create, update, delete: if isStaff();
+    }
+
+    // Correct answers must never be readable by student clients.
+    match /answer_keys/{answerId} {
+      allow read, write: if isStaff();
+    }
+
+    match /results/{resultId} {
+      allow read: if isStaff() || (
+        signedIn()
+        && resource.data.uid == request.auth.uid
+        && examIsReleased(resource.data.examCode)
+      );
+      // Score submission and grading must move to a trusted server endpoint.
+      allow create, update, delete: if false;
+    }
+
+    match /leaderboard_state/{stateId} {
+      allow read: if signedIn();
+      allow write: if isStaff();
+    }
+
+    match /classes/{classId} {
+      allow read: if signedIn();
+      allow create, update, delete: if isStaff();
+    }
+
+    match /lessons/{lessonId} {
+      allow read: if signedIn();
+      allow create, update, delete: if isStaff();
+    }
+
+    match /testimonials/{testimonialId} {
+      allow read: if signedIn();
+      allow create, update, delete: if isStaff();
+    }
+
+    // Existing study-room documents do not yet store verified participant UIDs.
+    // Denied until the room model is migrated to participant-bound membership.
+    match /studyRooms/{roomId}/{document=**} {
+      allow read, write: if false;
+    }
+
+    // No catch-all allow rule. Every unlisted collection is denied by default.
+  }
+}
