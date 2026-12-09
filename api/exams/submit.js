@@ -11,6 +11,8 @@ module.exports = async function handler(req, res) {
     const uid = decoded.uid;
     const examCode = String((req.body || {}).examCode || "").trim().toUpperCase();
     const answers = (req.body || {}).answers;
+    const submitReason = ["manual", "time", "minimized", "left_page"].includes((req.body || {}).submitReason)
+      ? (req.body || {}).submitReason : "manual";
 
     if (!/^[A-Z0-9_-]{2,40}$/.test(examCode)) {
       return res.status(400).json({ error: "Invalid exam code." });
@@ -101,6 +103,7 @@ module.exports = async function handler(req, res) {
       answers,
       subjectScores,
       totalScore,
+      submitReason,
       submittedAt: now,
       gradingVersion: 2
     };
