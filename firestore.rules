@@ -50,7 +50,13 @@ service cloud.firestore {
     match /students/{studentId} {
       allow read: if signedIn() && (request.auth.uid == studentId || isStaff());
       allow create: if signedIn() && request.auth.uid == studentId
-        && request.resource.data.uid == request.auth.uid;
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly([
+          "uid", "email", "fullName", "age", "phone", "gender",
+          "state", "school", "candidateCode", "photoUrl", "createdAt", "updatedAt"
+        ])
+        && request.resource.data.candidateCode is string
+        && request.resource.data.candidateCode.size() <= 40;
       allow update: if isStaff() || (
         signedIn()
         && request.auth.uid == studentId
