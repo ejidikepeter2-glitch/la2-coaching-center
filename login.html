@@ -403,6 +403,16 @@
     }
 
   </style>
+
+<style>
+:root{--glass:rgba(255,255,255,.94);--glass-input:#f7fbf8;--border:#dce9e0;--blue-glow:#087a50;--blue-accent:#07583c;--text:#14251d;--muted:#61736a;--danger:#b42318;--success:#087a50}
+body{background:radial-gradient(circle at 15% 18%,rgba(8,122,80,.16),transparent 42%),radial-gradient(circle at 86% 16%,rgba(217,166,46,.13),transparent 45%),linear-gradient(145deg,#f5faf7,#e9f4ed)!important;color:#14251d}
+.glass,.auth-card,.form-card{background:rgba(255,255,255,.94)!important;border-color:#dce9e0!important;box-shadow:0 20px 55px rgba(6,75,52,.12)!important}
+input,select,textarea{background:#f7fbf8!important;color:#14251d!important;border-color:#d4e4d9!important}
+label,.form-sub,.subtitle,.muted{color:#61736a!important}
+h1,h2,h3,.form-title{color:#14251d}
+a{color:#087a50}
+</style>
 </head>
 <body>
   <div class="orb orb-1"></div>
@@ -571,6 +581,7 @@
 
     loginTab.addEventListener("click", () => setMode(false));
     signupTab.addEventListener("click", () => setMode(true));
+    setMode(params.get("mode") === "signup");
 
     togglePwBtn.addEventListener("click", () => {
       const hidden = passwordInput.type === "password";
