@@ -519,7 +519,7 @@ a{color:#087a50}
     let isRedirecting = false;
 
     const params = new URLSearchParams(window.location.search);
-    const rawNext = params.get("next") || sessionStorage.getItem("la2_auth_next") || "dashboard.html";
+    const rawNext = params.get("next") || sessionStorage.getItem("la2_auth_next") || "index.html";
     const safeNext = rawNext.includes("login.html") ? "index.html" : rawNext.replace(/^\/+/, "");
 
     function goToApp() {
