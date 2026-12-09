@@ -1464,11 +1464,17 @@
         return;
       }
 
-      const resultDocId = `${examCode}_${candidateCode}`;
-      const existing = await getDoc(doc(db, "results", resultDocId));
-      if (existing.exists()) {
-        showEntryMsg(`Exam "${examCode}" already submitted under code "${candidateCode}". Tap Result to check.`);
+      const token = await currentUser.getIdToken();
+      const statusResponse = await fetch(`/api/exams/result?examCode=${encodeURIComponent(examCode)}`, {
+        headers: { "Authorization": `Bearer ${token}` }
+      });
+      if (statusResponse.ok) {
+        showEntryMsg(`Exam "${examCode}" has already been submitted for this account. Tap Result to check.`);
         return;
+      }
+      if (statusResponse.status !== 404) {
+        const statusData = await statusResponse.json();
+        throw new Error(statusData.error || "Could not verify previous exam submission.");
       }
 
       const qSnap = await getDocs(query(collection(db, "questions"), where("examCode", "==", examCode)));
