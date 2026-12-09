@@ -605,10 +605,13 @@
       body { padding: 10px 10px 98px; }
       .glass { padding: 14px; border-radius: 15px; }
     }
-  </style>
+  <style>
+.la2-app-nav{position:fixed;inset:0 auto 0 0;width:244px;z-index:80;padding:24px 16px;background:linear-gradient(165deg,#064b34,#07583d 58%,#043b2b);color:#f4fff8;display:flex;flex-direction:column;box-shadow:12px 0 36px #043b2b20}.la2-app-brand{display:flex;align-items:center;gap:10px;padding:5px 6px 22px;border-bottom:1px solid #ffffff22;color:#fff;text-decoration:none}.la2-app-logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(145deg,#d9b85e,#f3df9c);color:#173c2b;display:grid;place-items:center;font-weight:950}.la2-app-brand strong{font-size:11px;letter-spacing:.06em}.la2-app-brand small{display:block;color:#b9d8c7;font-size:9px;margin-top:4px}.la2-app-nav nav{display:grid;gap:7px;margin-top:24px}.la2-app-nav nav a{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;color:#d7eee0;text-decoration:none;font-size:13px;font-weight:700}.la2-app-nav nav a.active,.la2-app-nav nav a:hover{background:#ffffff18;color:#fff;box-shadow:inset 3px 0 #e4c36a}.la2-app-nav nav span{width:28px;height:28px;display:grid;place-items:center;color:#f0d88e;font-size:17px}.la2-app-nav .nav-foot{margin-top:auto;color:#a9cdb7;font-size:11px;line-height:1.6;padding:12px}.la2-cbt-wrap{margin-left:244px!important;width:calc(100% - 244px)!important}.la2-cbt-menu{display:none}
+@media(max-width:760px){.la2-app-nav{width:270px;transform:translateX(-110%);transition:transform .22s ease}.la2-app-nav.open{transform:translateX(0)}.la2-cbt-wrap{margin-left:0!important;width:100%!important}.la2-cbt-menu{display:block;position:fixed;top:12px;left:12px;z-index:75;border:0;border-radius:11px;background:#07583c;color:#fff;padding:11px 14px;font-weight:800;box-shadow:0 6px 18px #064b3430}.la2-app-scrim{display:none;position:fixed;inset:0;background:#061f16a8;z-index:79}.la2-app-scrim.open{display:block}body{padding-top:58px!important}}
+</style></style>
 </head>
-<body>
-<div class="wrap">
+<body><button class="la2-cbt-menu" id="la2CbtMenu" type="button">☰ Menu</button><div class="la2-app-scrim" id="la2CbtScrim"></div><aside class="la2-app-nav" id="la2CbtNav"><a class="la2-app-brand" href="index.html"><span class="la2-app-logo">LA2</span><span><strong>LA2 COACHING CENTER</strong><small>STUDENT LEARNING SPACE</small></span></a><nav><a href="index.html"><span>⌂</span>Dashboard</a><a href="classroom.html"><span>▣</span>Online Class</a><a href="study-room.html"><span>◉</span>Study Room</a><a href="ai.html"><span>✧</span>AI Study Tutor</a><a class="active" href="home.html"><span>▤</span>CBT Exam Portal</a><a href="about.html"><span>ⓘ</span>About LA2</a></nav><div class="nav-foot">Learn Smarter. Score Higher. Succeed.</div></aside><script>(()=>{const n=document.getElementById("la2CbtNav"),b=document.getElementById("la2CbtMenu"),s=document.getElementById("la2CbtScrim");const close=()=>{n.classList.remove("open");s.classList.remove("open")};b.addEventListener("click",()=>{n.classList.toggle("open");s.classList.toggle("open")});s.addEventListener("click",close)})();</script>
+<div class="wrap la2-cbt-wrap">
 
   <!-- 1A. CANDIDATE ACCOUNT SIGN IN / REGISTRATION SCREEN -->
   <div id="authScreen" class="glass" style="max-width: 490px; margin: 24px auto;">
