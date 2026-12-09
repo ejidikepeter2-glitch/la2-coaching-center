@@ -6,10 +6,9 @@ module.exports = async function handler(req, res) {
     return res.status(405).json({ error: "Method not allowed." });
   }
   try {
-    const { app } = await requireUser(req);
+    const { db } = await requireUser(req);
     const examCode = String(req.query.examCode || "").trim().toUpperCase();
     if (!/^[A-Z0-9_-]{2,40}$/.test(examCode)) return res.status(400).json({ error: "Invalid exam code." });
-    const db = app.firestore();
     const exam = await db.collection("exams").doc(examCode).get();
     if (!exam.exists || exam.data().resultsReleased !== true) {
       return res.status(403).json({ error: "The leaderboard is not released." });
