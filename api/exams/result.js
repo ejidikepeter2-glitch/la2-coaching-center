@@ -15,7 +15,9 @@ module.exports = async function handler(req, res) {
     if (!profileSnap.exists) return res.status(403).json({ error: "Candidate profile not found." });
     const profile = profileSnap.data();
     const candidateCode = String(profile.candidateCode || "").trim().toUpperCase();
-    if (!candidateCode) return res.status(403).json({ error: "Candidate registration code is missing." });
+    if (!/^[A-Z0-9_-]{1,40}$/.test(candidateCode)) {
+      return res.status(403).json({ error: "Candidate registration code is missing or invalid." });
+    }
 
     const examSnap = await db.collection("exams").doc(examCode).get();
     if (!examSnap.exists) return res.status(404).json({ error: "Exam not found." });
