@@ -28,6 +28,7 @@
     @media(max-width:850px){.footer-grid{grid-template-columns:1fr 1fr;gap:28px}} @media(max-width:850px){.links{display:none}.hero{padding:55px 0}.hero-grid{grid-template-columns:1fr;gap:28px}.visual{min-height:360px}.cards{grid-template-columns:1fr 1fr}.steps{grid-template-columns:1fr}.cta{display:block}.cta .btn{margin-top:20px}}
     @media(max-width:560px){.footer-grid{grid-template-columns:1fr 1fr;gap:24px}.footer-brand{grid-column:1/-1}.footer-bottom{margin-top:28px}.wrap{width:min(100% - 28px,1160px)}.nav{height:66px}.brand{font-size:14px}.actions .light{display:none}.actions .btn{padding:10px 13px;font-size:12px}.hero{padding:42px 0 48px}h1{font-size:43px}.lead{font-size:16px}.visual{min-height:340px;padding:22px}.cards{grid-template-columns:1fr}.section-head{text-align:left}.cta{padding:28px 23px}.cta h2{font-size:26px}section{padding:58px 0}.mobilebar{position:fixed;z-index:30;bottom:0;left:0;right:0;display:flex;justify-content:space-around;background:#fff;border-top:1px solid var(--line);padding:10px 6px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -8px 24px #10281d12}.mobilebar a{font-size:11px;font-weight:800;color:#52675a;text-align:center}.mobilebar span{display:block;font-size:18px;margin-bottom:3px}}
   </style>
+  <link rel="stylesheet" href="./la2-theme.css">
 </head>
 <body>
 <header><div class="wrap nav">
@@ -75,5 +76,6 @@
 </div><div class="wrap footer-bottom"><span>© <span id="year"></span> LA2 Coaching Center. All rights reserved.</span><span>Learn Smarter. Score Higher. Succeed.</span></div></footer>
 <nav class="mobilebar"><a href="/welcome.html"><span>⌂</span>Home</a><a href="#programmes"><span>▦</span>Courses</a><a href="/home.html"><span>▣</span>CBT</a><a href="/login.html"><span>◉</span>Account</a></nav>
 <script>document.getElementById("year").textContent=new Date().getFullYear();if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("/service-worker.js").catch(()=>{}));}</script>
+  <script src="./la2-theme.js" defer></script>
 </body>
 </html>
