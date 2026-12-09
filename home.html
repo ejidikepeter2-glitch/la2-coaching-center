@@ -913,7 +913,7 @@
       </div>
       <div>
         <label for="editCode">Candidate Reg / Code</label>
-        <input type="text" id="editCode" />
+        <input type="text" id="editCode" disabled aria-describedby="candidateCodeHelp" />
       </div>
     </div>
 
@@ -1317,6 +1317,16 @@
 
       try {
         const snap = await getDoc(doc(db, "students", user.uid));
+        if (!snap.exists()) {
+          await setDoc(doc(db, "students", user.uid), {
+            uid: user.uid,
+            email: user.email || "",
+            fullName: user.displayName || user.email.split("@")[0],
+            candidateCode: profileData.candidateCode,
+            photoUrl: "",
+            createdAt: serverTimestamp()
+          });
+        }
         if (snap.exists()) {
           const d = snap.data();
           profileData = {
@@ -1391,7 +1401,6 @@
         gender,
         state,
         school,
-        candidateCode: code,
         photoUrl: editPhotoData || "",
         updatedAt: serverTimestamp()
       };
