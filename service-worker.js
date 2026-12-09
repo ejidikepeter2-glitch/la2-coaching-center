@@ -2,6 +2,7 @@ const CACHE_NAME = "la2-coaching-v2";
 const STATIC_ASSETS = [
   "/",
   "/index.html",
+  "/dashboard.html",
   "/login.html",
   "/classroom.html",
   "/study-room.html",
