@@ -31,7 +31,9 @@ module.exports = async function handler(req, res) {
     if (!studentSnap.exists) return res.status(403).json({ error: "Complete your candidate profile before taking an exam." });
     const student = studentSnap.data();
     const candidateCode = String(student.candidateCode || "").trim().toUpperCase();
-    if (!candidateCode) return res.status(403).json({ error: "Your candidate registration code is missing." });
+    if (!/^[A-Z0-9_-]{1,40}$/.test(candidateCode)) {
+      return res.status(403).json({ error: "Your candidate registration code is missing or invalid. Contact LA2 support." });
+    }
 
     const examSnap = await db.collection("exams").doc(examCode).get();
     if (!examSnap.exists || examSnap.data().isOpenForExam !== true) {
