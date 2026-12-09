@@ -1,3 +1,4 @@
+const { Timestamp } = require("firebase-admin/firestore");
 const { requireUser, sendError } = require("../_lib/firebase-admin");
 
 module.exports = async function handler(req, res) {
@@ -7,7 +8,7 @@ module.exports = async function handler(req, res) {
   }
 
   try {
-    const { app, decoded } = await requireUser(req);
+    const { db, decoded } = await requireUser(req);
     const uid = decoded.uid;
     const examCode = String((req.body || {}).examCode || "").trim().toUpperCase();
     const answers = (req.body || {}).answers;
@@ -26,7 +27,6 @@ module.exports = async function handler(req, res) {
       }
     }
 
-    const db = app.firestore();
     const studentSnap = await db.collection("students").doc(uid).get();
     if (!studentSnap.exists) return res.status(403).json({ error: "Complete your candidate profile before taking an exam." });
     const student = studentSnap.data();
@@ -88,7 +88,7 @@ module.exports = async function handler(req, res) {
 
     const resultId = `${examCode}_${candidateCode}`;
     const resultRef = db.collection("results").doc(resultId);
-    const now = app.firestore.Timestamp.now();
+    const now = Timestamp.now();
     const result = {
       uid,
       examCode,
