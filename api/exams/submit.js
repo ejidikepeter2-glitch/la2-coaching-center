@@ -60,12 +60,16 @@ module.exports = async function handler(req, res) {
       return res.status(400).json({ error: "Submission contains answers for questions outside this exam." });
     }
 
-    const keyRefs = answerIds.map((id) => db.collection("answer_keys").doc(id));
-    const keySnaps = keyRefs.length ? await db.getAll(...keyRefs) : [];
+    const keySnap = await db.collection("answer_keys").where("examCode", "==", examCode).get();
     const keys = new Map();
-    keySnaps.forEach((snap) => {
-      if (snap.exists && snap.data().examCode === examCode) keys.set(snap.id, snap.data());
+    keySnap.forEach((snap) => keys.set(snap.id, snap.data()));
+    const missingKeys = [...questionMap.keys()].filter((id) => {
+      const key = keys.get(id);
+      return !key || !["A", "B", "C", "D"].includes(key.correctOption);
     });
+    if (missingKeys.length) {
+      return res.status(409).json({ error: "This exam's answer key is incomplete. Please contact the tutor; no result was submitted." });
+    }
 
     for (const [id, q] of questionMap.entries()) {
       const key = keys.get(id);
