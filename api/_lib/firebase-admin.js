@@ -1,4 +1,6 @@
 const admin = require("firebase-admin");
+const { getAuth } = require("firebase-admin/auth");
+const { getFirestore } = require("firebase-admin/firestore");
 
 function getAdminApp() {
   if (admin.apps.length) return admin.app();
@@ -42,8 +44,9 @@ async function requireUser(req) {
   }
   const app = getAdminApp();
   try {
-    const decoded = await app.auth().verifyIdToken(match[1]);
-    return { app, decoded };
+    const auth = getAuth(app);
+    const decoded = await auth.verifyIdToken(match[1]);
+    return { app, auth, db: getFirestore(app), decoded };
   } catch {
     const error = new Error("Your session is invalid or expired. Sign in again.");
     error.status = 401;
