@@ -763,15 +763,12 @@
         ? String(stateSnap.data().activeExamCode || "").toUpperCase()
         : mainExamCode;
 
-      let deletedCount = 0;
-      if (previousCode && previousCode !== newCode) {
-        deletedCount = await deleteResultsForExam(previousCode);
-      }
-
+      // LA2 2.0 safety: preserve historical results when switching exams.
+      // Old results remain stored and can be viewed or archived separately.
       await setDoc(stateRef, {
         activeExamCode: newCode,
         previousExamCode: previousCode || "",
-        expiredPreviousCount: deletedCount,
+        previousExamArchived: Boolean(previousCode && previousCode !== newCode),
         startedAt: serverTimestamp()
       });
 
@@ -803,7 +800,7 @@
       renderTags();
 
       const infoText = previousCode && previousCode !== newCode
-        ? `Main exam set to "${newCode}". Expired & deleted ${deletedCount} old leaderboard record(s) from "${previousCode}".`
+        ? `Main exam set to "${newCode}". Previous exam "${previousCode}" results have been preserved.`
         : `Main exam "${newCode}" is now active.`;
       setMsg("examMsg", infoText, true);
 
