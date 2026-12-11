@@ -2,6 +2,10 @@
   "name": "la2-coaching-center",
   "private": true,
   "dependencies": {
-    "agora-token": "^2.0.7"
+    "agora-token": "^2.0.7",
+    "firebase-admin": "^13.4.0"
+  },
+  "engines": {
+    "node": "26.x"
   }
 }

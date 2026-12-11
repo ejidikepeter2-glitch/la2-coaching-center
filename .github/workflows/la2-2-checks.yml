@@ -1,0 +1,26 @@
+name: LA2 2.0 branch checks
+
+on:
+  push:
+    branches:
+      - la2-2-implementation
+  pull_request:
+    branches:
+      - la2-2-implementation
+
+jobs:
+  javascript-syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check JavaScript syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS= read -r -d '' file; do
+            echo "Checking $file"
+            node --input-type=module --check < "$file"
+          done < <(find . -type f -name '*.js' -not -path './node_modules/*' -print0)

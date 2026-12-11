@@ -1,73 +1,54 @@
-import { auth, db } from "./firebase-config.js";
+import { auth } from "./firebase-config.js";
 import {
   onAuthStateChanged,
   signOut
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import {
-  doc,
-  getDoc,
-  setDoc,
-  serverTimestamp
-} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
-// ONLY put tutor/admin emails here. Anyone else is forced to "student".
-const TUTOR_EMAILS = [
-  "peterejidike53@gmail.com"
-];
+// Bootstrap owner only. Other staff roles must come from trusted Firebase
+// Authentication custom claims set by a trusted server/Admin SDK.
+const SUPER_ADMIN_EMAILS = ["peterejidike53@gmail.com"];
 
 document.documentElement.style.visibility = "hidden";
 
-function isTutorRole(role) {
-  const r = String(role || "").trim().toLowerCase();
-  return r === "tutor" || r === "admin";
+function normalizeRole(value) {
+  const role = String(value || "").trim().toLowerCase();
+  if (role === "super_admin" || role === "admin" || role === "tutor") return role;
+  return "student";
+}
+
+function isStaffRole(role) {
+  return role === "super_admin" || role === "admin" || role === "tutor";
 }
 
 async function getVerifiedRole(user) {
   const email = String(user.email || "").trim().toLowerCase();
-  const whitelistedTutor = TUTOR_EMAILS.map((e) => e.toLowerCase()).includes(email);
-  const userRef = doc(db, "users", user.uid);
+  if (SUPER_ADMIN_EMAILS.includes(email)) return "super_admin";
 
   try {
-    const snap = await getDoc(userRef);
-
-    if (snap.exists()) {
-      const data = snap.data() || {};
-      const dbRole = String(data.role || "student").trim().toLowerCase();
-
-      // If whitelisted email isn't marked tutor yet, promote it; otherwise trust DB role if tutor/admin
-      if (whitelistedTutor && !isTutorRole(dbRole)) {
-        await setDoc(userRef, { role: "tutor", email: user.email || "" }, { merge: true });
-        return "tutor";
-      }
-
-      // If NOT whitelisted and DB isn't explicitly tutor/admin, force "student"
-      if (!whitelistedTutor && !isTutorRole(dbRole)) {
-        return "student";
-      }
-
-      return isTutorRole(dbRole) ? "tutor" : "student";
-    }
-
-    // First-time user: always create as "student" unless in TUTOR_EMAILS
-    const initialRole = whitelistedTutor ? "tutor" : "student";
-    await setDoc(userRef, {
-      uid: user.uid,
-      email: user.email || "",
-      displayName: user.displayName || "",
-      role: initialRole,
-      createdAt: serverTimestamp()
-    });
-    return initialRole;
+    // Custom claims are signed by Firebase Authentication. Never trust the
+    // editable users/{uid}.role Firestore field for authorization.
+    const tokenResult = await user.getIdTokenResult();
+    const claims = tokenResult.claims || {};
+    if (claims.superAdmin === true) return "super_admin";
+    if (claims.admin === true) return "admin";
+    if (claims.tutor === true) return "tutor";
+    return normalizeRole(claims.role);
   } catch (err) {
-    console.error("Role check error:", err);
-    return whitelistedTutor ? "tutor" : "student";
+    console.error("Secure role check failed:", err);
+    return "student";
   }
 }
 
 function applyRoleVisibility(role) {
-  const tutorAllowed = isTutorRole(role);
+  const staffAllowed = isStaffRole(role);
   document.querySelectorAll('[data-tutor-only="true"]').forEach((el) => {
-    el.style.display = tutorAllowed ? "" : "none";
+    el.style.display = staffAllowed ? "" : "none";
+  });
+  document.querySelectorAll('[data-admin-only="true"]').forEach((el) => {
+    el.style.display = role === "super_admin" || role === "admin" ? "" : "none";
+  });
+  document.querySelectorAll('[data-super-admin-only="true"]').forEach((el) => {
+    el.style.display = role === "super_admin" ? "" : "none";
   });
 }
 
@@ -81,18 +62,23 @@ onAuthStateChanged(auth, async (user) => {
   const role = await getVerifiedRole(user);
   window.LA2_USER_ROLE = role;
 
-  const pageRequiresTutor =
-    (document.documentElement.dataset.requireRole || "").trim().toLowerCase() === "tutor";
+  const requiredRole =
+    (document.documentElement.dataset.requireRole || "").trim().toLowerCase();
+  const pageRequiresStaff = requiredRole === "tutor" || requiredRole === "staff";
+  const pageRequiresAdmin = requiredRole === "admin";
+  const pageRequiresSuperAdmin = requiredRole === "super_admin";
 
-  if (pageRequiresTutor && !isTutorRole(role)) {
+  if (
+    (pageRequiresStaff && !isStaffRole(role)) ||
+    (pageRequiresAdmin && role !== "admin" && role !== "super_admin") ||
+    (pageRequiresSuperAdmin && role !== "super_admin")
+  ) {
     window.location.replace("index.html");
     return;
   }
 
   applyRoleVisibility(role);
   document.documentElement.style.visibility = "visible";
-
-  // Re-apply after DOM is ready in case dynamic elements load slightly later
   window.addEventListener("DOMContentLoaded", () => applyRoleVisibility(role), { once: true });
 
   const logoutBtn = document.getElementById("logoutBtn");

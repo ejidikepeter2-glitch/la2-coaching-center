@@ -1,0 +1,16 @@
+/* LA2 2.0 shared theme foundation */
+:root{color-scheme:light;--la2-bg:#f4f8f5;--la2-surface:#fff;--la2-surface-2:#edf5ef;--la2-text:#142d22;--la2-muted:#5c7568;--la2-border:#dce9df;--la2-accent:#087a50;--la2-accent-2:#075638;--la2-gold:#d6a52a;--la2-shadow:0 18px 50px rgba(12,54,34,.08)}
+html[data-la2-theme="dark"]{color-scheme:dark;--la2-bg:#0b1712;--la2-surface:#12231a;--la2-surface-2:#192d22;--la2-text:#edf7f0;--la2-muted:#a5bcae;--la2-border:#294536;--la2-accent:#45b987;--la2-accent-2:#16764f;--la2-gold:#e8c66d;--la2-shadow:0 18px 50px rgba(0,0,0,.25)}
+html[data-la2-theme="light"]{color-scheme:light}
+body{background-color:var(--la2-bg)!important;color:var(--la2-text)!important;transition:background-color .2s,color .2s}
+html[data-la2-theme="dark"] body{background-image:linear-gradient(145deg,#0b1712,#10251a 55%,#0b1712)!important}
+html[data-la2-theme="light"] body{background-image:linear-gradient(145deg,#f7faf7,#edf5ef 58%,#f8faf8)!important}
+html[data-la2-theme="dark"] :is(.glass,.card,.panel,.glass-card,.lobby-card,.viewer-panel,.top-panel,.modal,.auth-card,.stat-box,.notes-body,.key-rule-box){background:var(--la2-surface)!important;color:var(--la2-text)!important;border-color:var(--la2-border)!important;box-shadow:var(--la2-shadow)}
+html[data-la2-theme="light"] :is(.glass,.card,.panel,.glass-card,.lobby-card,.viewer-panel,.top-panel,.modal,.auth-card,.stat-box){background:var(--la2-surface)!important;color:var(--la2-text)!important;border-color:var(--la2-border)!important}
+html[data-la2-theme="dark"] :is(h1,h2,h3,h4,p,label,.brand-title,.brand-name,.subtitle,.sub,.nav-link,.card h2,.card p){color:var(--la2-text)}
+html[data-la2-theme="dark"] :is(input,select,textarea,.search-input,.field input){background:var(--la2-surface-2)!important;color:var(--la2-text)!important;border-color:var(--la2-border)!important}
+html[data-la2-theme="dark"] :is(.muted,.brand-sub,.stat-lbl,.footer-note){color:var(--la2-muted)!important}
+.la2-theme-toggle{position:fixed;right:18px;top:16px;z-index:1200;display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border:1px solid var(--la2-border);border-radius:999px;background:var(--la2-surface);color:var(--la2-text);font:700 13px/1 system-ui,sans-serif;box-shadow:var(--la2-shadow);cursor:pointer}
+.la2-theme-toggle:hover{border-color:var(--la2-accent)}
+.la2-theme-toggle .la2-theme-icon{font-size:16px}
+@media(max-width:760px){.la2-theme-toggle{top:12px;right:12px;padding:9px 11px;font-size:12px}body{scroll-padding-top:60px}}

@@ -414,26 +414,43 @@
       display: none !important;
     }
   </style>
+<style>
+body{padding-left:272px!important}
+.la2-sidebar{position:fixed;inset:0 auto 0 0;width:252px;z-index:200;display:flex;flex-direction:column;padding:24px 16px 18px;background:linear-gradient(165deg,#064b34,#07583d 58%,#043b2b);color:#f4fff8;box-shadow:12px 0 36px rgba(4,59,43,.14)}
+.la2-side-brand{display:flex;align-items:center;gap:11px;padding:3px 7px 25px;border-bottom:1px solid #ffffff20;color:#fff;text-decoration:none}
+.la2-logo{width:40px;height:40px;display:grid;place-items:center;border-radius:13px;background:linear-gradient(145deg,#0a9361,#064b34);border:1px solid #e4c36a;color:#fff;font-weight:900}
+.la2-side-brand b{display:block;font-size:10px;letter-spacing:.07em}.la2-side-brand small{display:block;font-size:9px;letter-spacing:.18em;color:#b9d8c7;margin-top:4px}
+.la2-side-label{font-size:9px;letter-spacing:.18em;font-weight:800;color:#9fcab1;margin:27px 10px 12px}
+.la2-side-nav{display:grid;gap:7px}.la2-side-nav a,.la2-side-foot a{height:48px;padding:0 11px;display:flex;align-items:center;gap:12px;border-radius:13px;text-decoration:none;color:#d7eee0;font-size:13px;font-weight:650;transition:.18s}
+.la2-side-nav a>span,.la2-side-foot a>span{width:31px;height:31px;display:grid;place-items:center;border-radius:10px;background:#ffffff17;color:#e9cf83;font-size:19px}
+.la2-side-nav a:hover,.la2-side-foot a:hover{background:#ffffff16;color:#fff}.la2-side-nav a.active{background:linear-gradient(100deg,#e7c5693b,#ffffff17);color:#fff;border:1px solid #e7c56960;box-shadow:inset 3px 0 #e4c36a}
+.la2-side-foot{margin-top:auto;border-top:1px solid #ffffff20;padding-top:14px}
+.la2-menu-toggle,.la2-side-scrim{display:none}
+@media(max-width:760px){body{padding:74px 12px 30px!important}.la2-sidebar{width:276px;transform:translateX(-105%);transition:transform .24s ease}.la2-menu-toggle{display:flex;position:fixed;top:14px;left:14px;z-index:220;width:42px;height:42px;flex-direction:column;justify-content:center;gap:5px;padding:10px;border:1px solid #dce9e0;border-radius:12px;background:#fff;box-shadow:0 5px 16px #064b341a}.la2-menu-toggle span{height:2px;width:20px;background:#07583c;border-radius:2px}.la2-side-scrim{position:fixed;inset:0;z-index:190;border:0;background:#051d14a8}body.la2-nav-open .la2-sidebar{transform:translateX(0)}body.la2-nav-open .la2-side-scrim{display:block}}
+<style>
+.la2-premium-footer{margin:34px 0 0;padding:34px 28px 18px;background:radial-gradient(ellipse at 15% 0%,#146b4b 0,transparent 42%),linear-gradient(145deg,#062d20,#041f17);border-top:4px solid #d9a62e;border-radius:20px;color:#eaf5ee;box-shadow:0 18px 40px #062d201c}.la2-premium-footer .footer-main{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:24px}.la2-premium-footer strong{font-size:12px;letter-spacing:.08em}.la2-premium-footer p{color:#b9d8c7;font-size:12px;line-height:1.7;margin:9px 0}.la2-premium-footer h4{font-size:11px;color:#f2d78e;text-transform:uppercase;letter-spacing:.12em;margin:0 0 12px}.la2-premium-footer a{display:block;color:#c0d9ca;font-size:12px;text-decoration:none;margin:8px 0}.la2-premium-footer a:hover{color:#fff}.la2-premium-footer .footer-copy{border-top:1px solid #ffffff24;margin-top:22px;padding-top:14px;color:#94b09f;font-size:10px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+@media(max-width:760px){.la2-premium-footer{padding:25px 18px 15px}.la2-premium-footer .footer-main{grid-template-columns:1fr 1fr}.la2-premium-footer .footer-main>div:first-child{grid-column:1/-1}}
+</style></style>
+<script>
+(()=>{const b=document.getElementById("la2MenuToggle"),s=document.getElementById("la2SideScrim"),a=document.getElementById("la2Sidebar");const close=()=>{document.body.classList.remove("la2-nav-open");b?.setAttribute("aria-expanded","false")};b?.addEventListener("click",()=>{const v=document.body.classList.toggle("la2-nav-open");b.setAttribute("aria-expanded",String(v))});s?.addEventListener("click",close);a?.querySelectorAll("a").forEach(x=>x.addEventListener("click",close));document.addEventListener("keydown",e=>{if(e.key==="Escape")close()})})();
+</script>
+  <link rel="stylesheet" href="./la2-theme.css">
 </head>
 <body>
-  <div class="wrap" id="lobbyWrapper">
-    <header class="glass">
-      <a href="index.html" class="brand">
-        <div class="brand-badge">LA2</div>
-        <div>
-          <div class="brand-title">STUDY ROOM</div>
-          <div class="brand-sub">WhatsApp-Style Free Video &amp; Voice</div>
-        </div>
-      </a>
+<button class="la2-menu-toggle" id="la2MenuToggle" type="button" aria-label="Open navigation" aria-expanded="false"><span></span><span></span><span></span></button>
+<aside class="la2-sidebar" id="la2Sidebar" aria-label="LA2 navigation">
+ <a class="la2-side-brand" href="index.html"><span class="la2-logo">LA2</span><span><b>LA2 COACHING CENTER</b><small>LEARNING SPACE</small></span></a>
+ <div class="la2-side-label">YOUR WORKSPACE</div><nav class="la2-side-nav">
+ <a class="" href="index.html"><span>⌂</span>Dashboard</a>
+ <a class="" href="classroom.html"><span>▣</span>Online Class</a>
+ <a class="active" href="study-room.html"><span>♧</span>Study Room</a>
+ <a class="" href="ai.html"><span>✧</span>AI Study Tutor</a>
+ <a href="home.html"><span>▤</span>CBT Exam Portal</a><a href="about.html"><span>ⓘ</span>About LA2</a>
+ </nav><div class="la2-side-foot"><a href="login.html"><span>⇥</span>Account / Sign In</a></div>
+</aside><button class="la2-side-scrim" id="la2SideScrim" aria-label="Close navigation" type="button"></button>
 
-      <nav class="nav-links">
-        <a href="index.html" class="nav-link">Home</a>
-        <a href="classroom.html" class="nav-link">Class</a>
-        <a href="study-room.html" class="nav-link active">Study Room</a>
-        <a href="ai.html" class="nav-link">AI Tutor</a>
-        <a href="home.html" class="nav-link">CBT</a>
-      </nav>
-    </header>
+  <div class="wrap" id="lobbyWrapper">
+    
 
     <section class="glass lobby-card">
       <div>
@@ -1253,5 +1270,6 @@
       }
     });
   </script>
+<footer class="la2-premium-footer"><div class="footer-main"><div><strong>LA2 COACHING CENTER</strong><p>Learn Smarter. Score Higher. Succeed. A focused digital space for learning, practice and progress.</p><a href="https://wa.me/2349116384042" target="_blank" rel="noopener">WhatsApp Support ↗</a></div><div><h4>Learning</h4><a href="index.html">Student Dashboard</a><a href="classroom.html">Online Class</a><a href="study-room.html">Study Room</a><a href="ai.html">AI Study Tutor</a></div><div><h4>Quick links</h4><a href="home.html">CBT Exam Portal</a><a href="welcome.html">LA2 Website</a><a href="about.html">About LA2</a><a href="login.html">Account</a></div></div><div class="footer-copy"><span>© 2026 LA2 Coaching Center. All rights reserved.</span><span>Learn • Practice • Succeed</span></div></footer>  <script src="./la2-theme.js" defer></script>
 </body>
 </html>

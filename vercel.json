@@ -1,0 +1,1 @@
+{"redirects":[{"source":"/","destination":"/welcome.html","permanent":false}],"rewrites":[{"source":"/student","destination":"/index.html"}]}

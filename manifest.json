@@ -1,13 +1,13 @@
 {
-  "name": "LA2 Coaching Center — Digital Learning Hub",
+  "name": "LA2 Coaching Center — Learn Smarter. Score Higher. Succeed.",
   "short_name": "LA2 Center",
-  "description": "Online classes, 1-on-1 peer study room, AI study tutor, and timed CBT exams in one app.",
+  "description": "LA2 2.0 — premium digital learning, JAMB and WAEC preparation, CBT practice and live classes.",
   "start_url": "/index.html",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#050f20",
-  "theme_color": "#091d3a",
+  "background_color": "#f7fbf8",
+  "theme_color": "#087a50",
   "icons": [
     {
       "src": "/icon.svg",

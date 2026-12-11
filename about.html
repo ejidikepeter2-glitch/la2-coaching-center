@@ -410,7 +410,75 @@
         padding: 24px 18px;
       }
     }
-  </style>
+  
+    /* LA2 2.0 visual foundation — emerald, white and gold */
+    :root {
+      --la2-emerald: #087a50;
+      --la2-emerald-dark: #075638;
+      --la2-gold: #d6a52a;
+      --la2-white: #ffffff;
+    }
+    body {
+      color: #153328 !important;
+      background:
+        radial-gradient(circle at 12% 12%, rgba(16, 185, 129, .13), transparent 40%),
+        radial-gradient(circle at 88% 18%, rgba(214, 165, 42, .10), transparent 42%),
+        linear-gradient(145deg, #f7fbf8 0%, #edf6f0 52%, #fffdf7 100%) !important;
+    }
+    .glass, header.glass, footer.glass, .card, .section-box, .info-card,
+    .creator-card, .stat-card {
+      color: #153328 !important;
+      background: rgba(255,255,255,.90) !important;
+      border-color: rgba(8,122,80,.15) !important;
+      box-shadow: 0 12px 32px rgba(12,55,37,.08) !important;
+    }
+    .brand, .brand-title, h1, h2, h3, .rank-name, .stat-val {
+      color: #123b2b !important;
+    }
+    .brand-badge, .badge, .btn:not(.soft), .tab.active {
+      background: linear-gradient(135deg, #087a50, #075638) !important;
+      border-color: rgba(214,165,42,.55) !important;
+      color: #fff !important;
+      box-shadow: 0 7px 18px rgba(8,122,80,.18) !important;
+    }
+    h1 span, .stat-num, .creator-role, .nav-link:hover, .nav-link.active {
+      color: #b18417 !important;
+    }
+    .nav-link, .brand-sub, .lead, .hero p, .sub, .footer-links a, footer.glass {
+      color: #526b60 !important;
+    }
+    .nav-link:hover, .nav-link.active {
+      background: rgba(8,122,80,.09) !important;
+    }
+    .btn.gold, .pill {
+      background: linear-gradient(135deg, #f4df9b, #d6a52a) !important;
+      color: #3f3210 !important;
+      border-color: rgba(177,132,23,.35) !important;
+    }
+    .btn.soft {
+      background: #fff !important;
+      color: #075638 !important;
+      border-color: rgba(8,122,80,.24) !important;
+    }
+    input, select {
+      background: #fff !important;
+      color: #153328 !important;
+      border-color: rgba(8,122,80,.22) !important;
+    }
+    .orb { opacity: .18 !important; }
+    @media (max-width: 760px) {
+      body { padding-left: 12px !important; padding-right: 12px !important; }
+    }
+
+  .la2-site-footer{margin-top:28px;padding:28px!important;background:linear-gradient(135deg,#064b34,#042d20)!important;color:#eaf5ee!important;border:0!important;border-top:4px solid #d9a62e!important;display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap}.la2-footer-brand p{color:#b9d8c7;margin-top:8px}.la2-site-footer .footer-links{display:flex;gap:15px;flex-wrap:wrap}.la2-site-footer .footer-links a{color:#d5e9dc!important}.la2-site-footer small{width:100%;padding-top:14px;border-top:1px solid #ffffff25;color:#a9c4b3}@media(max-width:600px){.la2-site-footer{display:block!important}.la2-site-footer .footer-links{margin:18px 0}}\n</style>
+
+<style>
+:root{--glass:rgba(255,255,255,.9);--glass-card:#ffffff;--border:#dce9e0;--border-hi:#087a50;--blue-glow:#087a50;--blue-accent:#07583c;--wa-green:#087a50;--text:#14251d;--muted:#61736a}
+body{background:radial-gradient(circle at 14% 18%,rgba(8,122,80,.16),transparent 42%),radial-gradient(circle at 86% 16%,rgba(217,166,46,.13),transparent 45%),linear-gradient(145deg,#f5faf7,#e9f4ed)!important;color:#14251d}
+.glass,.card,.panel{background:rgba(255,255,255,.9)!important;border-color:#dce9e0!important;box-shadow:0 18px 45px rgba(6,75,52,.1)!important}
+a{color:#087a50}
+</style>
+  <link rel="stylesheet" href="./la2-theme.css">
 </head>
 <body>
   <div class="orb orb-1"></div>
@@ -418,7 +486,7 @@
 
   <div class="wrap">
     <header class="glass">
-      <a href="index.html" class="brand">
+      <a href="welcome.html" class="brand">
         <div class="brand-badge">LA2</div>
         <div>
           <div class="brand-title">LA2 COACHING CENTER</div>
@@ -427,7 +495,7 @@
       </a>
 
       <nav class="nav-links">
-        <a href="index.html" class="nav-link">Home</a>
+        <a href="welcome.html" class="nav-link">Home</a>
         <a href="classroom.html" class="nav-link">Online Class</a>
         <a href="study-room.html" class="nav-link">Study Room</a>
         <a href="ai.html" class="nav-link">AI Tutor</a>
@@ -499,17 +567,7 @@
       </div>
     </section>
 
-    <footer class="glass">
-      <span><strong>LA2 COACHING CENTER</strong> • Built by Ejidike Peter</span>
-      <div class="footer-links">
-        <a href="index.html">Home</a>
-        <a href="classroom.html">Classes</a>
-        <a href="study-room.html">Study Room</a>
-        <a href="ai.html">AI Tutor</a>
-        <a href="home.html">CBT</a>
-        <a href="about.html">About</a>
-      </div>
-    </footer>
+    <footer class="glass la2-site-footer"><div class="la2-footer-brand"><strong>LA2 COACHING CENTER</strong><p>Learn Smarter. Score Higher. Succeed.</p></div><div class="footer-links"><a href="welcome.html">Home</a><a href="classroom.html">Classes</a><a href="study-room.html">Study Room</a><a href="ai.html">AI Tutor</a><a href="home.html">CBT</a><a href="login.html">Student Sign In</a></div><small>© 2026 LA2 Coaching Center. All rights reserved.</small></footer>
   </div>
 
   <!-- Floating WhatsApp Support Button -->
@@ -519,5 +577,6 @@
     </svg>
     <span>WhatsApp Help</span>
   </a>
+  <script src="./la2-theme.js" defer></script>
 </body>
 </html>
