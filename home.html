@@ -5,6 +5,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>JAMB UTME CBT Simulator — Candidate Portal</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
   <style>
     :root {
       --glass-bg: rgba(255, 255, 255, 0.74);
@@ -1559,6 +1562,19 @@
     renderQuestion();
   }
 
+  function renderCbtMath(root) {
+    if (!root || typeof window.renderMathInElement !== "function") return;
+    window.renderMathInElement(root, {
+      delimiters: [
+        { left: "$", right: "$", display: true },
+        { left: "\\[", right: "\\]", display: true },
+        { left: "\\(", right: "\\)", display: false },
+        { left: "$", right: "$", display: false }
+      ],
+      throwOnError: false,
+      ignoredTags: ["script", "noscript", "style", "textarea", "pre", "code"]
+    });
+  }
   function renderQuestion() {
     const q = subjectQuestions[currentIndex];
     if (!q) return;
@@ -1566,7 +1582,8 @@
     document.getElementById("qCounterLabel").textContent =
       `Question ${currentIndex + 1} of ${subjectQuestions.length}`;
     document.getElementById("currentSubjectName").textContent = activeSubject;
-    document.getElementById("questionBody").textContent = q.questionText;
+    document.getElementById("questionBody").textContent = q.questionText || "";
+    renderCbtMath(document.getElementById("questionBody"));
 
     const diagWrap = document.getElementById("diagramWrapper");
     const diagImg = document.getElementById("questionDiagram");
@@ -1587,9 +1604,14 @@
     optsEl.innerHTML = ["A", "B", "C", "D"].map((letter) => `
       <div class="opt-card ${chosen === letter ? "selected" : ""}" data-opt="${letter}">
         <span class="opt-letter">${letter}</span>
-        <span>${q.options?.[letter] || ""}</span>
+        <span class="option-math"></span>
       </div>
     `).join("");
+    optsEl.querySelectorAll(".opt-card").forEach((card) => {
+      const letter = card.getAttribute("data-opt");
+      card.querySelector(".option-math").textContent = q.options?.[letter] || "";
+    });
+    renderCbtMath(optsEl);
 
     optsEl.querySelectorAll(".opt-card").forEach((card) => {
       card.addEventListener("click", () => {
@@ -1857,7 +1879,9 @@
           <div style="margin-top:5px;font-size:.86rem;color:var(--muted);"><strong>Explanation:</strong> ${item.explanation}</div>
         </div>`;
     }).join("");
-    document.getElementById("correctionsContainer").innerHTML = corrHtml || "<p>No questions found for review.</p>";
+    const correctionsContainer = document.getElementById("correctionsContainer");
+    correctionsContainer.innerHTML = corrHtml || "<p>No questions found for review.</p>";
+    renderCbtMath(correctionsContainer);
   }
 
   function returnToPortal() {
