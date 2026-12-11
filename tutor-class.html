@@ -5,6 +5,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Tutor Class Studio — LA2 Coaching Center</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <style>
     :root {
       --glass: rgba(15, 23, 42, 0.54);
@@ -498,12 +500,14 @@ body{padding-left:264px!important}
 
               <div class="form-group">
                 <label for="keyPointInput">Key Formula / Main Rule (Optional)</label>
-                <input type="text" id="keyPointInput" placeholder="e.g., x = [-b ± √(b² - 4ac)] / 2a" />
+                <input type="text" id="keyPointInput" placeholder="e.g., \\(x = \\frac{-b \\pm \\sqrt{b^2-4ac}}{2a}\\)" />
+                  <div id="keyPointPreview" class="class-item" style="margin-top:8px;">Formula preview appears here.</div>
               </div>
 
               <div class="form-group">
                 <label for="notesInput">Class Notes &amp; Explanation</label>
-                <textarea id="notesInput" required placeholder="Write clear step-by-step lesson notes, examples, and practice questions for students..."></textarea>
+                <textarea id="notesInput" required placeholder="Write lesson notes. Use \\( ... \\) inline or \\[ ... \\] for displayed formulas."></textarea>
+                <div id="notesPreview" class="class-item" style="margin-top:8px;white-space:pre-wrap;">Notes preview appears here.</div>
               </div>
 
               <button type="submit" id="publishBtn" class="btn" style="width: 100%;">Publish Lesson to Class</button>
@@ -565,6 +569,24 @@ body{padding-left:264px!important}
     const tutorClassList = document.getElementById("tutorClassList");
     const refreshClassesBtn = document.getElementById("refreshClassesBtn");
 
+    function renderLessonMath(el, raw) {
+      if (!el) return;
+      const escaped = String(raw || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+      const tokens = [];
+      const html = escaped.replace(/(\\\\\\[[\\s\\S]+?\\\\\\]|\\\\\\([\\s\\S]+?\\\\\\))/g, (m) => {
+        const display = m.startsWith("\\\\[");
+        const expr = m.slice(2, -2);
+        const id = tokens.push({expr, display}) - 1;
+        return '<span data-lesson-math="' + id + '"></span>';
+      }).replace(/\\n/g,"<br>");
+      el.innerHTML = html;
+      el.querySelectorAll("[data-lesson-math]").forEach(node => {
+        const item = tokens[Number(node.dataset.lessonMath)];
+        if (window.katex && item) window.katex.render(item.expr, node, {displayMode:item.display, throwOnError:false});
+        else if (item) node.textContent = item.expr;
+      });
+    }
+
     function setStatus(el, msg, type = "") {
       el.textContent = msg;
       el.className = `status-msg ${type}`.trim();
@@ -577,6 +599,11 @@ body{padding-left:264px!important}
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
     }
+
+    const keyPointInput = document.getElementById("keyPointInput");
+    const notesInput = document.getElementById("notesInput");
+    keyPointInput.addEventListener("input", () => renderLessonMath(document.getElementById("keyPointPreview"), keyPointInput.value));
+    notesInput.addEventListener("input", () => renderLessonMath(document.getElementById("notesPreview"), notesInput.value));
 
     loginForm.addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -637,6 +664,8 @@ body{padding-left:264px!important}
       try {
         await addDoc(collection(db, "classes"), payload);
         classForm.reset();
+        renderLessonMath(document.getElementById("keyPointPreview"), "");
+        renderLessonMath(document.getElementById("notesPreview"), "");
         setStatus(publishStatus, "Lesson published to the classroom!", "ok");
         await loadTutorClasses();
       } catch (err) {
