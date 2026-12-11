@@ -571,19 +571,20 @@ body{padding-left:264px!important}
 
     function renderLessonMath(el, raw) {
       if (!el) return;
-      const escaped = String(raw || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+      const source = String(raw || "");
       const tokens = [];
-      const html = escaped.replace(/(\\\\\\[[\\s\\S]+?\\\\\\]|\\\\\\([\\s\\S]+?\\\\\\))/g, (m) => {
-        const display = m.startsWith("\\\\[");
-        const expr = m.slice(2, -2);
-        const id = tokens.push({expr, display}) - 1;
+      const safe = source.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+      const html = safe.replace(/(\\\\\\[[\\s\\S]+?\\\\\\]|\\\\\\([\\s\\S]+?\\\\\\))/g, (match) => {
+        const display = match.startsWith("\\\\[");
+        const expression = match.slice(2, -2);
+        const id = tokens.push({ expression, display }) - 1;
         return '<span data-lesson-math="' + id + '"></span>';
-      }).replace(/\\n/g,"<br>");
+      }).replace(/\\n/g, "<br>");
       el.innerHTML = html;
       el.querySelectorAll("[data-lesson-math]").forEach(node => {
-        const item = tokens[Number(node.dataset.lessonMath)];
-        if (window.katex && item) window.katex.render(item.expr, node, {displayMode:item.display, throwOnError:false});
-        else if (item) node.textContent = item.expr;
+        const token = tokens[Number(node.dataset.lessonMath)];
+        if (token && window.katex) window.katex.render(token.expression, node, { displayMode: token.display, throwOnError: false });
+        else if (token) node.textContent = token.expression;
       });
     }
 
