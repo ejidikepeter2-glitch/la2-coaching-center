@@ -7,6 +7,7 @@
   <title>Tutor Class Studio — LA2 Coaching Center</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
   <style>
     :root {
       --glass: rgba(15, 23, 42, 0.54);
@@ -571,20 +572,15 @@ body{padding-left:264px!important}
 
     function renderLessonMath(el, raw) {
       if (!el) return;
-      const source = String(raw || "");
-      const tokens = [];
-      const safe = source.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
-      const html = safe.replace(/(\\\\\\[[\\s\\S]+?\\\\\\]|\\\\\\([\\s\\S]+?\\\\\\))/g, (match) => {
-        const display = match.startsWith("\\\\[");
-        const expression = match.slice(2, -2);
-        const id = tokens.push({ expression, display }) - 1;
-        return '<span data-lesson-math="' + id + '"></span>';
-      }).replace(/\\n/g, "<br>");
-      el.innerHTML = html;
-      el.querySelectorAll("[data-lesson-math]").forEach(node => {
-        const token = tokens[Number(node.dataset.lessonMath)];
-        if (token && window.katex) window.katex.render(token.expression, node, { displayMode: token.display, throwOnError: false });
-        else if (token) node.textContent = token.expression;
+      el.textContent = String(raw || "");
+      if (window.renderMathInElement) window.renderMathInElement(el, {
+        delimiters: [
+          {left:"$$",right:"$$",display:true},
+          {left:"\\\\[",right:"\\\\]",display:true},
+          {left:"$",right:"$",display:false},
+          {left:"\\\\(",right:"\\\\)",display:false}
+        ],
+        throwOnError:false
       });
     }
 
