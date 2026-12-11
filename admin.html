@@ -573,19 +573,20 @@ body{padding-left:264px!important}
   const getCode = () => document.getElementById("examCode").value.trim().toUpperCase();
   function renderQuestionMath(root) {
     if (!root) return;
-    const pattern = /(\\\\\\[[\\s\\S]+?\\\\\\]|\\\\\\([\\s\\S]+?\\\\\\))/g;
     root.querySelectorAll("[data-math-source]").forEach(node => {
-      const raw = node.textContent || "";
-      const pieces = raw.split(pattern);
-      node.replaceChildren();
-      pieces.forEach(piece => {
-        const match = piece.match(/^\\\\\\[([\\s\\S]+)\\\\\\]$|^\\\\\\(([\\s\\S]+)\\\\\\)$/);
-        if (match) {
-          const span = document.createElement("span");
-          if (window.katex) window.katex.render(match[1] || match[2], span, {displayMode:!!match[1], throwOnError:false});
-          else span.textContent = match[1] || match[2];
-          node.appendChild(span);
-        } else node.appendChild(document.createTextNode(piece));
+      const source = node.textContent || "";
+      const tokens = [];
+      const safe = source.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+      const html = safe.replace(/(\\\\\\[[\\s\\S]+?\\\\\\]|\\\\\\([\\s\\S]+?\\\\\\))/g, match => {
+        const display = match.startsWith("\\\\[");
+        const id = tokens.push({ expression: match.slice(2,-2), display }) - 1;
+        return '<span data-question-math="' + id + '"></span>';
+      });
+      node.innerHTML = html;
+      node.querySelectorAll("[data-question-math]").forEach(target => {
+        const token = tokens[Number(target.dataset.questionMath)];
+        if (token && window.katex) window.katex.render(token.expression, target, { displayMode: token.display, throwOnError: false });
+        else if (token) target.textContent = token.expression;
       });
     });
   }
