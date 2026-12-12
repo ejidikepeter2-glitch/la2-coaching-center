@@ -52,3 +52,11 @@ html[data-theme] .btn:not(.soft):not(.gold) a{color:#fff}
 body:has(#modulesGrid) #modulesGrid .card{border:1px solid var(--la2-line)!important}
 
 .la2-theme-toggle.la2-floating-theme{position:fixed;top:14px;right:14px;z-index:10000}
+
+html[data-theme="light"] .msg.ai{background:#fff!important;color:#1b2922!important;border-color:#dce6e0!important}
+html[data-theme="light"] .msg.ai h3,html[data-theme="light"] .msg.ai h4{color:#167a56!important}
+html[data-theme="light"] .msg.ai hr{border-top-color:#dce6e0!important}
+html[data-theme="light"] .quick-prompts .chip{background:#fff!important;color:#33463b!important;border-color:#dce6e0!important}
+html[data-theme="light"] .ai-message-actions button{background:#f5f8f6!important;color:#33463b!important;border-color:#dce6e0!important}
+html[data-theme="light"] .ai-voice-status{color:#617168!important}
+html[data-theme="light"] .msg.err{color:#9f1d1d!important;background:#fff1f1!important;border-color:#f3c5c5!important}
