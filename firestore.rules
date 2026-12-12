@@ -108,6 +108,11 @@ service cloud.firestore {
       }
     }
 
+    match /announcements/{announcementId} {
+      allow read: if signedIn();
+      allow create, update, delete: if tutor();
+    }
+
     match /libraryBooks/{bookId} {
       allow read: if signedIn();
       allow create: if tutor() &&
