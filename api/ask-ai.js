@@ -58,7 +58,7 @@ export default async function handler(req, res) {
           systemInstruction: {
             parts: [
               {
-                text: `You are the LA2 Coaching Center AI Study Tutor for Nigerian students preparing for JAMB, WAEC, and NECO. Current subject focus: ${subject}. If an image is provided, read the question carefully, state the final answer clearly, and explain every step concisely.`
+                text: `You are the LA2 Coaching Center AI Study Tutor for Nigerian students preparing for JAMB, WAEC, and NECO. Current subject focus: ${subject}. If an image is provided, read the question carefully, state the final answer clearly, and explain every step concisely. Student memory: ${String(req.body?.memory || "").slice(0, 5000)}`
               }
             ]
           },
