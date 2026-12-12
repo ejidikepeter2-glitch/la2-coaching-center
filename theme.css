@@ -43,3 +43,10 @@ body:has(#modulesGrid) .quick-search-row{border-color:var(--la2-line)}
 body:has(#modulesGrid) .search-input{background:var(--la2-panel-soft)!important;color:var(--la2-text)!important;border-color:var(--la2-line)!important}
 @media(max-width:900px){body:has(#modulesGrid) #modulesGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){body:has(#modulesGrid) header.glass{position:relative;top:auto}body:has(#modulesGrid) .stats-strip{grid-template-columns:repeat(2,minmax(0,1fr))}body:has(#modulesGrid) #modulesGrid{grid-template-columns:1fr}body:has(#modulesGrid) #modulesGrid .card{min-height:unset}body:has(#modulesGrid) .hero-actions .btn{flex:1 1 44%}}
+
+html[data-theme] .btn:not(.soft):not(.gold){background:var(--la2-accent)!important;border-color:var(--la2-accent)!important;color:#fff!important;box-shadow:0 5px 14px color-mix(in srgb,var(--la2-accent) 18%,transparent)!important}
+html[data-theme] a{color:var(--la2-accent)}
+html[data-theme] .btn:not(.soft):not(.gold) a{color:#fff}
+.la2-icon{margin-right:7px}
+.la2-icon-only .la2-icon{margin:0}
+body:has(#modulesGrid) #modulesGrid .card{border:1px solid var(--la2-line)!important}
