@@ -14,7 +14,8 @@ export async function enableLA2Push(status = () => {}) {
   messaging = getMessaging();
   const token = await getToken(messaging, { vapidKey: fcmVapidKey, serviceWorkerRegistration: registration });
   if (!token) throw new Error("Firebase did not return a notification token.");
-  const tokenId = encodeURIComponent(token).slice(0, 1400);
+  const tokenDigest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+  const tokenId = [...new Uint8Array(tokenDigest)].map(b => b.toString(16).padStart(2, "0")).join("");
   await setDoc(doc(db, "users", user.uid, "fcmTokens", tokenId), { token, platform: "web", createdAt: serverTimestamp(), updatedAt: serverTimestamp() }, { merge: true });
   onMessage(messaging, payload => {
     const title = payload.notification?.title || "LA2 Coaching Center";
