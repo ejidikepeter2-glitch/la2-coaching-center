@@ -789,6 +789,7 @@
     .hero { background:rgba(35,40,42,.82); }
     .stat-box { background:rgba(20,24,25,.72); }
   </style>
+  <link rel="stylesheet" href="./theme.css">
 </head>
 <body>
   <div class="orb orb-1"></div>
@@ -817,20 +818,20 @@
 
     <section class="glass hero">
       <div class="hero-meta">
-        <div class="pill">BLUE &amp; GOLD EDITION</div>
+        <div class="pill">YOUR LEARNING DASHBOARD</div>
         <div class="clock-pill" id="liveDateTime" aria-live="polite">Loading date &amp; time...</div>
         <div class="user-pill" id="studentGreeting">Welcome, Student</div>
         <div class="role-pill" id="accessBadge">Member Access</div>
       </div>
-      <h1>Next-Gen <span>Digital Classroom</span> &amp; CBT Hub</h1>
+      <h1>Welcome to your <span>Learning Dashboard</span></h1>
       <p>
-        Access structured video lessons from tutors, start free 1-on-1 study calls, get instant step-by-step help from the AI Study Assistant, and take timed computer-based exams—all in one place.
+        Your learning tools, live lessons, AI support and exam practice — all organised in one place.
       </p>
       <div class="hero-actions">
-        <a href="classroom.html" class="btn">Enter Online Class</a>
-        <a href="study-room.html" class="btn soft">Free Study Room</a>
-        <a href="ai.html" class="btn soft">Ask AI Tutor</a>
-        <a href="home.html" class="btn soft">CBT Exam Portal</a>
+        <a href="classroom.html" class="btn">Online Class</a>
+        <a href="study-room.html" class="btn soft">Study Room</a>
+        <a href="ai.html" class="btn soft">AI Tutor</a>
+        <a href="home.html" class="btn soft">CBT Practice</a>
       </div>
 
       <div class="stats-strip">
@@ -864,7 +865,7 @@
       </div>
     </section>
 
-    <details class="module-drawer"><summary><span class="drawer-icon">☷</span> Explore learning tools <span class="drawer-hint">Tap to open</span></summary>
+    <details class="module-drawer" open><summary><span class="drawer-icon">☷</span> Explore learning tools <span class="drawer-hint">Tap to open</span></summary>
     <section class="grid" id="modulesGrid">
       <article class="card" data-keywords="classroom video lessons notes students">
         <div>
@@ -1501,5 +1502,6 @@
       });
     }
   </script>
+  <script defer src="./theme.js"></script>
 </body>
 </html>

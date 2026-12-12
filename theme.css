@@ -1,0 +1,52 @@
+/* LA2 shared appearance system: user-selectable light and dark themes */
+:root{color-scheme:light dark}
+html[data-theme="light"]{color-scheme:light;--la2-bg:#f3f6f4;--la2-panel:#ffffff;--la2-panel-soft:#f8faf9;--la2-text:#17231e;--la2-muted:#617168;--la2-line:#dce6e0;--la2-accent:#16845b;--la2-shadow:0 12px 34px rgba(25,55,40,.08)}
+html[data-theme="dark"]{color-scheme:dark;--la2-bg:#101715;--la2-panel:#1a2420;--la2-panel-soft:#202c27;--la2-text:#edf5f0;--la2-muted:#a8b9af;--la2-line:#34443b;--la2-accent:#45c58b;--la2-shadow:0 14px 38px rgba(0,0,0,.25)}
+html[data-theme] body{background:var(--la2-bg)!important;color:var(--la2-text)!important}
+html[data-theme] body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;background:radial-gradient(circle at 8% 0%,color-mix(in srgb,var(--la2-accent) 9%,transparent),transparent 34%)}
+html[data-theme] .glass,html[data-theme] .glass-soft,html[data-theme] .card,html[data-theme] .panel,html[data-theme] .chat-shell,html[data-theme] .chat-top,html[data-theme] .messages,html[data-theme] .composer,html[data-theme] .hero,html[data-theme] .stat-box,html[data-theme] .lesson-card,html[data-theme] .class-item,html[data-theme] .viewer-panel,html[data-theme] .lessons-panel,html[data-theme] .tutor-panel,html[data-theme] .top-panel,html[data-theme] .review-card,html[data-theme] .module-drawer,html[data-theme] .feature-card{background:var(--la2-panel)!important;color:var(--la2-text)!important;border-color:var(--la2-line)!important;box-shadow:var(--la2-shadow)}
+html[data-theme] header.glass,html[data-theme] .top{background:var(--la2-panel)!important;border-color:var(--la2-line)!important}
+html[data-theme] h1,html[data-theme] h2,html[data-theme] h3,html[data-theme] .brand,html[data-theme] .brand-title,html[data-theme] .card h2,html[data-theme] .class-item h3{color:var(--la2-text)!important}
+html[data-theme] p,html[data-theme] .subtitle,html[data-theme] .muted,html[data-theme] .brand-sub,html[data-theme] .nav-link,html[data-theme] label,html[data-theme] .stat-lbl{color:var(--la2-muted)!important}
+html[data-theme] input,html[data-theme] select,html[data-theme] textarea{background:var(--la2-panel-soft)!important;color:var(--la2-text)!important;border-color:var(--la2-line)!important}
+html[data-theme] input::placeholder,html[data-theme] textarea::placeholder{color:var(--la2-muted)!important;opacity:.8}
+html[data-theme] .nav-link:hover,html[data-theme] .nav-link.active{background:color-mix(in srgb,var(--la2-accent) 14%,transparent)!important;color:var(--la2-text)!important}
+html[data-theme] .btn.soft,html[data-theme] button.btn.soft{background:var(--la2-panel-soft)!important;color:var(--la2-text)!important;border-color:var(--la2-line)!important}
+html[data-theme] .orb{opacity:.12}
+html[data-theme] .module-drawer summary{color:var(--la2-text)}
+html[data-theme="light"] .btn:not(.soft){filter:saturate(.9)}
+html[data-theme="dark"] .btn:not(.soft){filter:brightness(.92)}
+.la2-theme-toggle{width:42px;height:42px;min-width:42px;border:1px solid var(--la2-line);border-radius:13px;background:var(--la2-panel-soft);color:var(--la2-text);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:none;padding:0}
+.la2-theme-toggle svg,.la2-icon svg{width:19px;height:19px;display:block;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.la2-icon{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;flex:0 0 auto}
+.la2-icon-only{width:42px;height:42px;min-width:42px;padding:0!important;gap:0!important}
+.la2-icon-only .la2-button-label{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.la2-theme-toggle:focus-visible,.la2-icon-only:focus-visible{outline:3px solid var(--la2-accent);outline-offset:3px}
+@media(max-width:760px){.la2-theme-toggle{width:40px;height:40px;min-width:40px}}
+/* Dashboard layout */
+body:has(#modulesGrid) .wrap{max-width:1240px!important;gap:18px}
+body:has(#modulesGrid) header.glass{position:sticky;top:10px;z-index:30;border-radius:18px;padding:13px 18px}
+body:has(#modulesGrid) .hero{border-radius:24px;padding:clamp(24px,4vw,42px);background:linear-gradient(125deg,var(--la2-panel),color-mix(in srgb,var(--la2-accent) 8%,var(--la2-panel)))!important}
+body:has(#modulesGrid) .hero h1{max-width:24ch;font-size:clamp(2rem,4vw,3rem)}
+body:has(#modulesGrid) .stats-strip{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+body:has(#modulesGrid) .stat-box{border-radius:17px;padding:18px;border:1px solid var(--la2-line)}
+body:has(#modulesGrid) .stat-val{color:var(--la2-text)!important;font-size:1.3rem}
+body:has(#modulesGrid) .module-drawer{display:block;border:0!important;background:transparent!important;box-shadow:none!important}
+body:has(#modulesGrid) .module-drawer>summary{display:none}
+body:has(#modulesGrid) #modulesGrid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+body:has(#modulesGrid) #modulesGrid .card{min-height:210px;padding:22px;border-radius:20px;transition:transform .18s ease,border-color .18s ease}
+body:has(#modulesGrid) #modulesGrid .card:hover{transform:translateY(-3px)}
+body:has(#modulesGrid) #modulesGrid .card h2{font-size:1.08rem}
+body:has(#modulesGrid) #modulesGrid .card-link{font-weight:750}
+body:has(#modulesGrid) .trust-section{border-radius:22px}
+body:has(#modulesGrid) .quick-search-row{border-color:var(--la2-line)}
+body:has(#modulesGrid) .search-input{background:var(--la2-panel-soft)!important;color:var(--la2-text)!important;border-color:var(--la2-line)!important}
+@media(max-width:900px){body:has(#modulesGrid) #modulesGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){body:has(#modulesGrid) header.glass{position:relative;top:auto}body:has(#modulesGrid) .stats-strip{grid-template-columns:repeat(2,minmax(0,1fr))}body:has(#modulesGrid) #modulesGrid{grid-template-columns:1fr}body:has(#modulesGrid) #modulesGrid .card{min-height:unset}body:has(#modulesGrid) .hero-actions .btn{flex:1 1 44%}}
+
+html[data-theme] .btn:not(.soft):not(.gold){background:var(--la2-accent)!important;border-color:var(--la2-accent)!important;color:#fff!important;box-shadow:0 5px 14px color-mix(in srgb,var(--la2-accent) 18%,transparent)!important}
+html[data-theme] a{color:var(--la2-accent)}
+html[data-theme] .btn:not(.soft):not(.gold) a{color:#fff}
+.la2-icon{margin-right:7px}
+.la2-icon-only .la2-icon{margin:0}
+body:has(#modulesGrid) #modulesGrid .card{border:1px solid var(--la2-line)!important}
