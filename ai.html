@@ -453,7 +453,8 @@
     }
 
   </style>
-  <link rel="stylesheet" href="./theme.css">\n</head>
+  <link rel="stylesheet" href="./theme.css">
+</head>
 <body>
   <div class="orb orb-1"></div>
   <div class="orb orb-2"></div>
@@ -551,12 +552,15 @@
     function formatInline(text) {
       return escapeHtml(text)
         .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-        .replace(/`([^`\n]+)`/g, "<code>$1</code>");
+        .replace(/`([^`
+]+)`/g, "<code>$1</code>");
     }
 
     // Extract LaTeX math ($...$, $$...$$, \(...\), \[...\]) into placeholders
     function extractMathTokens(rawText, mathTokens) {
-      const pattern = /(\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\$[^$\n]+?\$|\\\([^\n]+?\\\))/g;
+      const pattern = /(\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\$[^$
+]+?\$|\\\([^
+]+?\\\))/g;
       return String(rawText).replace(pattern, (match) => {
         const isDisplay =
           match.startsWith("$$") || match.startsWith("\\[");
@@ -579,7 +583,8 @@
 
     function formatAiText(rawText, mathTokens) {
       const protectedText = extractMathTokens(rawText, mathTokens);
-      const lines = protectedText.split("\n");
+      const lines = protectedText.split("
+");
       const htmlParts = [];
       let inList = false;
 
@@ -892,5 +897,6 @@
     })();
   </script>
   <script type="module" src="./ai-cloud.js"></script>
-  <script defer src="./theme.js"></script>\n</body>
+  <script defer src="./theme.js"></script>
+</body>
 </html>
