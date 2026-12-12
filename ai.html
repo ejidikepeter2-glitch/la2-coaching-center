@@ -404,7 +404,14 @@
       border-color: var(--blue-glow);
     }
 
-    .ai-tool-btn{width:46px;min-width:46px;height:46px;padding:0!important;display:inline-flex;align-items:center;justify-content:center}\n    .ai-tool-btn svg,.ai-message-actions svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}\n    .ai-message-actions{display:flex;gap:7px;justify-content:flex-start;margin-top:10px;padding-top:8px;border-top:1px solid var(--border)}\n    .ai-message-actions button{width:34px;height:32px;border:1px solid var(--border);border-radius:9px;background:var(--glass-card);color:inherit;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}\n    .ai-message-actions button:active{transform:scale(.95)}\n    .ai-voice-status{font-size:.76rem;color:var(--muted);min-height:16px;padding:0 4px}\n    @media (max-width: 560px) {
+    .ai-tool-btn{width:46px;min-width:46px;height:46px;padding:0!important;display:inline-flex;align-items:center;justify-content:center}
+    .ai-tool-btn svg,.ai-message-actions svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .ai-tool-btn.listening{background:#b42318!important;color:#fff!important;animation:aiMicPulse 1s infinite}
+    @keyframes aiMicPulse{50%{box-shadow:0 0 0 7px rgba(220,38,38,.16)}}
+    .ai-message-actions{display:flex;gap:7px;justify-content:flex-start;margin-top:10px;padding-top:8px;border-top:1px solid var(--border)}
+    .ai-message-actions button{width:36px;height:34px;border:1px solid var(--border);border-radius:9px;background:var(--glass-card);color:inherit;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+    .ai-voice-status{font-size:.76rem;color:var(--muted);min-height:16px;padding:0 8px}
+    @media (max-width: 560px) {
       .msg {
         max-width: 94%;
       }
@@ -538,7 +545,9 @@
     const attachPreview = document.getElementById("attachPreview");
     const previewThumb = document.getElementById("previewThumb");
     const previewName = document.getElementById("previewName");
-    const removeImgBtn = document.getElementById("removeImgBtn");\n    const micBtn = document.getElementById("micBtn");\n    const voiceStatus = document.getElementById("voiceStatus");
+    const removeImgBtn = document.getElementById("removeImgBtn");
+    const micBtn = document.getElementById("micBtn");
+    const voiceStatus = document.getElementById("voiceStatus");
 
     const history = [];
     let pendingImage = null;
@@ -554,15 +563,12 @@
     function formatInline(text) {
       return escapeHtml(text)
         .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-        .replace(/`([^`
-]+)`/g, "<code>$1</code>");
+        .replace(/`([^`\n]+)`/g, "<code>$1</code>");
     }
 
     // Extract LaTeX math ($...$, $$...$$, \(...\), \[...\]) into placeholders
     function extractMathTokens(rawText, mathTokens) {
-      const pattern = /(\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\$[^$
-]+?\$|\\\([^
-]+?\\\))/g;
+      const pattern = /(\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\$[^$\n]+?\$|\\\([^\n]+?\\\))/g;
       return String(rawText).replace(pattern, (match) => {
         const isDisplay =
           match.startsWith("$$") || match.startsWith("\\[");
@@ -585,8 +591,7 @@
 
     function formatAiText(rawText, mathTokens) {
       const protectedText = extractMathTokens(rawText, mathTokens);
-      const lines = protectedText.split("
-");
+      const lines = protectedText.split("\n");
       const htmlParts = [];
       let inList = false;
 
@@ -780,7 +785,6 @@
 
     removeImgBtn.addEventListener("click", clearAttachment);
 
-    // Voice typing uses the browser's speech-recognition support when available.
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     let recognition = null;
     let listening = false;
@@ -789,46 +793,64 @@
       recognition.lang = "en-NG";
       recognition.interimResults = true;
       recognition.continuous = false;
-      recognition.onstart = () => { listening = true; micBtn.classList.add("listening"); micBtn.title = "Stop voice typing"; micBtn.setAttribute("aria-label","Stop voice typing"); if(voiceStatus)voiceStatus.textContent="Listening… speak your question."; };
+      recognition.onstart = () => {
+        listening = true;
+        micBtn.classList.add("listening");
+        micBtn.title = "Stop voice typing";
+        micBtn.setAttribute("aria-label", "Stop voice typing");
+        if (voiceStatus) voiceStatus.textContent = "Listening… speak your question.";
+      };
       recognition.onresult = (event) => {
         let transcript = "";
         for (let i = event.resultIndex; i < event.results.length; i++) transcript += event.results[i][0].transcript;
         if (transcript) { promptInput.value = transcript; resizeInput(); }
       };
-      recognition.onerror = (event) => { if(voiceStatus)voiceStatus.textContent = event.error === "not-allowed" ? "Allow microphone access in your browser to use voice typing." : "Voice typing stopped: " + event.error; };
-      recognition.onend = () => { listening = false; micBtn.classList.remove("listening"); micBtn.title = "Dictate your question"; micBtn.setAttribute("aria-label","Start voice typing"); if(voiceStatus && voiceStatus.textContent==="Listening… speak your question.")voiceStatus.textContent="Voice typing finished."; };
-      micBtn.addEventListener("click", () => { try { if(listening)recognition.stop(); else { voiceStatus.textContent=""; recognition.start(); } } catch(e) { if(voiceStatus)voiceStatus.textContent="Microphone is busy. Try again."; } });
+      recognition.onerror = (event) => {
+        if (voiceStatus) voiceStatus.textContent = event.error === "not-allowed" ? "Allow microphone access in your browser to use voice typing." : "Voice typing stopped: " + event.error;
+      };
+      recognition.onend = () => {
+        listening = false;
+        micBtn.classList.remove("listening");
+        micBtn.title = "Dictate your question";
+        micBtn.setAttribute("aria-label", "Start voice typing");
+        if (voiceStatus && voiceStatus.textContent === "Listening… speak your question.") voiceStatus.textContent = "Voice typing finished.";
+      };
+      micBtn.addEventListener("click", () => {
+        try { if (listening) recognition.stop(); else { if (voiceStatus) voiceStatus.textContent = ""; recognition.start(); } }
+        catch (_) { if (voiceStatus) voiceStatus.textContent = "Microphone is busy. Try again."; }
+      });
     } else if (micBtn) {
       micBtn.disabled = true;
       micBtn.title = "Voice typing is not supported in this browser";
-      micBtn.setAttribute("aria-label","Voice typing not supported");
-      if(voiceStatus)voiceStatus.textContent="Voice typing is unavailable in this browser. You can still type or upload a question.";
+      micBtn.setAttribute("aria-label", "Voice typing not supported");
+      if (voiceStatus) voiceStatus.textContent = "Voice typing is unavailable in this browser. You can still type or upload a question.";
     }
 
-    let activeSpeech = null;
     messagesEl.addEventListener("click", async (event) => {
       const button = event.target.closest("[data-ai-action]");
       if (!button) return;
       const message = button.closest(".msg.ai");
-      const answer = message?.dataset.rawText || "";
+      const answer = message && message.dataset.rawText ? message.dataset.rawText : "";
       if (!answer) return;
       if (button.dataset.aiAction === "copy") {
         try {
           await navigator.clipboard.writeText(answer);
           button.title = "Copied";
-          button.setAttribute("aria-label","Answer copied");
-          setTimeout(() => { button.title = "Copy answer"; button.setAttribute("aria-label","Copy answer"); }, 1500);
+          button.setAttribute("aria-label", "Answer copied");
         } catch (_) {
           const field = document.createElement("textarea");
-          field.value = answer; document.body.appendChild(field); field.select();
-          try { document.execCommand("copy"); button.title = "Copied"; } catch(e) { button.title = "Copy unavailable"; }
+          field.value = answer;
+          document.body.appendChild(field);
+          field.select();
+          try { document.execCommand("copy"); button.title = "Copied"; }
+          catch (_) { button.title = "Copy unavailable"; }
           field.remove();
         }
       } else if (button.dataset.aiAction === "speak" && "speechSynthesis" in window) {
         window.speechSynthesis.cancel();
-        activeSpeech = new SpeechSynthesisUtterance(answer.replace(/\\$\\$?[\\s\\S]*?\\$\\$?/g, " mathematical expression "));
-        activeSpeech.lang = "en-NG";
-        window.speechSynthesis.speak(activeSpeech);
+        const utterance = new SpeechSynthesisUtterance(answer);
+        utterance.lang = "en-NG";
+        window.speechSynthesis.speak(utterance);
       }
     });
 
