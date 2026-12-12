@@ -110,6 +110,10 @@ async function load(){
  try{
   const snap=await getDocs(query(collection(db,"results"),where("uid","==",user.uid)));
   results=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>dateValue(b.submittedAt)-dateValue(a.submittedAt));
+  const examCodes=Array.from(new Set(results.map(r=>r.examCode).filter(Boolean)));
+  const releaseMap={};
+  await Promise.all(examCodes.map(async code=>{const examSnap=await getDoc(doc(db,"exams",code));releaseMap[code]=examSnap.exists()&&examSnap.data().resultsReleased===true;}));
+  results=results.filter(r=>releaseMap[r.examCode]);
   const p=await getDoc(doc(db,"students",user.uid));profile=p.exists()?p.data():{};
   plan=profile.studyPlan||{};
   buildStats();await buildTopicStats();$("hello").textContent="Welcome back, "+(profile.fullName||user.displayName||"student");
