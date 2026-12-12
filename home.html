@@ -605,6 +605,24 @@
       .glass { padding: 14px; border-radius: 15px; }
     }
   </style>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/contrib/auto-render.min.js"></script>
+  <script>
+    function renderMath(root) {
+      if (!root || typeof renderMathInElement !== "function") return;
+      renderMathInElement(root, {
+        delimiters: [
+          { left: "$", right: "$", display: true },
+          { left: "\\[", right: "\\]", display: true },
+          { left: "$", right: "$", display: false },
+          { left: "\\(", right: "\\)", display: false }
+        ],
+        throwOnError: false,
+        ignoredTags: ["script", "noscript", "style", "textarea", "pre", "code"]
+      });
+    }
+  </script>
 </head>
 <body>
 <div class="wrap">
@@ -1540,6 +1558,7 @@
       `Question ${currentIndex + 1} of ${subjectQuestions.length}`;
     document.getElementById("currentSubjectName").textContent = activeSubject;
     document.getElementById("questionBody").textContent = q.questionText;
+    renderMath(document.getElementById("questionBody"));
 
     const diagWrap = document.getElementById("diagramWrapper");
     const diagImg = document.getElementById("questionDiagram");
@@ -1563,6 +1582,7 @@
         <span>${q.options?.[letter] || ""}</span>
       </div>
     `).join("");
+    renderMath(optsEl);
 
     optsEl.querySelectorAll(".opt-card").forEach((card) => {
       card.addEventListener("click", () => {
@@ -1937,6 +1957,7 @@
 
     document.getElementById("correctionsContainer").innerHTML =
       corrHtml || "<p>No questions found for review.</p>";
+    renderMath(document.getElementById("correctionsContainer"));
   }
 
   function returnToPortal() {
