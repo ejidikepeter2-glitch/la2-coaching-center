@@ -80,8 +80,8 @@ function renderMemories(){
 async function saveCloud(){
  if(!uid)return;
  try{
-  chats=chats.slice(0,12).map(c=>({...c,messages:(c.messages||[]).slice(-30).map(m=>({role:m.role,text:String(m.text||"").slice(0,3000)}))}));
-  memories=memories.slice(0,30).map(m=>({...m,text:String(m.text||"").slice(0,500)}));
+  chats=chats.slice(0,8).map(c=>({...c,messages:(c.messages||[]).slice(-20).map(m=>({role:m.role,text:String(m.text||"").slice(0,2500)}))}));
+  memories=memories.slice(0,20).map(m=>({...m,text:String(m.text||"").slice(0,400)}));
   await setDoc(profile(),{aiChats:chats,aiMemories:memories,aiUpdatedAt:serverTimestamp()},{merge:true});
   status("Saved to your LA2 account");
   renderChats();renderMemories();
