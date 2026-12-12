@@ -600,7 +600,8 @@
       }
     }
   </style>
-  <link rel="stylesheet" href="./theme.css">\n</head>
+  <link rel="stylesheet" href="./theme.css">
+</head>
 <body>
   <div class="orb orb-1"></div>
   <div class="orb orb-2"></div>
@@ -770,7 +771,9 @@ function renderRichMath(el, rawText, { allowHtml = false } = {}) {
   const text = String(rawText ?? "");
   const mathTokens = [];
 
-  const pattern = /(\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\$[^$\n]+?\$|\\\([^\n]+?\\\))/g;
+  const pattern = /(\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\$[^$
+]+?\$|\\\([^
+]+?\\\))/g;
   const tokenized = text.replace(pattern, (match) => {
     const isDisplay = match.startsWith("$$") || match.startsWith("\\[");
     let expr = match;
@@ -789,7 +792,8 @@ function renderRichMath(el, rawText, { allowHtml = false } = {}) {
   } else {
     el.innerHTML = tokenized
       .replace(/&(?![a-zA-Z0-9#]+;)/g, "&amp;")
-      .replace(/\n/g, "<br>");
+      .replace(/
+/g, "<br>");
   }
 
   el.querySelectorAll("[data-math-idx]").forEach((node) => {
@@ -1287,5 +1291,6 @@ function renderRichMath(el, rawText, { allowHtml = false } = {}) {
 
     loadClassroom();
   </script>
-  <script defer src="./theme.js"></script>\n</body>
+  <script defer src="./theme.js"></script>
+</body>
 </html>
