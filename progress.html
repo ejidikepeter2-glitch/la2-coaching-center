@@ -82,7 +82,10 @@ function makePlan(subjects,minutes){
 function renderPlan(){
  if(!plan||!Array.isArray(plan.subjects)||!plan.subjects.length){$("planPreview").textContent="Choose subjects and save your plan to generate your revision sessions.";$("planBadge").textContent="Not set";return;}
  const tasks=makePlan(plan.subjects,Number(plan.dailyMinutes)||60);$("planBadge").textContent="Saved";
- $("planPreview").innerHTML='<div class="tag">Daily • '+Number(plan.dailyMinutes||60)+' minutes</div>'+tasks.map((t,i)=>'<div class="task"><div class="tag">'+(i+1)+'</div><div><strong>'+esc(t.subject)+' • '+t.minutes+' min</strong><div class="muted small">'+esc(t.focus)+'</div></div></div>').join("")+'<div class="muted small">Repeat this rotating routine daily. Your weakest subjects are scheduled first.</div>';
+ const dayKey=new Date().toISOString().slice(0,10);
+ const doneKey="la2-plan-done-"+user.uid+"-"+dayKey;
+ const done=JSON.parse(localStorage.getItem(doneKey)||"[]");
+ $("planPreview").innerHTML='<div class="tag">Daily • '+Number(plan.dailyMinutes||60)+' minutes</div>'+tasks.map((t,i)=>'<label class="task"><input type="checkbox" data-task="'+i+'" '+(done.includes(i)?'checked':'')+'><div><strong>'+esc(t.subject)+' • '+t.minutes+' min</strong><div class="muted small">'+esc(t.focus)+'</div></div></label>').join("")+'<div class="muted small">'+done.length+' of '+tasks.length+' sessions completed today.</div>';
 }
 async function load(){
  $("loading").style.display="block";
@@ -113,6 +116,14 @@ $("notifyPermissionBtn").addEventListener("click",async()=>{
  if(!("Notification"in window)){$("planStatus").textContent="This browser does not support desktop notifications. In-app notifications still work.";return;}
  try{const p=await Notification.requestPermission();$("planStatus").textContent=p==="granted"?"Browser alerts enabled. Keep this page open around your reminder time for a reminder.":"Notification permission was not granted.";$("planStatus").className="status";}
  catch(e){$("planStatus").textContent="Could not enable alerts: "+e.message;}
+});
+$("planPreview").addEventListener("change",e=>{
+ if(!e.target.matches("[data-task]"))return;
+ const key="la2-plan-done-"+user.uid+"-"+new Date().toISOString().slice(0,10);
+ const done=JSON.parse(localStorage.getItem(key)||"[]");
+ const n=Number(e.target.dataset.task);
+ const next=e.target.checked?done.concat([n]):done.filter(x=>x!==n);
+ localStorage.setItem(key,JSON.stringify(next));renderPlan();
 });
 $("markReadBtn").addEventListener("click",()=>{const state={};notifications.forEach(n=>state[n.id]=true);localStorage.setItem("la2-notifications-"+user.uid,JSON.stringify(state));renderNotifications();});
 $("logoutBtn").addEventListener("click",()=>signOut(auth));
