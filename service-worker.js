@@ -1,4 +1,4 @@
-const CACHE_NAME = "la2-coaching-v6";
+const CACHE_NAME = "la2-coaching-v7";
 const STATIC_ASSETS = [
   "/",
   "/index.html",
@@ -7,10 +7,14 @@ const STATIC_ASSETS = [
   "/study-room.html",
   "/ai.html",
   "/ai-cloud.js",
+  "/push.js",
   "/theme.css",
   "/theme.js",
   "/home.html",
   "/progress.html",
+  "/inbox.html",
+  "/library.html",
+  "/announcements.html",
   "/about.html",
   "/manifest.json"
 ];
@@ -31,6 +35,20 @@ self.addEventListener("activate", (event) => {
     )
   );
   self.clients.claim();
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = event.notification.data?.url || "/inbox.html";
+  event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
+    for (const client of clients) {
+      if ("focus" in client) {
+        client.navigate(target);
+        return client.focus();
+      }
+    }
+    return self.clients.openWindow(target);
+  }));
 });
 
 self.addEventListener("fetch", (event) => {

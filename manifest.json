@@ -1,7 +1,7 @@
 {
   "name": "LA2 Coaching Center — Digital Learning Hub",
   "short_name": "LA2 Center",
-  "description": "Online classes, 1-on-1 peer study room, AI study tutor, and timed CBT exams in one app.",
+  "description": "Online classes, CBT practice, AI tutor, private inbox and digital library.",
   "start_url": "/index.html",
   "scope": "/",
   "display": "standalone",
