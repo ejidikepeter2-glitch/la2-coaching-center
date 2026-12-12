@@ -28,6 +28,7 @@ service cloud.firestore {
       allow read: if signedIn();
       allow create, update: if self(userId) &&
         request.resource.data.uid == request.auth.uid &&
+        (!("role" in request.resource.data) || request.resource.data.role == "student" || tutor()) &&
         request.resource.data.keys().hasOnly(["uid","displayName","email","role","photoURL","updatedAt"]);
       allow delete: if self(userId) || tutor();
     }
