@@ -7,6 +7,7 @@ const STATIC_ASSETS = [
   "/study-room.html",
   "/ai.html",
   "/ai-cloud.js",
+  "/push.js",
   "/theme.css",
   "/theme.js",
   "/home.html",
