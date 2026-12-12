@@ -14,6 +14,7 @@ const STATIC_ASSETS = [
   "/progress.html",
   "/inbox.html",
   "/library.html",
+  "/announcements.html",
   "/about.html",
   "/manifest.json"
 ];
