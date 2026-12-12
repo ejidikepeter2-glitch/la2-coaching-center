@@ -90,6 +90,24 @@ onAuthStateChanged(auth, async (user) => {
   }
 
   applyRoleVisibility(role);
+
+  // Maintain a minimal, searchable directory entry for authenticated LA2 members.
+  // Private profile fields remain in students/{uid}; only name, email and role are exposed.
+  try {
+    const studentSnap = await getDoc(doc(db, "students", user.uid));
+    const studentData = studentSnap.exists() ? studentSnap.data() : {};
+    await setDoc(doc(db, "publicProfiles", user.uid), {
+      uid: user.uid,
+      displayName: studentData.fullName || user.displayName || (user.email || "LA2 member").split("@")[0],
+      email: String(user.email || "").trim().toLowerCase(),
+      role,
+      photoURL: studentData.photoUrl || user.photoURL || "",
+      updatedAt: serverTimestamp()
+    }, { merge: true });
+  } catch (directoryError) {
+    console.warn("LA2 member directory sync skipped:", directoryError.message);
+  }
+
   document.documentElement.style.visibility = "visible";
 
   // Re-apply after DOM is ready in case dynamic elements load slightly later
