@@ -50,3 +50,5 @@ html[data-theme] .btn:not(.soft):not(.gold) a{color:#fff}
 .la2-icon{margin-right:7px}
 .la2-icon-only .la2-icon{margin:0}
 body:has(#modulesGrid) #modulesGrid .card{border:1px solid var(--la2-line)!important}
+
+.la2-theme-toggle.la2-floating-theme{position:fixed;top:14px;right:14px;z-index:10000}
