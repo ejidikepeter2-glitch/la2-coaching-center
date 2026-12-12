@@ -35,7 +35,7 @@
       [/sign out|log out/i,"logout"],[/refresh|reload/i,"refresh"],[/send/i,"send"],[/clear|delete|remove/i,"trash"],[/new chat|new lesson|add/i,"plus"],[/photo|attach|upload/i,"camera"],[/search|filter/i,"search"],[/mark .*complete|save|publish|submit/i,"check"],[/start|enter|open|launch|preview|take cbt/i,"play"],[/home/i,"home"],[/online class|classroom|lesson/i,"book"],[/study room|peer|student/i,"users"],[/ai tutor|assistant/i,"bot"],[/cbt|exam|assessment/i,"file"]
     ];
     document.querySelectorAll("button,.btn,.nav-link,.card-link").forEach(el=>{
-      if(el.classList.contains("la2-theme-toggle")||el.querySelector(".la2-icon"))return;
+      if(el.classList.contains("la2-theme-toggle")||el.querySelector(".la2-icon")||el.querySelector("svg"))return;
       const label=(el.getAttribute("aria-label")||el.getAttribute("title")||el.textContent||"").trim();
       if(!label)return;
       const match=rules.find(([re])=>re.test(label));if(!match)return;
