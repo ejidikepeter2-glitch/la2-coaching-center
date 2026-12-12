@@ -12,8 +12,8 @@ export const firebaseConfig = {
   measurementId: "G-F2RS355KL4"
 };
 
-// Add the Web Push certificate key from Firebase Console > Project settings > Cloud Messaging.
-export const fcmVapidKey = "";
+// Firebase Cloud Messaging Web Push certificate public key.
+export const fcmVapidKey = "BHLh0kXCNaQuOHSf9gJahMZu0I2YlUnq7AchXTJ70pa1ZNNVoiOGJMd__3gwjhKbsZ6BqnPd5Q2bz9745YsNGzk";
 
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app);
