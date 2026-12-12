@@ -43,7 +43,7 @@ export default async function handler(req, res) {
       tokens,
       notification: { title: senderName, body: message.trim().slice(0, 160) },
       data: { url: "/inbox.html", threadId },
-      webpush: { fcmOptions: { link: "/inbox.html" } }
+      webpush: { fcmOptions: { link: "https://la2-coaching-center.vercel.app/inbox.html" } }
     });
     const invalid = [];
     result.responses.forEach((r, i) => {
