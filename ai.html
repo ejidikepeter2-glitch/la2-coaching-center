@@ -517,7 +517,8 @@
 
       <form id="chatForm" class="composer">
         <input type="file" id="imageInput" accept="image/*" hidden />
-        <button type="button" id="attachBtn" class="btn soft" title="Upload question image">Photo</button>
+        <button type="button" id="attachBtn" class="btn soft ai-tool-btn" title="Upload question image" aria-label="Upload question image"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="3"/></svg></button>
+        <button type="button" id="micBtn" class="btn soft ai-tool-btn" title="Dictate your question" aria-label="Start voice typing"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></svg></button>
         <textarea id="promptInput" rows="1" placeholder="Ask a question or attach a photo of a question..."></textarea>
         <button type="submit" id="sendBtn" class="btn">Send</button>
       </form>
