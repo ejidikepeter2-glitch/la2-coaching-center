@@ -2,7 +2,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/fireba
 import { getFirestore } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 import { getAuth } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
-const firebaseConfig = {
+export const firebaseConfig = {
   apiKey: "AIzaSyCMPBRt92wEbU1DBo_-G256urDmKxugvx0",
   authDomain: "jamb-cbt-mock.firebaseapp.com",
   projectId: "jamb-cbt-mock",
@@ -11,6 +11,9 @@ const firebaseConfig = {
   appId: "1:29718557456:web:dd251a12876195ea872b95",
   measurementId: "G-F2RS355KL4"
 };
+
+// Add the Web Push certificate key from Firebase Console > Project settings > Cloud Messaging.
+export const fcmVapidKey = "";
 
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app);
