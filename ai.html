@@ -668,6 +668,18 @@
       return div;
     }
 
+    window.addEventListener("la2-ai-restore", (event) => {
+      const chat = event.detail || {};
+      history.length = 0;
+      messagesEl.innerHTML = "";
+      (chat.messages || []).forEach((item) => {
+        const role = item.role === "model" ? "ai" : "user";
+        appendMessage(item.text || "", role);
+        history.push({ role: item.role === "model" ? "model" : "user", text: item.text || "" });
+      });
+      if (!chat.messages || !chat.messages.length) appendMessage("Hello! I'm your LA2 Coaching Center AI Study Tutor. What would you like to learn?");
+    });
+
     function compressImageFile(file) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -742,6 +754,7 @@
       if (!clean && !imgToSend) return;
 
       appendMessage(clean, "user", imgToSend ? imgToSend.dataUrl : "");
+      if (window.__la2SaveMessage) await window.__la2SaveMessage("user", clean || "[Uploaded a question image]", subjectSelect.value);
       promptInput.value = "";
       resizeInput();
       clearAttachment();
@@ -757,6 +770,7 @@
             message: clean,
             subject: subjectSelect.value,
             history,
+            memory: window.__la2MemoryText || "",
             image: imgToSend
               ? { base64: imgToSend.base64, mimeType: imgToSend.mimeType }
               : null
@@ -779,6 +793,7 @@
         }
 
         appendMessage(data.reply, "ai");
+        if (window.__la2SaveMessage) await window.__la2SaveMessage("model", data.reply, subjectSelect.value);
         history.push({
           role: "user",
           text: clean || "[Uploaded a question image]"
@@ -819,7 +834,8 @@
     clearBtn.addEventListener("click", () => {
       history.length = 0;
       clearAttachment();
-      messagesEl.innerHTML = `<div class="msg ai">Chat cleared. What topic or question photo would you like to study next?</div>`;
+      messagesEl.innerHTML = `<div class="msg ai">New chat. What topic or question would you like to study?</div>`;
+      if (window.__la2StartNewChat) window.__la2StartNewChat();
     });
 
     (function consumeAiHandoff() {
@@ -850,5 +866,6 @@
       } catch (_) {}
     })();
   </script>
+  <script type="module" src="./ai-cloud.js"></script>
 </body>
 </html>
