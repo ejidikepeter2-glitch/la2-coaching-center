@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071f2a"><title>My Progress | LA2 Coaching Center</title>
+<link rel="manifest" href="./manifest.json">
+<style>
+:root{color-scheme:dark;--bg:#061820;--panel:#0c2730;--panel2:#10343b;--line:rgba(167,243,208,.16);--mint:#34d399;--teal:#0f766e;--gold:#fbbf24;--ink:#f4fffb;--muted:#a7c9c1;--red:#fb7185}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 10% 0%,#12413c 0,transparent 34%),linear-gradient(145deg,#061820,#0a202c 60%,#071b22);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+.wrap{max-width:1120px;margin:auto;padding:22px 16px 60px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:22px}.brand{font-weight:900;letter-spacing:.3px}.brand span{color:var(--mint)}a{color:var(--mint);text-decoration:none}.btn{border:1px solid var(--line);border-radius:12px;background:#12333b;color:var(--ink);padding:10px 14px;font-weight:750;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}.btn.primary{background:linear-gradient(135deg,#0f766e,#059669);border-color:#34d399;color:white}.btn:disabled{opacity:.55;cursor:not-allowed}.hero{padding:24px;border:1px solid var(--line);border-radius:22px;background:linear-gradient(120deg,rgba(15,118,110,.28),rgba(12,39,48,.94));margin-bottom:18px}.eyebrow{font-size:.74rem;letter-spacing:1.5px;color:var(--mint);font-weight:850}.hero h1{font-size:clamp(1.7rem,5vw,2.5rem);line-height:1.12;margin:8px 0}.muted{color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px}.card{grid-column:span 6;background:rgba(12,39,48,.92);border:1px solid var(--line);border-radius:18px;padding:18px;min-width:0}.card.wide{grid-column:span 12}.card h2{font-size:1.08rem;margin:0 0 6px}.metric{font-size:2.35rem;font-weight:900;line-height:1.1;margin:10px 0 4px}.metric small{font-size:.9rem;color:var(--muted);font-weight:600}.track{height:9px;border-radius:20px;background:#1c3d44;overflow:hidden;margin:9px 0 14px}.track i{display:block;height:100%;background:linear-gradient(90deg,#0f766e,#34d399);border-radius:20px}.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.subject{padding:12px 0;border-bottom:1px solid var(--line)}.subject:last-child{border:0}.tag{display:inline-flex;padding:3px 9px;border-radius:999px;background:rgba(52,211,153,.12);color:#a7f3d0;font-size:.75rem;font-weight:800}.tag.warn{background:rgba(251,191,36,.12);color:#fde68a}.tag.low{background:rgba(251,113,133,.12);color:#fecdd3}label{display:block;font-weight:750;margin:12px 0 5px}input,select{width:100%;background:#061b22;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:12px;font:inherit}input[type=checkbox]{width:auto;accent-color:var(--mint)}.subjects{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:8px}.check{display:flex;align-items:center;gap:8px;padding:9px;border:1px solid var(--line);border-radius:10px;color:var(--muted)}.task{padding:12px 0;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:flex-start}.task:last-child{border:0}.task input{width:auto;margin-top:5px}.notice{padding:12px;border:1px solid var(--line);border-radius:12px;margin:9px 0;background:#102e36}.notice.unread{border-left:3px solid var(--mint)}.empty{padding:18px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:12px}.status{font-size:.9rem;color:var(--muted);min-height:22px}.error{color:#fda4af}.good{color:#86efac}.small{font-size:.82rem}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.tabs a{padding:8px 12px;border:1px solid var(--line);border-radius:10px}.tabs a.active{background:#123c3d;color:#d1fae5}
+@media(max-width:680px){.card{grid-column:span 12}.wrap{padding:15px 12px 45px}.hero{padding:19px}.metric{font-size:2rem}}
+</style>
+</head>
+<body><main class="wrap">
+<header class="top"><div class="brand">LA2 <span>COACHING CENTER</span></div><nav class="actions" style="margin:0"><a class="btn" href="index.html">Home</a><a class="btn" href="home.html">CBT Portal</a><button class="btn" id="logoutBtn">Sign out</button></nav></header>
+<section class="hero"><div class="eyebrow">YOUR PERSONAL STUDY COMMAND CENTRE</div><h1 id="hello">My learning progress</h1><p class="muted">See what to improve, track your examination preparation and build a realistic daily study routine.</p><div class="tabs"><a class="active" href="#overview">Overview</a><a href="#weakness">Weaknesses</a><a href="#planner">Study planner</a><a href="#notifications">Notifications</a></div></section>
+<div id="loading" class="notice">Loading your completed CBT results securely…</div><div id="pageError" class="status error"></div>
+<section id="overview" class="grid">
+<article class="card"><h2>JAMB readiness estimate</h2><div class="metric" id="readiness">—<small>/100</small></div><div class="track"><i id="readinessBar" style="width:0%"></i></div><p class="muted small" id="readinessNote">Complete a mock examination to start your estimate.</p></article>
+<article class="card"><h2>Completed CBT exams</h2><div class="metric" id="examCount">0</div><p class="muted small">Based on your saved exam submissions.</p></article>
+<article class="card wide" id="weakness"><div class="row"><div><h2>Weakness detector</h2><p class="muted small">Subjects are ranked using your recent recorded exam scores.</p></div><span class="tag">Performance-based</span></div><div id="weaknessList" class="empty">Your subject analysis will appear here after an exam.</div><p class="muted small">Topic-level insights appear when tutors tag questions with a topic in the question editor. Older questions without topic labels remain subject-level.</p></article>
+</section>
+<section id="planner" class="grid" style="margin-top:14px">
+<article class="card"><h2>Build your study plan</h2><p class="muted small">Your weakest subjects are prioritised automatically. You can adjust your subjects and daily study time.</p>
+<label for="examDate">Your examination date (optional)</label><input type="date" id="examDate">
+<label for="dailyMinutes">Daily study time</label><select id="dailyMinutes"><option value="30">30 minutes</option><option value="60" selected>1 hour</option><option value="90">1 hour 30 minutes</option><option value="120">2 hours</option><option value="180">3 hours</option></select>
+<label>Subjects to include</label><div class="subjects" id="subjectChoices"><span class="muted small">Subjects will load from your exam history.</span></div>
+<label for="reminderTime">Daily reminder time</label><input type="time" id="reminderTime" value="18:00">
+<div class="actions"><button class="btn primary" id="savePlanBtn">Save my study plan</button><button class="btn" id="notifyPermissionBtn">Enable browser alerts</button></div><div class="status" id="planStatus"></div></article>
+<article class="card"><div class="row"><h2>Your study plan</h2><span class="tag" id="planBadge">Not set</span></div><p class="muted small">A rotating revision schedule built from your selected subjects and performance.</p><div id="planPreview" class="empty">Save your preferences to generate your plan.</div></article>
+</section>
+<section id="notifications" class="grid" style="margin-top:14px"><article class="card wide"><div class="row"><div><h2>Notification centre</h2><p class="muted small">Study reminders and progress alerts for this account.</p></div><button class="btn" id="markReadBtn">Mark all read</button></div><div id="notificationList"><div class="empty">Loading notifications…</div></div><p class="muted small">Browser alerts require your permission. Scheduled alerts can appear while this page is open; reliable background push notifications require a separate Firebase Cloud Messaging setup.</p></article></section>
+<footer class="muted small" style="padding:22px 2px">Readiness is an estimate from your completed mock results, not an official JAMB score or guarantee of admission.</footer>
+</main>
+<script type="module">
+import {auth,db} from "./firebase-config.js";
+import {onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import {collection,doc,getDoc,getDocs,query,where,setDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+const $=id=>document.getElementById(id);
+let user=null,profile={},results=[],subjectStats={},notifications=[],plan={};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const dateValue=t=>{if(t&&typeof t.toDate==="function")return t.toDate();if(t&&t.seconds)return new Date(t.seconds*1000);return t?new Date(t):new Date(0)};
+function buildStats(){
+ subjectStats={};results.forEach(r=>{const scores=r.subjectScores||{};Object.entries(scores).forEach(([name,value])=>{const n=Number(value);if(!Number.isFinite(n))return;const s=subjectStats[name]||(subjectStats[name]={sum:0,count:0,last:0});s.sum+=n;s.count++;s.last=n;});});
+}
+function avg(v){return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):0}
+function renderOverview(){
+ $("examCount").textContent=results.length;
+ const latest=results.slice(0,5),scores=latest.map(r=>Number(r.totalScore||0)/4).filter(Number.isFinite);
+ const readiness=avg(scores);$("readiness").innerHTML=results.length?readiness+'<small>/100</small>':'—<small>/100</small>';
+ $("readinessBar").style.width=(results.length?readiness:0)+"%";
+ $("readinessNote").textContent=results.length?"Average percentage across your latest "+latest.length+" completed mock exam(s). Keep practising and compare your progress over time.":"Complete a mock examination to start your estimate.";
+ const entries=Object.entries(subjectStats).map(([name,s])=>({name,score:Math.round(s.sum/s.count),count:s.count,last:s.last})).sort((a,b)=>a.score-b.score);
+ $("weaknessList").innerHTML=entries.length?entries.map(x=>'<div class="subject"><div class="row"><strong>'+esc(x.name)+'</strong><span class="tag '+(x.score<50?'low':x.score<70?'warn':'')+'">'+x.score+'% average</span></div><div class="track"><i style="width:'+Math.max(0,Math.min(100,x.score))+'%"></i></div><div class="muted small">'+(x.score<50?'Priority revision: practise this subject regularly.':x.score<70?'Needs more practice and review.':'Good progress: maintain this strength.')+' Based on '+x.count+' recorded result(s).</div></div>').join(""):'<div class="empty">No subject scores found yet. Complete a CBT and check that your tutor has released its result.</div>';
+}
+function defaultNotifications(){
+ const list=[];
+ if(!results.length)list.push({id:"start",title:"Take your first mock exam",body:"Complete a CBT to unlock your readiness estimate and subject analysis.",time:new Date(),read:false});
+ const weak=Object.entries(subjectStats).map(([name,s])=>({name,score:s.sum/s.count})).filter(x=>x.score<60).sort((a,b)=>a.score-b.score);
+ weak.slice(0,3).forEach(x=>list.push({id:"weak-"+x.name,title:"Revision needed: "+x.name,body:"Your recorded average is "+Math.round(x.score)+"%. Add extra practice for this subject to your study plan.",time:new Date(),read:false}));
+ if(plan.reminderTime)list.push({id:"reminder",title:"Your daily study reminder",body:"Your preferred revision time is "+plan.reminderTime+". Open your study plan and complete today's session.",time:new Date(),read:false}));
+ if(results.length>1){const recent=Number(results[0].totalScore||0),prior=Number(results[1].totalScore||0);list.push({id:"trend",title:recent>=prior?"Your score is improving":"Review your last result",body:"Latest mock: "+recent+"/400; previous mock: "+prior+"/400.",time:new Date(),read:false});}
+ return list;
+}
+function renderNotifications(){
+ const saved=JSON.parse(localStorage.getItem("la2-notifications-"+user.uid)||"{}");
+ notifications=defaultNotifications().map(n=>({...n,read:!!saved[n.id]}));
+ $("notificationList").innerHTML=notifications.length?notifications.map(n=>'<div class="notice '+(!n.read?'unread':'')+'"><div class="row"><strong>'+esc(n.title)+'</strong><span class="tag">'+(n.read?'Read':'New')+'</span></div><div class="muted small">'+esc(n.body)+'</div></div>').join(""):'<div class="empty">You are all caught up.</div>';
+}
+function selectedSubjects(){return [...document.querySelectorAll("#subjectChoices input:checked")].map(x=>x.value)}
+function renderSubjectChoices(){
+ const names=Object.keys(subjectStats);
+ const saved=Array.isArray(plan.subjects)?plan.subjects:[];
+ $("subjectChoices").innerHTML=names.length?names.map(n=>'<label class="check"><input type="checkbox" value="'+esc(n)+'" '+(saved.length?saved.includes(n)?'checked':'': 'checked')+'> '+esc(n)+'</label>').join(""):'<span class="muted small">Complete an exam first so subjects can be detected.</span>';
+}
+function makePlan(subjects,minutes){
+ const sorted=subjects.slice().sort((a,b)=>(subjectStats[a]?.sum/Math.max(1,subjectStats[a]?.count)||100)-(subjectStats[b]?.sum/Math.max(1,subjectStats[b]?.count)||100));
+ const sessions=Math.max(1,Math.floor(minutes/30)),tasks=[];
+ for(let i=0;i<sessions;i++){const subject=sorted[i%sorted.length];tasks.push({subject,minutes:Math.max(15,Math.floor(minutes/sessions)),focus:(subjectStats[subject]?.sum/Math.max(1,subjectStats[subject]?.count)||100)<60?"Review notes, study examples, then answer 10 practice questions.":"Revise key concepts, then answer 10 timed practice questions."});}
+ return tasks;
+}
+function renderPlan(){
+ if(!plan||!Array.isArray(plan.subjects)||!plan.subjects.length){$("planPreview").textContent="Choose subjects and save your plan to generate your revision sessions.";$("planBadge").textContent="Not set";return;}
+ const tasks=makePlan(plan.subjects,Number(plan.dailyMinutes)||60);$("planBadge").textContent="Saved";
+ $("planPreview").innerHTML='<div class="tag">Daily • '+Number(plan.dailyMinutes||60)+' minutes</div>'+tasks.map((t,i)=>'<div class="task"><div class="tag">'+(i+1)+'</div><div><strong>'+esc(t.subject)+' • '+t.minutes+' min</strong><div class="muted small">'+esc(t.focus)+'</div></div></div>').join("")+'<div class="muted small">Repeat this rotating routine daily. Your weakest subjects are scheduled first.</div>';
+}
+async function load(){
+ $("loading").style.display="block";
+ try{
+  const snap=await getDocs(query(collection(db,"results"),where("uid","==",user.uid)));
+  results=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>dateValue(b.submittedAt)-dateValue(a.submittedAt));
+  const p=await getDoc(doc(db,"students",user.uid));profile=p.exists()?p.data():{};
+  plan=profile.studyPlan||{};
+  buildStats();$("hello").textContent="Welcome back, "+(profile.fullName||user.displayName||"student");
+  renderOverview();renderSubjectChoices();
+  if(plan.examDate)$("examDate").value=plan.examDate;
+  if(plan.dailyMinutes)$("dailyMinutes").value=String(plan.dailyMinutes);
+  if(plan.reminderTime)$("reminderTime").value=plan.reminderTime;
+  renderPlan();renderNotifications();
+ }catch(e){$("pageError").textContent="Could not load your learning data: "+e.message;}
+ finally{$("loading").style.display="none";}
+}
+$("savePlanBtn").addEventListener("click",async()=>{
+ const subjects=selectedSubjects();if(!subjects.length){$("planStatus").textContent="Select at least one subject.";return;}
+ const examDate=$("examDate").value;if(examDate&&examDate<new Date().toISOString().slice(0,10)){$("planStatus").textContent="Choose today or a future examination date.";return;}
+ const next={subjects,dailyMinutes:Number($("dailyMinutes").value),examDate,reminderTime:$("reminderTime").value||"18:00",updatedAt:serverTimestamp()};
+ $("savePlanBtn").disabled=true;$("planStatus").textContent="Saving your plan…";
+ try{await setDoc(doc(db,"students",user.uid),{studyPlan:next},{merge:true});plan={...next};renderPlan();renderNotifications();$("planStatus").textContent="Your study plan has been saved to your student profile.";$("planStatus").className="status good";}
+ catch(e){$("planStatus").textContent="Could not save plan: "+e.message;$("planStatus").className="status error";}
+ finally{$("savePlanBtn").disabled=false;}
+});
+$("notifyPermissionBtn").addEventListener("click",async()=>{
+ if(!("Notification"in window)){$("planStatus").textContent="This browser does not support desktop notifications. In-app notifications still work.";return;}
+ try{const p=await Notification.requestPermission();$("planStatus").textContent=p==="granted"?"Browser alerts enabled. Keep this page open around your reminder time for a reminder.":"Notification permission was not granted.";$("planStatus").className="status";}
+ catch(e){$("planStatus").textContent="Could not enable alerts: "+e.message;}
+});
+$("markReadBtn").addEventListener("click",()=>{const state={};notifications.forEach(n=>state[n.id]=true);localStorage.setItem("la2-notifications-"+user.uid,JSON.stringify(state));renderNotifications();});
+$("logoutBtn").addEventListener("click",()=>signOut(auth));
+function scheduleReminder(){
+ if(!("Notification"in window)||Notification.permission!=="granted"||!plan.reminderTime)return;
+ const parts=plan.reminderTime.split(":").map(Number);if(parts.length!==2)return;
+ const now=new Date(),when=new Date();when.setHours(parts[0],parts[1],0,0);if(when<=now)when.setDate(when.getDate()+1);
+ const delay=when-now;if(delay>2147480000)return;
+ setTimeout(()=>{try{new Notification("LA2 study reminder",{body:"Time for your planned revision. Open LA2 Coaching Center to continue."});}catch(e){console.warn("Notification unavailable",e);}},delay);
+}
+onAuthStateChanged(auth,async u=>{if(!u){location.replace("login.html?next=progress.html");return;}user=u;await load();scheduleReminder();});
+</script></body></html>
