@@ -18,7 +18,7 @@
 <section id="overview" class="grid">
 <article class="card"><h2>JAMB readiness estimate</h2><div class="metric" id="readiness">—<small>/100</small></div><div class="track"><i id="readinessBar" style="width:0%"></i></div><p class="muted small" id="readinessNote">Complete a mock examination to start your estimate.</p></article>
 <article class="card"><h2>Completed CBT exams</h2><div class="metric" id="examCount">0</div><p class="muted small">Based on your saved exam submissions.</p></article>
-<article class="card wide" id="weakness"><div class="row"><div><h2>Weakness detector</h2><p class="muted small">Subjects are ranked using your recent recorded exam scores.</p></div><span class="tag">Performance-based</span></div><div id="weaknessList" class="empty">Your subject analysis will appear here after an exam.</div><p class="muted small">Topic-level insights appear when tutors tag questions with a topic in the question editor. Older questions without topic labels remain subject-level.</p></article>
+<article class="card wide" id="weakness"><div class="row"><div><h2>Weakness detector</h2><p class="muted small">Subjects are ranked using your recent recorded exam scores.</p></div><span class="tag">Performance-based</span></div><div id="weaknessList" class="empty">Your subject analysis will appear here after an exam.</div><div id="topicWeaknessList" style="margin-top:12px"></div><p class="muted small">Topic analysis uses question topics entered by tutors. Older questions without topic labels remain subject-level.</p></article>
 </section>
 <section id="planner" class="grid" style="margin-top:14px">
 <article class="card"><h2>Build your study plan</h2><p class="muted small">Your weakest subjects are prioritised automatically. You can adjust your subjects and daily study time.</p>
@@ -37,11 +37,29 @@ import {auth,db} from "./firebase-config.js";
 import {onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import {collection,doc,getDoc,getDocs,query,where,setDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 const $=id=>document.getElementById(id);
-let user=null,profile={},results=[],subjectStats={},notifications=[],plan={};
+let user=null,profile={},results=[],subjectStats={},topicStats={},notifications=[],plan={};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const dateValue=t=>{if(t&&typeof t.toDate==="function")return t.toDate();if(t&&t.seconds)return new Date(t.seconds*1000);return t?new Date(t):new Date(0)};
 function buildStats(){
  subjectStats={};results.forEach(r=>{const scores=r.subjectScores||{};Object.entries(scores).forEach(([name,value])=>{const n=Number(value);if(!Number.isFinite(n))return;const s=subjectStats[name]||(subjectStats[name]={sum:0,count:0,last:0});s.sum+=n;s.count++;s.last=n;});});
+}
+async function buildTopicStats(){
+ topicStats={};const ids=new Map();
+ results.slice(0,5).forEach(r=>Object.entries(r.answers||{}).forEach(([id,chosen])=>{if(chosen&&chosen!=="Not Answered"&&!ids.has(id))ids.set(id,{chosen});}));
+ const batch=[...ids.entries()].slice(0,160);
+ await Promise.all(batch.map(async([id,item])=>{
+  try{
+   const pair=await Promise.all([getDoc(doc(db,"questions",id)),getDoc(doc(db,"answer_keys",id))]);
+   const qSnap=pair[0],kSnap=pair[1];if(!qSnap.exists()||!kSnap.exists())return;
+   const q=qSnap.data(),k=kSnap.data(),topic=String(q.topic||k.topic||"").trim();if(!topic||!k.correctOption)return;
+   const key=(q.subject||k.subject||"Other")+" • "+topic;
+   const stat=topicStats[key]||(topicStats[key]={attempts:0,wrong:0});stat.attempts++;if(item.chosen!==k.correctOption)stat.wrong++;
+  }catch(e){console.warn("Topic analysis skipped",id,e);}
+ }));
+}
+function renderTopicStats(){
+ const entries=Object.entries(topicStats).map(([name,s])=>({name,...s,rate:Math.round(s.wrong/Math.max(1,s.attempts)*100)})).sort((a,b)=>b.rate-a.rate).slice(0,8);
+ $("topicWeaknessList").innerHTML=entries.length?'<h3 style="font-size:.95rem;margin:0 0 8px">Topic-level practice priorities</h3>'+entries.map(x=>'<div class="subject"><div class="row"><strong>'+esc(x.name)+'</strong><span class="tag '+(x.rate>=50?'low':x.rate>=25?'warn':'')+'">'+x.rate+'% incorrect</span></div><div class="muted small">'+x.wrong+' incorrect out of '+x.attempts+' answered question(s).</div></div>').join(""):'<div class="empty">No tagged topic attempts found yet. Tutors can add a topic when uploading new questions.</div>';
 }
 function avg(v){return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):0}
 function renderOverview(){
@@ -94,8 +112,8 @@ async function load(){
   results=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>dateValue(b.submittedAt)-dateValue(a.submittedAt));
   const p=await getDoc(doc(db,"students",user.uid));profile=p.exists()?p.data():{};
   plan=profile.studyPlan||{};
-  buildStats();$("hello").textContent="Welcome back, "+(profile.fullName||user.displayName||"student");
-  renderOverview();renderSubjectChoices();
+  buildStats();await buildTopicStats();$("hello").textContent="Welcome back, "+(profile.fullName||user.displayName||"student");
+  renderOverview();renderTopicStats();renderSubjectChoices();
   if(plan.examDate)$("examDate").value=plan.examDate;
   if(plan.dailyMinutes)$("dailyMinutes").value=String(plan.dailyMinutes);
   if(plan.reminderTime)$("reminderTime").value=plan.reminderTime;
