@@ -31,12 +31,8 @@
       min-height: 100vh;
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       color: var(--text);
-      background:
-        radial-gradient(circle at 14% 18%, rgba(56, 189, 248, 0.34), transparent 42%),
-        radial-gradient(circle at 86% 16%, rgba(37, 99, 235, 0.42), transparent 45%),
-        radial-gradient(circle at 50% 92%, rgba(14, 165, 233, 0.26), transparent 50%),
-        linear-gradient(145deg, #050f20 0%, #091d3a 52%, #06142b 100%);
-      padding: 22px 16px;
+      background:linear-gradient(145deg,#171a1c 0%,#202426 55%,#171a1c 100%);
+      padding: 0;
       display: flex;
       justify-content: center;
       position: relative;
@@ -422,6 +418,15 @@
         font-size: 0.82rem;
       }
     }
+  
+    /* Cleaner ChatGPT-like neutral workspace palette */
+    :root { --glass:rgba(38,40,42,.96); --glass-card:rgba(255,255,255,.045); --glass-input:#303335; --border:rgba(255,255,255,.12); --border-hi:rgba(16,163,127,.6); --blue-glow:#10a37f; --blue-accent:#0e8f70; --text:#f4f4f4; --muted:#b4b9b7; }
+    body { background:linear-gradient(145deg,#171a1c 0%,#202426 55%,#171a1c 100%); padding:0; }
+    .wrap { max-width:1120px; gap:12px; }
+    .glass { border-radius:16px; box-shadow:0 12px 35px rgba(0,0,0,.22); }
+    .messages { background:#202223; border-color:rgba(255,255,255,.1); }
+    .composer textarea { background:#303335; }
+    @media(max-width:560px) { body { padding:0; } .wrap { gap:8px; } }
   </style>
 </head>
 <body>
