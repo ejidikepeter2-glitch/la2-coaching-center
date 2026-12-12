@@ -42,11 +42,7 @@
       min-height: 100vh;
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       color: var(--text);
-      background:
-        radial-gradient(circle at 14% 18%, rgba(56, 189, 248, 0.34), transparent 42%),
-        radial-gradient(circle at 86% 16%, rgba(37, 99, 235, 0.42), transparent 45%),
-        radial-gradient(circle at 50% 92%, rgba(245, 158, 11, 0.14), transparent 52%),
-        linear-gradient(145deg, #050f20 0%, #091d3a 52%, #06142b 100%);
+      background: radial-gradient(circle at 12% 8%, rgba(16,163,127,.12), transparent 36%), linear-gradient(145deg,#171a1c 0%,#202426 55%,#171a1c 100%);
       padding: 22px 16px 96px;
       display: flex;
       justify-content: center;
@@ -781,6 +777,17 @@
         padding: 26px 20px;
       }
     }
+  
+    .module-drawer { border:1px solid rgba(255,255,255,.12); border-radius:20px; background:rgba(35,40,42,.82); overflow:hidden; }
+    .module-drawer > summary { list-style:none; cursor:pointer; padding:17px 20px; display:flex; align-items:center; gap:12px; color:#f3f5f4; font-weight:800; }
+    .module-drawer > summary::-webkit-details-marker { display:none; }
+    .module-drawer > summary::after { content:"＋"; margin-left:auto; font-size:20px; color:#63d8b3; }
+    .module-drawer[open] > summary::after { content:"−"; }
+    .drawer-icon { width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:rgba(16,163,127,.18);color:#75e0bf;font-size:20px; }
+    .drawer-hint { color:#9ca8a3; font-size:12px; font-weight:500; }
+    .module-drawer #modulesGrid { padding:0 16px 16px; }
+    .hero { background:rgba(35,40,42,.82); }
+    .stat-box { background:rgba(20,24,25,.72); }
   </style>
 </head>
 <body>
@@ -857,6 +864,7 @@
       </div>
     </section>
 
+    <details class="module-drawer"><summary><span class="drawer-icon">☷</span> Explore learning tools <span class="drawer-hint">Tap to open</span></summary>
     <section class="grid" id="modulesGrid">
       <article class="card" data-keywords="classroom video lessons notes students">
         <div>
@@ -934,6 +942,7 @@
         </div>
       </article>
     </section>
+    </details>
 
     <!-- Gold-Framed Live Student Testimonials Section -->
     <section class="glass trust-section">
