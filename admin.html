@@ -404,6 +404,10 @@
           </select>
         </div>
         <div>
+          <label for="questionTopic">Topic (Optional — helps the weakness detector)</label>
+          <input type="text" id="questionTopic" placeholder="e.g. Trigonometry, Organic Chemistry, Electricity" maxlength="80" />
+        </div>
+        <div>
           <label for="correctSelect">Correct Option</label>
           <select id="correctSelect">
             <option value="A">Option A</option>
@@ -862,6 +866,7 @@
   document.getElementById("saveQuestionBtn").addEventListener("click", async () => {
     const examCode = mainExamCode || getCode();
     const subject = document.getElementById("subjectSelect").value;
+    const topic = document.getElementById("questionTopic")?.value.trim() || "";
     const questionText = document.getElementById("questionInput").value.trim();
     const options = {
       A: document.getElementById("optA").value.trim(),
@@ -882,6 +887,7 @@
       const qRef = await addDoc(collection(db, "questions"), {
         examCode,
         subject,
+        topic,
         questionText,
         diagramUrl,
         options,
@@ -891,11 +897,13 @@
       await setDoc(doc(db, "answer_keys", qRef.id), {
         examCode,
         subject,
+        topic,
         correctOption,
         explanation: explanation || "No explanation given."
       });
 
       document.getElementById("questionInput").value = "";
+      if (document.getElementById("questionTopic")) document.getElementById("questionTopic").value = "";
       document.getElementById("optA").value = "";
       document.getElementById("optB").value = "";
       document.getElementById("optC").value = "";
