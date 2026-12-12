@@ -20,7 +20,7 @@ style.textContent = `
   .ai-cloud-memory-row button {border:0;border-radius:5px;background:#333;color:#ddd;padding:4px 6px;}
   .ai-cloud-status {font-size:11px;color:#999;line-height:1.4;padding:4px;}
   .ai-cloud-mobile {display:none;position:fixed;z-index:31;left:10px;top:10px;background:#303030;color:#fff;border:1px solid #555;border-radius:9px;padding:8px 10px;}
-  @media(max-width:760px) {
+  html[data-theme="light"] .ai-cloud-sidebar{background:#fff;color:#17231e;border-right-color:#dce6e0;box-shadow:8px 0 28px #17231e12}\n  html[data-theme="light"] .ai-cloud-btn{background:#f5f8f6;color:#17231e;border-color:#dce6e0}\n  html[data-theme="light"] .ai-cloud-btn:hover,html[data-theme="light"] .ai-cloud-chat:hover{background:#eaf2ed}\n  html[data-theme="light"] .ai-cloud-chat{color:#33463b}\n  html[data-theme="light"] .ai-cloud-chat.active{background:#e7f4ed;color:#145c3e}\n  html[data-theme="light"] .ai-cloud-memory{border-top-color:#dce6e0}\n  html[data-theme="light"] .ai-cloud-memory-row{color:#33463b}\n  html[data-theme="light"] .ai-cloud-memory-row button{background:#edf2ef;color:#26392e}\n  html[data-theme="light"] .ai-cloud-status{color:#64756b}\n  html[data-theme="light"] .ai-cloud-mobile{background:#fff;color:#17231e;border-color:#dce6e0}\n  @media(max-width:760px) {
     body.ai-cloud-ready {padding-left:0 !important;padding-top:48px !important;}
     .ai-cloud-sidebar {transform:translateX(-105%);transition:transform .2s ease;box-shadow:15px 0 40px #0008;}
     .ai-cloud-sidebar.open {transform:translateX(0);}
@@ -32,7 +32,7 @@ sidebar.className = "ai-cloud-sidebar";
 sidebar.id = "aiCloudSidebar";
 sidebar.innerHTML = `
   <div class="ai-cloud-brand"><span class="ai-cloud-logo">LA2</span><span>LA2 AI Tutor</span></div>
-  <button class="ai-cloud-btn" id="la2NewChat">＋ New chat</button>
+  <button class="ai-cloud-btn" id="la2NewChat"><span class="ai-cloud-icon" aria-hidden="true">＋</span> New chat</button>
   <div class="ai-cloud-label">Saved conversations</div>
   <div class="ai-cloud-list" id="la2ChatList"><div class="ai-cloud-status">Loading…</div></div>
   <section class="ai-cloud-memory">
@@ -46,7 +46,7 @@ document.body.prepend(sidebar);
 document.body.classList.add("ai-cloud-ready");
 const mobile = document.createElement("button");
 mobile.className = "ai-cloud-mobile";
-mobile.textContent = "☰ Chats";
+mobile.innerHTML = '<span aria-hidden="true">☰</span> Chats';
 mobile.type = "button";
 mobile.addEventListener("click", () => sidebar.classList.toggle("open"));
 document.body.appendChild(mobile);
