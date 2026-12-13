@@ -206,10 +206,10 @@ async function send(){
    const aiPrompt=text.replace(/(^|\s)@AI\b/ig," ").trim();
    if(asksAI&&media.mediaType!=="image")throw new Error("@AI can read question photos, not video attachments. Send the video normally or attach a photo.");
    if(asksAI&&!["image/jpeg","image/png","image/webp"].includes(media.mimeType))throw new Error("For @AI photo answers, use a JPG, PNG or WebP image.");
-   const visibleText=aiPrompt||(asksAI?"@AI":label);
+   const visibleText=text||label;
    const msg=await addDoc(collection(db,"inboxThreads",active,"messages"),{
     senderUid:me.uid,senderName:me.displayName||me.email||"LA2 member",text:visibleText,
-    mediaUrl:media.downloadUrl,mediaPath:media.storagePath,mediaType:media.mediaType,mediaName:media.name,
+    mediaUrl:media.downloadUrl,mediaPath:media.storagePath,mediaType:media.mediaType,mediaName:media.name,mediaMimeType:media.mimeType,
     createdAt:serverTimestamp(),readBy:[me.uid],...(seconds?{expiresAt:Timestamp.fromMillis(Date.now()+seconds*1000)}:{})
    });
    const updates={lastMessage:(asksAI?"✦ @AI · ":"")+(media.mediaType==="video"?"🎥 Video":"📷 Photo"),lastMessageAt:serverTimestamp(),updatedAt:serverTimestamp(),["unreadCounts."+me.uid]:0};
@@ -240,7 +240,17 @@ async function send(){
   const isAI=/(^|\s)@AI\b/i.test(text),clean=text.replace(/(^|\s)@AI\b/ig," ").trim(),sent=await postText(text,false);
   $("messageInput").value="";$("status").textContent="Message sent.";
   try{const token=await me.getIdToken();const response=await fetch("/api/send-push",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({threadId:active,messageId:sent.id,message:text})});if(!response.ok){const result=await response.json();$("status").textContent="Message sent; push alert unavailable: "+(result.error||"server error");}}catch(pushError){console.warn("Push delivery unavailable",pushError);}
-  if(isAI)await askAI(clean||"Please help answer the question in the message above.");
+  if(isAI){
+   let photo=activeMessages.slice().reverse().find(m=>m.senderUid===me.uid&&m.mediaType==="image"&&m.mediaPath&&!m.deletedForEveryone);
+   if(!photo){
+    try{
+     const recent=await getDocs(query(collection(db,"inboxThreads",active,"messages"),orderBy("createdAt","desc"),limit(30)));
+     photo=recent.docs.map(d=>({id:d.id,...d.data()})).find(m=>m.senderUid===me.uid&&m.mediaType==="image"&&m.mediaPath&&!m.deletedForEveryone);
+    }catch(photoLookupError){console.warn("Recent photo lookup unavailable",photoLookupError);}
+   }
+   const mime=photo?.mediaMimeType||(/\\.png$/i.test(photo?.mediaPath||"")?"image/png":/\\.webp$/i.test(photo?.mediaPath||"")?"image/webp":"image/jpeg");
+   await askAI(clean||"Please read the most recent photo I sent in this conversation and solve the question step by step.",photo?{storagePath:photo.mediaPath,mimeType:mime,threadId:active}:null);
+  }
  }catch(e){$("status").textContent="Could not send: "+e.message;}
  finally{$("sendBtn").disabled=false;}
 }
