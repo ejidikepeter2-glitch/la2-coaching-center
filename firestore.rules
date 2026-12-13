@@ -84,6 +84,19 @@ service cloud.firestore {
       return exists(/databases/$(database)/documents/friendships/$(friendDocId(a, b)));
     }
 
+    match /profileReports/{reportId} {
+      allow create: if signedIn() &&
+        request.resource.data.reporterUid == request.auth.uid &&
+        request.resource.data.targetUid is string &&
+        request.resource.data.targetUid != request.auth.uid &&
+        request.resource.data.reason is string &&
+        request.resource.data.reason.size() > 0 &&
+        request.resource.data.reason.size() <= 500 &&
+        request.resource.data.status == "open" &&
+        request.resource.data.keys().hasOnly(["reporterUid","targetUid","targetName","reason","status","createdAt"]);
+      allow read, update, delete: if tutor();
+    }
+
     match /friendRequests/{requestId} {
       allow read: if signedIn() &&
         (resource.data.fromUid == request.auth.uid || resource.data.toUid == request.auth.uid);
