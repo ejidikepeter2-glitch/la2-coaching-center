@@ -21,7 +21,7 @@ export default async function handler(req, res) {
     const db = getFirestore(app);
     const account = await db.collection("users").doc(decoded.uid).get();
     const role = String(account.data()?.role || "").toLowerCase();
-    const isTutor = role === "tutor" || role === "admin" || decoded.email === "peterejidike53@gmail.com";
+    const isTutor = role === "tutor" || role === "admin" || String(decoded.email || "").trim().toLowerCase() === "peterejidike53@gmail.com";
     if (!isTutor) return res.status(403).json({ error: "Only LA2 tutors and admins can delete library resources." });
 
     const bookId = String(req.body?.bookId || "").trim();
