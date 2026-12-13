@@ -454,9 +454,7 @@
           <div>
             <div class="pill">NEW LESSON</div>
             <h2 style="font-size: 1.2rem; margin-bottom: 6px;">Post a Class Lesson</h2>
-            <p class="subtitle" style="margin-bottom: 16px;">
-              Published lessons appear right away on <strong>classroom.html</strong> for students.
-            </p>
+            <p class="subtitle" style="margin-bottom: 16px;">Build a complete lesson with objectives, tutor notes, optional video, study materials and practice. It appears automatically in the student classroom.</p>
 
             <form id="classForm">
               <div class="two-col">
@@ -481,7 +479,15 @@
 
               <div class="form-group">
                 <label for="titleInput">Topic / Lesson Title</label>
-                <input type="text" id="titleInput" required placeholder="e.g., Quadratic Equations & Roots" />
+                <input type="text" id="titleInput" required maxlength="140" placeholder="e.g., Quadratic Equations & Roots" />
+              </div>
+              <div class="form-group">
+                <label for="moduleInput">Unit / Module (Optional)</label>
+                <input type="text" id="moduleInput" maxlength="100" placeholder="e.g., Algebra • JAMB Mathematics" />
+              </div>
+              <div class="form-group">
+                <label for="objectivesInput">Learning Objectives (Optional)</label>
+                <textarea id="objectivesInput" placeholder="By the end of this lesson, students should be able to…"></textarea>
               </div>
 
               <div class="form-group">
@@ -493,13 +499,32 @@
                 <label for="keyPointInput">Key Formula / Main Rule (Optional)</label>
                 <input type="text" id="keyPointInput" placeholder="e.g., x = [-b ± √(b² - 4ac)] / 2a" />
               </div>
+              <div class="two-col">
+                <div class="form-group">
+                  <label for="materialTitleInput">Extra Material Name (Optional)</label>
+                  <input type="text" id="materialTitleInput" maxlength="100" placeholder="e.g., Lesson worksheet PDF" />
+                </div>
+                <div class="form-group">
+                  <label for="materialUrlInput">Material Link (Optional)</label>
+                  <input type="url" id="materialUrlInput" placeholder="https://…" />
+                </div>
+              </div>
 
               <div class="form-group">
                 <label for="notesInput">Class Notes &amp; Explanation</label>
-                <textarea id="notesInput" required placeholder="Write clear step-by-step lesson notes, examples, and practice questions for students..."></textarea>
+                <textarea id="notesInput" required placeholder="Write clear step-by-step lesson notes, examples and worked solutions. You can include formulas."></textarea>
+              </div>
+              <div class="form-group">
+                <label for="practiceQuestionInput">Practice Question (Optional)</label>
+                <textarea id="practiceQuestionInput" placeholder="Add a short question students can attempt after the lesson."></textarea>
+              </div>
+              <div class="form-group">
+                <label for="practiceAnswerInput">Suggested Answer / Explanation (Optional)</label>
+                <textarea id="practiceAnswerInput" placeholder="Provide the answer and explain how to solve it."></textarea>
               </div>
 
               <button type="submit" id="publishBtn" class="btn" style="width: 100%;">Publish Lesson to Class</button>
+              <button type="button" id="cancelEditBtn" class="btn soft hidden" style="width:100%;margin-top:8px;">Cancel editing</button>
               <div id="publishStatus" class="status-msg"></div>
             </form>
           </div>
@@ -522,6 +547,11 @@
           </div>
         </div>
       </div>
+      <section class="tutor-overview">
+        <div class="tutor-metric"><strong id="tutorLessonCount">0</strong><span>Published lessons</span></div>
+        <div class="tutor-metric"><strong id="tutorVideoCount">0</strong><span>Video lessons</span></div>
+        <div class="tutor-metric"><strong id="tutorResourceCount">0</strong><span>Lessons with materials</span></div>
+      </section>
     </section>
   </div>
 
