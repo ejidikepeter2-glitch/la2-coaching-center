@@ -83,3 +83,38 @@ body:has(.la2-global-header){padding-top:80px!important}
 
 .social-header>.la2-theme-toggle{margin-left:auto;flex:none}.social-header .header-actions .la2-theme-toggle{margin-left:0}
 @media(max-width:720px){.social-header>.la2-theme-toggle{width:40px;height:40px;min-width:40px}}
+
+
+/* LA2 global design tokens and consistent contrast across learning pages */
+html[data-theme="light"],html[data-theme="dark"]{
+  --bg:var(--la2-bg);--card:var(--la2-panel);--surface:var(--la2-panel-soft);
+  --text:var(--la2-text);--muted:var(--la2-muted);--border:var(--la2-line);
+  --primary:var(--la2-accent);
+}
+html[data-theme] body{color:var(--la2-text)!important;background-color:var(--la2-bg)!important}
+html[data-theme] :where(h1,h2,h3,h4,h5,h6,strong,b,legend,.title,.heading){color:var(--la2-text)}
+html[data-theme] :where(p,li,dd,dt,small,label,.description,.subtitle,.muted,.hint,.helper-text,.status,.time){color:var(--la2-muted)}
+html[data-theme] :where(input,select,textarea){color:var(--la2-text)!important;background-color:var(--la2-panel-soft)!important;border-color:var(--la2-line)!important}
+html[data-theme] :where(input,textarea)::placeholder{color:var(--la2-muted)!important;opacity:.82}
+html[data-theme] :where(button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible){outline:2px solid var(--la2-accent);outline-offset:2px}
+html[data-theme="light"] :where(.bubble:not(.mine),.msg.ai){color:#17231e}
+html[data-theme="dark"] :where(.bubble:not(.mine),.msg.ai){color:var(--la2-text)}
+html[data-theme="dark"] :where(.bubble.mine){background:#245b43!important;color:#f2fff7!important}
+html[data-theme="light"] :where(.bubble.mine){background:#d8f6e5!important;color:#153e2c!important}
+html[data-theme] .la2-global-header,html[data-theme] .la2-global-panel,html[data-theme] .app-menu,html[data-theme] .social-header{color:var(--la2-text)!important;background:var(--la2-panel)!important;border-color:var(--la2-line)!important}
+html[data-theme] .la2-global-links a,html[data-theme] .menu-links a{color:var(--la2-text)!important}
+html[data-theme] .la2-global-links a:hover,html[data-theme] .menu-links a:hover{background:var(--la2-panel-soft)!important}
+html[data-theme] .menu-profile{gap:13px;padding:12px;margin:0 0 8px;border:1px solid var(--la2-line);border-radius:16px;background:var(--la2-panel-soft)}
+html[data-theme] .menu-profile .avatar{width:48px;height:48px;flex:0 0 48px}
+html[data-theme] .menu-profile>div:nth-child(2){min-width:0;flex:1;gap:5px}
+html[data-theme] .menu-profile strong{font-size:14px;line-height:1.35;color:var(--la2-text)!important;overflow-wrap:anywhere}
+html[data-theme] .menu-profile small{display:block;font-size:12px;line-height:1.45;font-weight:550;color:var(--la2-muted)!important;overflow-wrap:anywhere;word-break:break-word}
+html[data-theme] .menu-links{gap:5px;padding:12px 0}
+html[data-theme] .menu-links a{min-height:44px;padding:11px 13px;border:1px solid transparent}
+html[data-theme] .menu-links a span{width:24px;min-width:24px;display:inline-grid;place-items:center}
+html[data-theme] .menu-theme-host{color:var(--la2-text);border-color:var(--la2-line)}
+html[data-theme] .menu-logout{color:var(--la2-text);background:var(--la2-panel-soft);border-color:var(--la2-line)}
+html[data-theme] .la2-icon{margin-right:8px}
+html[data-theme] .la2-icon svg{width:18px;height:18px;stroke:currentColor}
+html[data-theme] .la2-icon-only .la2-icon{margin:0}
+@media(max-width:700px){html[data-theme] .menu-profile{padding:10px}html[data-theme] .menu-profile small{font-size:11px}}
