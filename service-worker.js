@@ -1,4 +1,33 @@
-const CACHE_NAME = "la2-coaching-v14";
+importScripts("https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js");
+importScripts("https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging-compat.js");
+
+firebase.initializeApp({
+  apiKey: "AIzaSyCMPBRt92wEbU1DBo_-G256urKx",
+  authDomain: "jamb-cbt-mock.firebaseapp.com",
+  projectId: "jamb-cbt-mock",
+  storageBucket: "jamb-cbt-mock.firebasestorage.app",
+  messagingSenderId: "29718557456",
+  appId: "1:29718557456:web:dd251a12876195ea872b95",
+  measurementId: "G-F2RS355KL4"
+});
+
+const messaging = firebase.messaging();
+messaging.onBackgroundMessage((payload) => {
+  const data = payload.data || {};
+  const title = data.title || "LA2 Coaching Center";
+  const options = {
+    body: data.body || "You have a new LA2 update.",
+    data: { url: data.url || "/inbox.html", callId: data.callId || "" },
+    tag: data.callId ? "la2-call-" + data.callId : "la2-update",
+    renotify: Boolean(data.callId),
+    requireInteraction: data.type === "incoming_call",
+    vibrate: data.type === "incoming_call" ? [400, 180, 400, 180, 700] : [180, 100, 180],
+    ...(data.type === "incoming_call" ? { actions: [{ action: "open-call", title: "Open to answer" }] } : {})
+  };
+  return self.registration.showNotification(title, options);
+});
+
+const CACHE_NAME = "la2-coaching-v15";
 const STATIC_ASSETS = [
   "/",
   "/index.html",
@@ -41,12 +70,11 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const target = event.notification.data?.url || "/inbox.html";
+  const target = new URL(event.notification.data?.url || "/inbox.html", self.location.origin).href;
   event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
     for (const client of clients) {
       if ("focus" in client) {
-        client.navigate(target);
-        return client.focus();
+        return client.navigate(target).then(() => client.focus());
       }
     }
     return self.clients.openWindow(target);
