@@ -26,6 +26,11 @@ export default async function handler(req, res) {
     if (!callSnap.exists) return res.status(404).json({ error: "Call invitation not found." });
     const call = callSnap.data();
     if (call.callerUid !== decoded.uid || call.status !== "ringing") return res.status(403).json({ error: "You cannot send a notification for this call." });
+    const recipientAccount = await db.collection("users").doc(call.calleeUid).get();
+    const recipientData = recipientAccount.exists ? recipientAccount.data() : {};
+    const examStartedAt = recipientData.examStartedAt?.toDate?.().getTime?.() || 0;
+    const examStillActive = recipientData.isTakingExam === true && examStartedAt > 0 && Date.now() - examStartedAt < 4 * 60 * 60 * 1000;
+    if (examStillActive) return res.status(200).json({ sent: 0, reason: "Recipient is taking a CBT exam; call notification suppressed." });
     const tokenSnap = await db.collection("users").doc(call.calleeUid).collection("fcmTokens").get();
     const tokenDocs = tokenSnap.docs.filter(d => typeof d.data().token === "string" && d.data().token);
     if (!tokenDocs.length) return res.status(200).json({ sent: 0, reason: "Recipient has not enabled push notifications." });
