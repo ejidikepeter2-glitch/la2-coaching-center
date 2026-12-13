@@ -1,27 +1,129 @@
 <!doctype html>
 <html lang="en" data-require-role="student">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#071f2a"><title>Digital Library | LA2 Coaching Center</title><link rel="stylesheet" href="./theme.css"><link rel="icon" href="./icon.svg"><script type="module" src="./auth-guard.js"></script>
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#09251e">
+<title>Digital Library | LA2 Coaching Center</title>
+<link rel="stylesheet" href="./theme.css"><link rel="icon" href="./icon.svg"><script type="module" src="./auth-guard.js"></script>
 <style>
-*{box-sizing:border-box} .social-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 15px;margin:0 0 22px;background:var(--card,#fff);border:1px solid var(--border,#dce6e0);border-radius:18px;box-shadow:0 8px 24px #102a1b0c}.brandmark{display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none}.brand-icon{width:38px;height:38px;display:grid;place-items:center;border-radius:13px;background:#117c55;color:#fff;font-weight:900}.brandmark small{display:block;font-size:10px;letter-spacing:1px;color:var(--muted)}.links a{min-width:40px;text-align:center;font-size:20px;padding:7px 10px}body{margin:0;font-family:system-ui,sans-serif;background:var(--bg,#f5f7f6);color:var(--text,#17231e)}.wrap{max-width:1120px;margin:auto;padding:24px 16px 60px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px}.top a,.btn{border:1px solid var(--border,#dce6e0);border-radius:12px;padding:10px 14px;text-decoration:none;color:inherit;background:var(--card,#fff);font-weight:700;cursor:pointer}.hero{padding:26px 0 18px}.hero h1{font-size:clamp(1.8rem,4vw,2.6rem);margin:0}.muted{color:var(--muted,#718078)}.tools{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}.tools input,.tools select,.form input,.form textarea{border:1px solid var(--border,#dce6e0);background:var(--card,#fff);color:inherit;padding:12px;border-radius:11px;font:inherit}.tools input{flex:1;min-width:210px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(245px,1fr));gap:14px}.book{background:var(--card,#fff);border:1px solid var(--border,#dce6e0);border-radius:17px;padding:18px;display:flex;flex-direction:column;gap:10px;min-height:220px}.bookicon{width:44px;height:44px;border-radius:13px;background:#e1f3e9;color:#11633f;display:grid;place-items:center;font-size:22px}.book h3{margin:0;font-size:1.05rem}.book p{margin:0;line-height:1.5}.meta{font-size:12px;color:var(--muted,#718078)}.actions{display:flex;gap:8px;margin-top:auto;flex-wrap:wrap}.primary{background:#117c55!important;color:white!important;border-color:#117c55!important}.panel{background:var(--card,#fff);border:1px solid var(--border,#dce6e0);border-radius:17px;padding:18px;margin:16px 0}.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.form textarea{min-height:76px;grid-column:1/-1}.hidden{display:none}.empty{padding:35px;text-align:center;color:var(--muted,#718078)}@media(max-width:600px){.form{grid-template-columns:1fr}.form textarea{grid-column:auto}}
-/* Refined responsive library layout */ .wrap{padding-top:30px}.top{padding:14px 16px;border:1px solid var(--la2-line);border-radius:18px;background:var(--la2-panel);box-shadow:var(--la2-shadow)}.hero h1{letter-spacing:-.045em}.hero p{max-width:680px;line-height:1.65}.tools{padding:12px;border:1px solid var(--la2-line);border-radius:17px;background:var(--la2-panel);box-shadow:var(--la2-shadow)}.book{box-shadow:var(--la2-shadow);transition:transform .18s ease,border-color .18s ease}.book:hover{transform:translateY(-3px);border-color:var(--la2-accent)}.bookicon{background:color-mix(in srgb,var(--la2-accent) 13%,var(--la2-panel));color:var(--la2-accent)}.empty{border:1px dashed var(--la2-line);border-radius:16px;grid-column:1/-1}
-/* Consistent, touch-friendly navigation across student pages */
-.social-header{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:clamp(10px,2vw,22px);min-height:68px;padding:10px 14px;margin:0 0 24px;background:var(--la2-panel,var(--card,#fff));border:1px solid var(--la2-line,var(--border,#dce6e0));border-radius:18px;box-shadow:var(--la2-shadow,0 8px 24px #102a1b0c)}
-.brandmark{display:inline-flex;align-items:center;gap:11px;min-width:0;text-decoration:none;color:inherit}.brand-icon{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:13px;background:var(--la2-accent,#117c55);color:#fff;font-size:19px;font-weight:900;box-shadow:0 4px 12px #117c5526}.brandmark strong{display:block;font-size:15px;line-height:1.15;letter-spacing:.01em}.brandmark small{display:block;margin-top:4px;font-size:9px;line-height:1;letter-spacing:1.35px;font-weight:750;color:var(--muted,#718078)}
-.social-header .links{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:nowrap}.social-header .links a{width:42px;height:42px;min-width:42px;flex:0 0 42px;display:grid;place-items:center;padding:0;border:1px solid transparent;border-radius:13px;background:transparent;color:var(--muted,#718078);text-decoration:none;transition:background .18s ease,color .18s ease,border-color .18s ease}.social-header .links a:hover,.social-header .links a:focus-visible{background:var(--surface,#f2f7f4);color:var(--la2-accent,#117c55);border-color:var(--la2-line,var(--border,#dce6e0));outline:none}.social-header .links a[aria-current=page]{background:color-mix(in srgb,var(--la2-accent,#117c55) 11%,var(--la2-panel,#fff));color:var(--la2-accent,#117c55);border-color:color-mix(in srgb,var(--la2-accent,#117c55) 22%,transparent)}.social-header .links svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}.social-header .la2-theme-toggle{width:42px;height:42px;min-width:42px;margin:0;border-radius:13px;display:grid;place-items:center;justify-self:end}
-@media(max-width:520px){.social-header{grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:9px 10px;min-height:62px;margin-bottom:18px}.brand-icon{width:38px;height:38px;flex-basis:38px}.social-header .links{grid-column:1/-1;grid-row:2;justify-content:space-between;border-top:1px solid var(--la2-line,var(--border,#dce6e0));padding-top:7px}.social-header .links a{width:40px;height:40px;min-width:40px;flex-basis:40px}.social-header .la2-theme-toggle{grid-column:2;grid-row:1}.social-header .links svg{width:19px;height:19px}}
-</style></head><body><main class="wrap">
-<header class="social-header"><a class="brandmark" href="./index.html"><span class="brand-icon">L</span><span><strong>LA2</strong><small>COACHING CENTER</small></span></a><nav class="links" aria-label="Main navigation"><a href="./index.html" title="Home" aria-label="Home"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 10.8 12 3l9 7.8M5.5 9.5V21h13V9.5M9 21v-7h6v7"/></svg></a><a href="./community.html" title="Community" aria-label="Community"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></a><a href="./inbox.html" title="Inbox" aria-label="Inbox"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4h16v16H4zM4 13h4l2 3h4l2-3h4"/></svg></a><a href="./profile.html" title="Profile" aria-label="Profile"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 21a8 8 0 0 0-16 0M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8"/></svg></a></nav><button class="la2-theme-toggle" type="button" aria-label="Switch theme" title="Switch theme"></button></header>
-<section class="hero"><h1>Digital Library</h1><p class="muted">Find reading materials, recommended textbooks, revision notes and JAMB/WAEC resources in one place.</p></section>
-<div class="tools"><input id="search" placeholder="Search title, author or topic…"><select id="subject"><option value="">All subjects</option><option>Mathematics</option><option>English Language</option><option>Physics</option><option>Chemistry</option><option>Biology</option><option>Economics</option><option>Government</option><option>Literature</option><option>Other</option></select><select id="exam"><option value="">All programmes</option><option>JAMB</option><option>WAEC</option><option>General</option></select><button class="btn" id="savedOnly">☆ Bookmarks</button></div>
-<section class="panel" id="manage" data-tutor-only="true"><h3 style="margin-top:0">Add a library resource</h3><div class="form"><input id="title" placeholder="Book or resource title"><input id="author" placeholder="Author / publisher"><input id="bookSubject" placeholder="Subject"><select id="bookExam"><option>General</option><option>JAMB</option><option>WAEC</option></select><input id="url" type="url" placeholder="PDF or reading link (https://…)"><input id="type" placeholder="Resource type e.g. Textbook, Notes"><textarea id="description" placeholder="Short description"></textarea></div><button class="btn primary" id="addBook">＋ Publish resource</button><span class="muted" id="manageStatus"></span></section>
-<div class="grid" id="books"><div class="empty">Loading library…</div></div>
+:root{--lib-green:#087451;--lib-deep:#082d25;--lib-mint:#e9f6ef;--lib-line:var(--la2-line,var(--border,#dce7e0));--lib-card:var(--la2-panel,var(--card,#fff))}
+*{box-sizing:border-box}body{margin:0;background:var(--bg,#f4f8f5);color:var(--text,#17231e);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{width:min(1160px,100%);margin:auto;padding:22px 18px 70px}
+.social-header{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:16px;min-height:68px;padding:10px 14px;margin-bottom:24px;background:var(--lib-card);border:1px solid var(--lib-line);border-radius:19px;box-shadow:var(--la2-shadow,0 10px 28px #102a1b0c)}
+.brandmark{display:flex;align-items:center;gap:11px;text-decoration:none;color:inherit}.brand-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:14px;background:var(--lib-green);color:white;font-weight:900;font-size:19px}.brandmark strong{display:block;font-size:15px}.brandmark small{display:block;font-size:9px;letter-spacing:1.3px;color:var(--muted);font-weight:800}
+.links{display:flex;gap:5px}.links a{width:40px;height:40px;display:grid;place-items:center;border-radius:12px;color:var(--muted);text-decoration:none}.links a:hover,.links a[aria-current=page]{background:var(--lib-mint);color:var(--lib-green)}.links svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.la2-theme-toggle{width:42px;height:42px;border-radius:13px}
+.hero{position:relative;overflow:hidden;padding:34px clamp(20px,4vw,42px);border-radius:26px;background:radial-gradient(circle at 90% 10%,#2b9874 0,transparent 33%),linear-gradient(125deg,#082d25,#0c6047 72%,#0a7653);color:white;box-shadow:0 18px 42px #063c2a25}
+.hero:after{content:"";position:absolute;width:220px;height:220px;border:1px solid #ffffff24;border-radius:50%;right:5%;bottom:-150px;box-shadow:0 0 0 28px #ffffff0c,0 0 0 58px #ffffff08}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;padding:7px 11px;border:1px solid #ffffff35;border-radius:99px;background:#ffffff12;font-size:11px;letter-spacing:1.1px;font-weight:800;text-transform:uppercase}
+.hero h1{position:relative;z-index:1;font-size:clamp(30px,5vw,48px);line-height:1.08;letter-spacing:-1.8px;margin:17px 0 10px}.hero p{position:relative;z-index:1;max-width:640px;color:#d9eee5;line-height:1.65;margin:0;font-size:15px}
+.hero-stats{position:relative;z-index:1;display:flex;gap:20px;flex-wrap:wrap;margin-top:24px}.stat{font-size:12px;color:#d8eee5}.stat strong{display:block;color:white;font-size:19px}
+.toolbar{display:grid;grid-template-columns:minmax(180px,1fr) 190px 160px auto;gap:10px;margin:20px 0 14px;padding:12px;background:var(--lib-card);border:1px solid var(--lib-line);border-radius:18px;box-shadow:var(--la2-shadow)}
+.control{width:100%;min-width:0;border:1px solid var(--lib-line);border-radius:12px;padding:12px 13px;background:var(--bg,#fff);color:inherit;font:inherit;outline:none}.control:focus{border-color:var(--lib-green);box-shadow:0 0 0 3px #0b80551a}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;padding:10px 14px;border:1px solid var(--lib-line);border-radius:12px;background:var(--lib-card);color:inherit;font:700 13px system-ui;text-decoration:none;cursor:pointer}.btn.primary{background:var(--lib-green);border-color:var(--lib-green);color:#fff}.btn.soft{background:var(--lib-mint);border-color:#c9e7d6;color:#086344}.btn:disabled{opacity:.55;cursor:not-allowed}
+.section-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:24px 2px 12px}.section-row h2{font-size:18px;margin:0;letter-spacing:-.3px}.section-row p{margin:4px 0 0;color:var(--muted);font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,255px),1fr));gap:15px}
+.book{position:relative;display:flex;flex-direction:column;min-height:265px;padding:18px;border:1px solid var(--lib-line);border-radius:19px;background:var(--lib-card);box-shadow:var(--la2-shadow,0 8px 24px #102a1b0a);transition:transform .18s,border-color .18s}
+.book:hover{transform:translateY(-3px);border-color:#8cc8ad}.book-top{display:flex;align-items:center;justify-content:space-between;gap:10px}.book-icon{width:47px;height:47px;display:grid;place-items:center;border-radius:15px;background:var(--lib-mint);color:var(--lib-green);font-size:23px}.kind{padding:6px 9px;border-radius:99px;background:var(--bg,#f2f7f4);color:var(--muted);font-size:10px;font-weight:800}
+.book h3{font-size:16px;line-height:1.35;margin:15px 0 6px;letter-spacing:-.25px}.author{font-size:12px;color:var(--muted);margin:0 0 12px}.desc{font-size:13px;line-height:1.55;color:var(--muted);margin:0 0 15px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;margin-bottom:14px}.tag{font-size:10px;font-weight:750;padding:5px 8px;border-radius:8px;background:var(--bg,#f2f7f4);color:var(--muted)}
+.actions{display:flex;gap:8px}.actions .btn:first-child{flex:1}.save{min-width:43px;padding:9px}
+.empty{grid-column:1/-1;padding:40px 18px;text-align:center;border:1px dashed var(--lib-line);border-radius:18px;color:var(--muted);background:var(--lib-card)}
+.panel{margin-top:24px;padding:20px;border:1px solid var(--lib-line);border-radius:20px;background:var(--lib-card);box-shadow:var(--la2-shadow)}.panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:14px}.panel h2{margin:0;font-size:18px}.panel-head p{margin:5px 0 0;color:var(--muted);font-size:12px;line-height:1.5}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.field label{display:block;margin:0 0 6px;color:var(--muted);font-size:11px;font-weight:800}.field.full{grid-column:1/-1}.field textarea{min-height:82px;resize:vertical}.upload-choice{display:grid;grid-template-columns:1fr 1fr;gap:10px}.filebox{display:block;padding:13px;border:1px dashed #91bea8;border-radius:13px;background:var(--bg,#f6faf7);font-size:12px}.filebox input{display:block;width:100%;margin-top:8px;font:inherit}.hint{font-size:11px;color:var(--muted);line-height:1.5}.status{display:inline-block;margin-left:10px;color:var(--muted);font-size:12px;line-height:1.5}.hidden{display:none!important}
+@media(max-width:760px){.toolbar{grid-template-columns:1fr 1fr}.toolbar #search{grid-column:1/-1}.toolbar #savedOnly{grid-column:1/-1}.social-header{grid-template-columns:1fr auto}.links{grid-column:1/-1;grid-row:2;justify-content:space-around;border-top:1px solid var(--lib-line);padding-top:6px}.la2-theme-toggle{grid-column:2;grid-row:1}}
+@media(max-width:520px){.wrap{padding:12px 12px 48px}.hero{padding:25px 21px;border-radius:21px}.hero-stats{gap:13px}.toolbar{padding:9px;gap:8px}.control{padding:11px 10px;font-size:13px}.form,.upload-choice{grid-template-columns:1fr}.field.full{grid-column:auto}.panel{padding:15px}.book{min-height:0}}
+</style></head>
+<body><main class="wrap">
+<header class="social-header">
+<a class="brandmark" href="./index.html"><span class="brand-icon">L</span><span><strong>LA2</strong><small>COACHING CENTER</small></span></a>
+<nav class="links" aria-label="Main navigation">
+<a href="./index.html" title="Home" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3 10.8 12 3l9 7.8M5.5 9.5V21h13V9.5M9 21v-7h6v7"/></svg></a>
+<a href="./community.html" title="Community" aria-label="Community"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></a>
+<a href="./inbox.html" title="Inbox" aria-label="Inbox"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 13h4l2 3h4l2-3h4"/></svg></a>
+<a href="./profile.html" title="Profile" aria-label="Profile"><svg viewBox="0 0 24 24"><path d="M20 21a8 8 0 0 0-16 0M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8"/></svg></a>
+</nav><button class="la2-theme-toggle" type="button" aria-label="Switch theme" title="Switch theme"></button>
+</header>
+<section class="hero">
+<span class="eyebrow">✦ LA2 learning resources</span>
+<h1>Your study space.<br>All in one library.</h1>
+<p>Explore recommended textbooks, class notes and exam-preparation materials. Open supported PDFs right here and continue learning without losing your place.</p>
+<div class="hero-stats"><div class="stat"><strong id="resourceCount">—</strong>Resources</div><div class="stat"><strong id="pdfCount">—</strong>PDF books</div><div class="stat"><strong>JAMB · WAEC</strong>Exam ready</div></div>
+</section>
+<section class="toolbar" aria-label="Library filters">
+<input class="control" id="search" type="search" placeholder="Search title, author or topic…" autocomplete="off">
+<select class="control" id="subject"><option value="">All subjects</option><option>Mathematics</option><option>English Language</option><option>Physics</option><option>Chemistry</option><option>Biology</option><option>Economics</option><option>Government</option><option>Literature</option><option>Other</option></select>
+<select class="control" id="exam"><option value="">All programmes</option><option>JAMB</option><option>WAEC</option><option>General</option></select>
+<button class="btn" id="savedOnly" type="button">☆ Saved books</button>
+</section>
+<div class="section-row"><div><h2 id="listHeading">Explore resources</h2><p id="listSub">Choose a resource to start reading.</p></div><span class="hint" id="resultCount"></span></div>
+<section class="grid" id="books" aria-live="polite"><div class="empty">Loading your library…</div></section>
+<section class="panel" id="manage" data-tutor-only="true">
+<div class="panel-head"><div><h2>＋ Add a library resource</h2><p>Upload a PDF to make it readable inside LA2, or add an external website link.</p></div><span class="kind">TUTOR DESK</span></div>
+<div class="form">
+<div class="field"><label for="title">BOOK / RESOURCE TITLE</label><input class="control" id="title" placeholder="e.g. Essential Mathematics for JAMB"></div>
+<div class="field"><label for="author">AUTHOR / PUBLISHER</label><input class="control" id="author" placeholder="Author or publisher"></div>
+<div class="field"><label for="bookSubject">SUBJECT</label><input class="control" id="bookSubject" placeholder="e.g. Mathematics"></div>
+<div class="field"><label for="bookExam">EXAM / PROGRAMME</label><select class="control" id="bookExam"><option>General</option><option>JAMB</option><option>WAEC</option></select></div>
+<div class="field full"><label>RESOURCE FILE OR READING LINK</label><div class="upload-choice">
+<label class="filebox">Upload a PDF (up to 50 MB)<input id="pdfFile" type="file" accept="application/pdf,.pdf"><span class="hint">Students can read uploaded PDFs in the built-in reader.</span></label>
+<div><label class="filebox">Or paste an external HTTPS link<input class="control" id="url" type="url" placeholder="https://example.com/resource"></label><p class="hint">External links remain available when a PDF is not uploaded.</p></div>
+</div></div>
+<div class="field full"><label for="type">RESOURCE TYPE</label><input class="control" id="type" placeholder="e.g. Textbook, Past Questions, Class Notes"></div>
+<div class="field full"><label for="description">SHORT DESCRIPTION</label><textarea class="control" id="description" placeholder="What will students learn from this resource?"></textarea></div>
+</div>
+<div style="margin-top:14px"><button class="btn primary" id="addBook" type="button">Publish resource</button><span class="status" id="manageStatus" role="status"></span></div>
+</section>
 </main>
 <script type="module">
-import {auth,db} from "./firebase-config.js";import {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";import {collection,query,onSnapshot,addDoc,serverTimestamp,orderBy} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-const $=id=>document.getElementById(id);let all=[],saved=new Set(JSON.parse(localStorage.getItem("la2-library-saved")||"[]")),onlySaved=false;
+import {auth,db} from "./firebase-config.js";
+import {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import {collection,query,onSnapshot,addDoc,serverTimestamp,orderBy} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+const $=id=>document.getElementById(id);
+let all=[],saved=new Set();try{saved=new Set(JSON.parse(localStorage.getItem("la2-library-saved")||"[]"))}catch{}
+let onlySaved=false;
 const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function render(){const q=$("search").value.toLowerCase(),sub=$("subject").value,exam=$("exam").value;const rows=all.filter(b=>(!onlySaved||saved.has(b.id))&&(!sub||b.subject===sub)&&(!exam||b.exam===exam)&&[b.title,b.author,b.description,b.subject].join(" ").toLowerCase().includes(q));$("books").innerHTML=rows.map(b=>'<article class="book"><div class="bookicon">▤</div><div class="meta">'+esc(b.subject||"General")+' · '+esc(b.exam||"General")+' · '+esc(b.type||"Reading")+'</div><h3>'+esc(b.title)+'</h3><p class="meta">By '+esc(b.author||"LA2 Tutor")+'</p><p>'+esc(b.description||"Open this resource to start reading.")+'</p><div class="actions"><a class="btn primary" href="'+esc(b.url)+'" target="_blank" rel="noopener">Open resource ↗</a><button class="btn" data-save="'+esc(b.id)+'">'+(saved.has(b.id)?"★ Saved":"☆ Save")+'</button></div></article>').join("")||'<div class="empty">No resources match this search yet. Tutors can add materials here.</div>'}
-["search","subject","exam"].forEach(id=>$(id).addEventListener("input",render));$("savedOnly").onclick=()=>{onlySaved=!onlySaved;$("savedOnly").textContent=onlySaved?"★ All resources":"☆ Bookmarks";render()};$("books").addEventListener("click",e=>{const b=e.target.closest("[data-save]");if(!b)return;const id=b.dataset.save;saved.has(id)?saved.delete(id):saved.add(id);localStorage.setItem("la2-library-saved",JSON.stringify([...saved]));render()});
-$("addBook").onclick=async()=>{const title=$("title").value.trim(),url=$("url").value.trim();if(!title||!/^https:\/\//i.test(url)){ $("manageStatus").textContent="Add a title and a secure https:// link.";return;}try{await addDoc(collection(db,"libraryBooks"),{title,author:$("author").value.trim(),subject:$("bookSubject").value.trim()||"Other",exam:$("bookExam").value,description:$("description").value.trim(),url,type:$("type").value.trim()||"Reading",createdBy:auth.currentUser.uid,createdAt:serverTimestamp()});$("manageStatus").textContent="Resource published.";["title","author","bookSubject","url","type","description"].forEach(id=>$(id).value="");}catch(e){$("manageStatus").textContent="Could not publish: "+e.message}};
-onAuthStateChanged(auth,u=>{if(!u)return;onSnapshot(query(collection(db,"libraryBooks"),orderBy("createdAt","desc")),s=>{all=s.docs.map(d=>({id:d.id,...d.data()}));render()},e=>$("books").innerHTML='<div class="empty">Library could not load: '+esc(e.message)+'</div>')});
-</script><script defer src="./theme.js"></script></body></html>
+function isPdf(b){return /\.pdf(?:$|[?#])/i.test(String(b.url||""))||/pdf/i.test(String(b.type||""))}
+function render(){
+ const q=$("search").value.trim().toLowerCase(),sub=$("subject").value,exam=$("exam").value;
+ const rows=all.filter(b=>(!onlySaved||saved.has(b.id))&&(!sub||String(b.subject||"")===sub)&&(!exam||String(b.exam||"")===exam)&&[b.title,b.author,b.description,b.subject,b.type].join(" ").toLowerCase().includes(q));
+ $("resourceCount").textContent=all.length;$("pdfCount").textContent=all.filter(isPdf).length;$("resultCount").textContent=rows.length+" shown";
+ $("listHeading").textContent=onlySaved?"Your saved resources":"Explore resources";
+ $("books").innerHTML=rows.map(b=>{
+  const pdf=isPdf(b),readerUrl="reader.html?url="+encodeURIComponent(b.url)+"&title="+encodeURIComponent(b.title||"LA2 Resource");
+  const open=pdf?'<a class="btn primary" href="'+esc(readerUrl)+'">Read in LA2 →</a>':'<a class="btn primary" href="'+esc(b.url)+'" target="_blank" rel="noopener noreferrer">Open resource ↗</a>';
+  return '<article class="book"><div class="book-top"><span class="book-icon">'+(pdf?'▤':'↗')+'</span><span class="kind">'+(pdf?'PDF · IN-SITE READER':'ONLINE RESOURCE')+'</span></div><h3>'+esc(b.title||"Untitled resource")+'</h3><p class="author">By '+esc(b.author||"LA2 Tutor")+'</p><p class="desc">'+esc(b.description||"Open this resource to start learning.")+'</p><div class="tags"><span class="tag">'+esc(b.subject||"General")+'</span><span class="tag">'+esc(b.exam||"General")+'</span><span class="tag">'+esc(b.type||"Reading")+'</span></div><div class="actions">'+open+'<button class="btn save" type="button" data-save="'+esc(b.id)+'" aria-label="Save resource">'+(saved.has(b.id)?"★":"☆")+'</button></div></article>';
+ }).join("")||'<div class="empty">'+(onlySaved?"You have not saved any resources yet.":"No resources match your search. Try another subject or search term.")+'</div>';
+}
+["search","subject","exam"].forEach(id=>$(id).addEventListener("input",render));
+$("savedOnly").addEventListener("click",()=>{onlySaved=!onlySaved;$("savedOnly").textContent=onlySaved?"← All resources":"☆ Saved books";render()});
+$("books").addEventListener("click",e=>{const btn=e.target.closest("[data-save]");if(!btn)return;const id=btn.dataset.save;saved.has(id)?saved.delete(id):saved.add(id);localStorage.setItem("la2-library-saved",JSON.stringify([...saved]));render()});
+$("addBook").addEventListener("click",async()=>{
+ const title=$("title").value.trim(),file=$("pdfFile").files?.[0],external=$("url").value.trim(),status=$("manageStatus"),button=$("addBook");
+ if(!title){status.textContent="Enter the resource title.";return}
+ if(!file&&!/^https:\/\//i.test(external)){status.textContent="Choose a PDF or enter a secure https:// link.";return}
+ if(file&&(file.type!=="application/pdf"&&!/\.pdf$/i.test(file.name))){status.textContent="Only PDF files are accepted.";return}
+ if(file&&file.size>50*1024*1024){status.textContent="This PDF is larger than 50 MB.";return}
+ if(file&&external){status.textContent="Choose a PDF upload or an external link, not both.";return}
+ button.disabled=true;button.textContent=file?"Uploading PDF…":"Publishing…";status.textContent=file?"Uploading securely to LA2 storage…":"Saving resource…";
+ try{
+  let url=external,type=$("type").value.trim()||"Reading";
+  if(file){
+   const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_").toLowerCase().slice(-100);
+   const idToken=await auth.currentUser.getIdToken();
+   const signResponse=await fetch("/api/library-upload-url",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+idToken},body:JSON.stringify({fileName:safeName,size:file.size,contentType:"application/pdf"})});
+   const signData=await signResponse.json().catch(()=>({}));
+   if(!signResponse.ok)throw new Error(signData.error||"Could not prepare the secure PDF upload.");
+   const uploadResponse=await fetch(signData.uploadUrl,{method:"PUT",headers:{"Content-Type":"application/pdf","x-upsert":"false"},body:file});
+   if(!uploadResponse.ok){const uploadError=await uploadResponse.text().catch(()=>"");throw new Error("Supabase upload failed ("+uploadResponse.status+"). "+uploadError.slice(0,180))}
+   url=signData.publicUrl;type=type==="Reading"?"PDF Textbook":type;
+  }
+  await addDoc(collection(db,"libraryBooks"),{title,author:$("author").value.trim(),subject:$("bookSubject").value.trim()||"Other",exam:$("bookExam").value,description:$("description").value.trim(),url,type,createdBy:auth.currentUser.uid,createdAt:serverTimestamp()});
+  status.textContent="Published successfully. Students can now access this resource.";
+  ["title","author","bookSubject","url","type","description"].forEach(id=>$(id).value="");$("pdfFile").value="";
+ }catch(e){console.error("Library publish failed",e);status.textContent="Could not publish: "+(e.message||"Please try again.");}
+ finally{button.disabled=false;button.textContent="Publish resource"}
+});
+onAuthStateChanged(auth,u=>{if(!u)return;onSnapshot(query(collection(db,"libraryBooks"),orderBy("createdAt","desc")),s=>{all=s.docs.map(d=>({id:d.id,...d.data()}));render()},e=>{$("books").innerHTML='<div class="empty">Library could not load: '+esc(e.message)+'</div>'})});
+</script>
+<script defer src="./theme.js"></script>
+</body></html>
