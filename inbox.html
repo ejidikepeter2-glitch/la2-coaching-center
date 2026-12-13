@@ -240,7 +240,7 @@ function formatAIMessage(text){
   if(b||o){flushPara();const typ=o?"ol":"ul";if(listType&&listType!==typ)flushList();listType=typ;listItems.push((b||o)[1]);continue;}
   flushList();para.push(t);
  }
- if(code){const diagram=rightTriangleDiagram(codeLines);blocks.push(diagram||("<pre><code>"+safe(codeLines.join("\n"))+"</code></pre>"));}
+ if(code){const diagram=chemicalEquationDiagram(codeLines)||rightTriangleDiagram(codeLines);blocks.push(diagram||("<pre><code>"+safe(codeLines.join("\n"))+"</code></pre>"));}
  flushAll();return '<div class="ai-answer-content">'+blocks.join("")+"</div>";
 }
 const fmt=t=>{try{return t?.toDate?t.toDate().toLocaleString():t?new Date(t).toLocaleString():"";}catch{return ""}};
