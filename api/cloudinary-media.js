@@ -32,7 +32,7 @@ export default async function handler(req, res) {
     if (action === "sign") {
       const timestamp = Math.floor(Date.now() / 1000);
       const id = `asset_${timestamp}_${Math.random().toString(36).slice(2, 12)}`;
-      const params = { folder, public_id: id, timestamp, type: "authenticated" };
+      const params = { public_id: folder + "/" + id, timestamp, type: "authenticated" };
       const signature = cloudinary.utils.api_sign_request(params, cloudinary.config().api_secret);
       return res.status(200).json({ ...params, signature, apiKey: cloudinary.config().api_key, cloudName: cloudinary.config().cloud_name, resourceType: isVideo ? "video" : "image" });
     }
