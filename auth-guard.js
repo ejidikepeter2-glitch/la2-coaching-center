@@ -102,7 +102,7 @@ onAuthStateChanged(auth, async (user) => {
     role,
     photoURL: user.photoURL || "",
     profileVisible: true,
-    showOnlineStatus: true,
+    showOnlineStatus: false,
     allowFriendRequests: true,
     updatedAt: serverTimestamp()
   };
@@ -121,7 +121,7 @@ onAuthStateChanged(auth, async (user) => {
       }
       const defaults = {};
       if (typeof existingData.profileVisible !== "boolean") defaults.profileVisible = true;
-      if (typeof existingData.showOnlineStatus !== "boolean") defaults.showOnlineStatus = true;
+      if (typeof existingData.showOnlineStatus !== "boolean") defaults.showOnlineStatus = false;
       if (typeof existingData.allowFriendRequests !== "boolean") defaults.allowFriendRequests = true;
       if (Object.keys(defaults).length) await setDoc(publicProfileRef, defaults, { merge: true });
     }
@@ -145,22 +145,31 @@ onAuthStateChanged(auth, async (user) => {
     }
   }
 
-  // Lightweight presence heartbeat: online means recently active in LA2.
-  const publishPresence = () => setDoc(publicProfileRef, {
-    isOnline: true,
-    lastSeenAt: serverTimestamp(),
-    updatedAt: serverTimestamp()
-  }, { merge: true }).catch(err => console.warn("LA2 presence update skipped:", err.message));
-  publishPresence();
-  const presenceTimer = window.setInterval(publishPresence, 60000);
+  // Presence is strictly opt-in.
+  let presenceTimer = null;
+  let presenceEnabled = false;
+  const publishPresence = () => {
+    if (!presenceEnabled || document.visibilityState === "hidden") return;
+    setDoc(publicProfileRef, { isOnline: true, lastSeenAt: serverTimestamp(), updatedAt: serverTimestamp() }, { merge: true }).catch(err => console.warn("Presence update skipped:", err.message));
+  };
   const markAway = () => {
+    if (!presenceEnabled) return;
     window.clearInterval(presenceTimer);
+    presenceTimer = null;
     setDoc(publicProfileRef, { isOnline: false, lastSeenAt: serverTimestamp(), updatedAt: serverTimestamp() }, { merge: true }).catch(() => {});
   };
-  window.addEventListener("pagehide", markAway, { once: true });
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") publishPresence();
-  });
+  try {
+    const prefs = await getDoc(publicProfileRef);
+    presenceEnabled = prefs.exists() && prefs.data().showOnlineStatus === true;
+  } catch (e) { presenceEnabled = false; }
+  if (presenceEnabled) {
+    publishPresence();
+    presenceTimer = window.setInterval(publishPresence, 60000);
+    window.addEventListener("pagehide", markAway, { once: true });
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") publishPresence(); else markAway(); });
+  } else {
+    await setDoc(publicProfileRef, { isOnline: false }, { merge: true }).catch(() => {});
+  }
 
   document.documentElement.style.visibility = "visible";
 
