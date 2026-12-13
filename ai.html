@@ -683,7 +683,7 @@
     function mathNodeToSpeech(node) {
       if (!node) return "";
       const tag = String(node.localName || "").toLowerCase();
-      const children = Array.from(node.children || []).map(mathNodeToSpeech).filter(Boolean);
+      const children = Array.from(node.children || []).filter(child => String(child.localName || "").toLowerCase() !== "annotation").map(mathNodeToSpeech).filter(Boolean);
       const joined = children.join(" ").replace(/\s+/g, " ").trim();
       const value = (node.textContent || "").trim();
       if (["math","semantics","mrow","mstyle","mpadded","mphantom"].includes(tag)) return joined;
