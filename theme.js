@@ -1,5 +1,7 @@
 (function(){
   "use strict";
+  const pageName=(location.pathname.split("/").pop()||"").toLowerCase();
+  const isAuthPage=pageName==="login.html"||pageName==="signup.html"||pageName==="register.html";
   const key="la2-color-mode";
   const icons={
     sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>',
@@ -25,7 +27,7 @@
   function setMode(mode){document.documentElement.dataset.theme=mode;const themeMeta=document.querySelector('meta[name="theme-color"]');if(themeMeta)themeMeta.setAttribute("content",mode==="dark"?"#101715":"#f3f6f4");try{localStorage.setItem(key,mode)}catch(e){};document.querySelectorAll(".la2-theme-toggle").forEach(b=>{const next=mode==="dark"?"light":"dark";b.innerHTML=svg(next==="dark"?"moon":"sun");b.title="Switch to "+next+" mode";b.setAttribute("aria-label",b.title);});}
   let initial="light";try{initial=localStorage.getItem(key)|| (matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}catch(e){}setMode(initial);
   function addUniversalHeader(){
-    if(document.querySelector(".social-header")||document.querySelector(".la2-global-header")||!document.body)return;
+    if(isAuthPage||document.querySelector(".social-header")||document.querySelector(".la2-global-header")||!document.body)return;
     const header=document.createElement("header");header.className="la2-global-header";
     header.innerHTML='<button class="la2-global-menu" type="button" aria-label="Open LA2 navigation" aria-expanded="false">☰</button><a class="la2-global-brand" href="./index.html"><span class="la2-global-mark">L</span><span><strong>LA2</strong><small>COACHING CENTER</small></span></a><div class="la2-global-actions"><button class="la2-global-search" type="button" aria-label="Search LA2 pages" title="Search pages">⌕</button><button class="la2-theme-toggle" type="button" aria-label="Switch theme" title="Switch theme"></button></div>';
     const backdrop=document.createElement("div");backdrop.className="la2-global-backdrop";backdrop.hidden=true;
@@ -41,6 +43,7 @@
     document.body.insertBefore(header,document.body.firstChild);document.body.append(backdrop,panel);setMode(document.documentElement.dataset.theme);
   }
   function addThemeControl(){
+    if(isAuthPage)return;
     const host=document.querySelector(".menu-theme-host, header nav, header .nav-links, .top, header, .wrap");
     if(!host||document.querySelector(".la2-theme-toggle"))return;
     const b=document.createElement("button");b.type="button";b.className="la2-theme-toggle";if(host.classList.contains("wrap"))b.classList.add("la2-floating-theme");b.addEventListener("click",()=>setMode(document.documentElement.dataset.theme==="dark"?"light":"dark"));b.dataset.themeBound="yes";
@@ -58,7 +61,7 @@
       [/sign out|log out/i,"logout"],[/refresh|reload/i,"refresh"],[/send/i,"send"],[/clear|delete|remove/i,"trash"],[/new chat|new lesson|add/i,"plus"],[/photo|attach|upload/i,"camera"],[/search|filter/i,"search"],[/mark .*complete|save|publish|submit/i,"check"],[/start|enter|open|launch|preview|take cbt/i,"play"],[/home/i,"home"],[/online class|classroom|lesson/i,"book"],[/study room|peer|student/i,"users"],[/ai tutor|assistant/i,"bot"],[/cbt|exam|assessment/i,"file"]
     ];
     document.querySelectorAll("button,.btn,.nav-link,.card-link").forEach(el=>{
-      if(el.classList.contains("la2-theme-toggle")||el.querySelector(".la2-icon")||el.querySelector("svg"))return;
+      if(el.classList.contains("la2-theme-toggle")||el.querySelector(".la2-icon,svg,i,[data-lucide],[class*=\"icon\"],[class*=\"Icon\"]"))return;
       const label=(el.getAttribute("aria-label")||el.getAttribute("title")||el.textContent||"").trim();
       if(!label)return;
       const match=rules.find(([re])=>re.test(label));if(!match)return;
@@ -70,5 +73,5 @@
       }
     });
   }
-  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>{addUniversalHeader();addThemeControl();bindThemeToggles();addButtonIcons()});else{addUniversalHeader();addThemeControl();bindThemeToggles();addButtonIcons()}
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>{if(!isAuthPage){addUniversalHeader();addThemeControl();bindThemeToggles();addButtonIcons()}});else if(!isAuthPage){addUniversalHeader();addThemeControl();bindThemeToggles();addButtonIcons()}
 })();
