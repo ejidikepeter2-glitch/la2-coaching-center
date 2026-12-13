@@ -388,7 +388,33 @@
     }
   </style>
   <link rel="stylesheet" href="./theme.css">
-</head>
+<style>
+/* Tutor studio theme and layout refinement */
+html[data-theme] body{background:var(--la2-bg)!important;color:var(--la2-text)!important;padding:18px 14px 50px}
+.wrap{max-width:1200px;gap:18px}
+header.glass,.glass.panel{background:var(--la2-panel)!important;border:1px solid var(--la2-line)!important;box-shadow:var(--la2-shadow)!important}
+header.glass{padding:12px 16px}.brand{color:var(--la2-text)!important}.brand-title{color:var(--la2-text)!important}.brand-sub{color:var(--la2-muted)!important}
+.nav-link{color:var(--la2-muted)!important}.nav-link:hover,.nav-link.active{background:color-mix(in srgb,var(--la2-accent) 13%,var(--la2-panel))!important;color:var(--la2-accent)!important}
+#studioSection>.glass{padding:22px}.tutor-bar{background:var(--la2-panel-soft)!important;border-color:var(--la2-line)!important}.tutor-email,.subtitle{color:var(--la2-muted)!important}
+.tutor-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 20px}
+.tutor-metric{padding:15px 18px;border:1px solid var(--la2-line);border-radius:16px;background:var(--la2-panel-soft)}
+.tutor-metric strong{display:block;color:var(--la2-text);font-size:1.5rem}.tutor-metric span{font-size:.75rem;color:var(--la2-muted)}
+.studio-grid{gap:22px}.studio-grid>div{min-width:0}.pill{background:color-mix(in srgb,var(--la2-accent) 12%,var(--la2-panel));border-color:var(--la2-line);color:var(--la2-accent)}
+h1,h2,h3{color:var(--la2-text)}label{color:var(--la2-muted)!important}
+input,select,textarea{background:var(--la2-panel-soft)!important;color:var(--la2-text)!important;border-color:var(--la2-line)!important}
+input::placeholder,textarea::placeholder{color:var(--la2-muted)!important;opacity:.8}
+input:focus,select:focus,textarea:focus{border-color:var(--la2-accent)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--la2-accent) 14%,transparent)}
+.btn{background:var(--la2-accent)!important;border-color:var(--la2-accent)!important;color:#fff!important;box-shadow:none!important}
+.btn.soft{background:var(--la2-panel-soft)!important;border-color:var(--la2-line)!important;color:var(--la2-text)!important}
+.btn.danger{background:color-mix(in srgb,#dc4545 13%,var(--la2-panel))!important;border-color:color-mix(in srgb,#dc4545 40%,var(--la2-line))!important;color:#d94a4a!important}
+.class-item{background:var(--la2-panel-soft)!important;border-color:var(--la2-line)!important}.class-item h3{color:var(--la2-text)!important}.class-item p{color:var(--la2-muted)!important}
+.subj-badge{background:color-mix(in srgb,var(--la2-accent) 14%,var(--la2-panel));color:var(--la2-accent)}
+.class-item-foot{border-color:var(--la2-line);color:var(--la2-muted)}
+.class-item-actions{display:flex;gap:7px;flex-wrap:wrap}.class-module{font-size:.75rem!important;font-weight:750;color:var(--la2-accent)!important}
+.status-msg.ok{color:#169b68!important}.status-msg.err,.error-text{color:#d94a4a!important}
+@media(max-width:700px){body{padding:12px 10px 40px}.tutor-overview{gap:8px}.tutor-metric{padding:12px}.tutor-metric strong{font-size:1.25rem}.studio-grid{grid-template-columns:minmax(0,1fr)}#studioSection>.glass{padding:16px}.tutor-bar{align-items:flex-start}.nav-links{width:100%;justify-content:space-between}}
+@media(max-width:420px){.tutor-overview{grid-template-columns:1fr 1fr}.tutor-metric:last-child{grid-column:1/-1}.class-item-foot{align-items:flex-start;flex-direction:column}}
+</style></head>
 <body>
   <div class="orb orb-1"></div>
   <div class="orb orb-2"></div>
