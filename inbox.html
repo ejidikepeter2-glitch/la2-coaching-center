@@ -226,7 +226,7 @@ async function send(){
    const visibleText=text||label;
    const msg=await addDoc(collection(db,"inboxThreads",active,"messages"),{
     senderUid:me.uid,senderName:me.displayName||me.email||"LA2 member",text:visibleText,
-    mediaUrl:media.downloadUrl,mediaPath:media.storagePath,mediaType:media.mediaType,mediaName:media.name,mediaMimeType:media.mimeType,mediaProvider:"cloudinary",
+    mediaUrl:media.downloadUrl,mediaPath:media.storagePath,mediaType:media.mediaType,mediaName:media.name,mediaMimeType:media.mimeType,
     createdAt:serverTimestamp(),readBy:[me.uid],...(seconds?{expiresAt:Timestamp.fromMillis(Date.now()+seconds*1000)}:{})
    });
    const updates={lastMessage:(asksAI?"✦ @AI · ":"")+(media.mediaType==="video"?"🎥 Video":"📷 Photo"),lastMessageAt:serverTimestamp(),updatedAt:serverTimestamp(),["unreadCounts."+me.uid]:0};
@@ -266,7 +266,7 @@ async function send(){
     }catch(photoLookupError){console.warn("Recent photo lookup unavailable",photoLookupError);}
    }
    const mime=photo?.mediaMimeType||(/\.png$/i.test(photo?.mediaPath||"")?"image/png":/\.webp$/i.test(photo?.mediaPath||"")?"image/webp":"image/jpeg");
-   await askAI(clean||"Please read the most recent photo I sent in this conversation and solve the question step by step.",photo?{provider:photo.mediaProvider||"firebase",publicId:photo.mediaPath,storagePath:photo.mediaPath,mimeType:mime,threadId:active}:null);
+   await askAI(clean||"Please read the most recent photo I sent in this conversation and solve the question step by step.",photo?{provider:photo.mediaPath.startsWith("la2/")?"cloudinary":"firebase",publicId:photo.mediaPath,storagePath:photo.mediaPath,mimeType:mime,threadId:active}:null);
   }
  }catch(e){$("status").textContent="Could not send: "+e.message;}
  finally{$("sendBtn").disabled=false;}
