@@ -25,7 +25,7 @@
   function setMode(mode){document.documentElement.dataset.theme=mode;const themeMeta=document.querySelector('meta[name="theme-color"]');if(themeMeta)themeMeta.setAttribute("content",mode==="dark"?"#101715":"#f3f6f4");try{localStorage.setItem(key,mode)}catch(e){};document.querySelectorAll(".la2-theme-toggle").forEach(b=>{const next=mode==="dark"?"light":"dark";b.innerHTML=svg(next==="dark"?"moon":"sun");b.title="Switch to "+next+" mode";b.setAttribute("aria-label",b.title);});}
   let initial="light";try{initial=localStorage.getItem(key)|| (matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}catch(e){}setMode(initial);
   function addThemeControl(){
-    const host=document.querySelector("header nav, header .nav-links, .top, header, .wrap");
+    const host=document.querySelector(".menu-theme-host, header nav, header .nav-links, .top, header, .wrap");
     if(!host||document.querySelector(".la2-theme-toggle"))return;
     const b=document.createElement("button");b.type="button";b.className="la2-theme-toggle";if(host.classList.contains("wrap"))b.classList.add("la2-floating-theme");b.addEventListener("click",()=>setMode(document.documentElement.dataset.theme==="dark"?"light":"dark"));
     host.appendChild(b);setMode(document.documentElement.dataset.theme);
