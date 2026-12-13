@@ -145,6 +145,28 @@ body{background:var(--la2-bg,#f4f6f8)!important}.wrap{max-width:1200px;padding:0
 }
 
   .chat-settings .disappear-confirm{width:38px;min-width:38px;align-self:flex-end;padding:0!important}
+
+/* WhatsApp-style focused mobile chat and compact long messages */
+.message-content.is-collapsed{max-height:230px;overflow:hidden;position:relative;mask-image:linear-gradient(to bottom,#000 78%,transparent 100%);-webkit-mask-image:linear-gradient(to bottom,#000 78%,transparent 100%)}
+.message-content:not(.is-collapsed){max-height:none;overflow:visible;mask-image:none;-webkit-mask-image:none}
+.message-expand{display:inline-flex;align-items:center;gap:5px;margin:7px 0 2px;padding:5px 0;border:0;background:transparent;color:var(--la2-accent,#16845b);font:700 12px system-ui,sans-serif;cursor:pointer}
+@media(max-width:720px){
+ .layout.show-chat{position:fixed;inset:0;z-index:60;margin:0;padding:0;max-width:none;min-height:0;height:100dvh;background:var(--la2-bg,#f4f6f8);display:block}
+ .layout.show-chat .chatpanel{height:100%;min-height:0;border:0;border-radius:0;display:flex;overflow:hidden}
+ .layout.show-chat .chathead{position:relative;z-index:5;flex:none;min-height:68px;padding:8px 10px;background:var(--la2-panel,#fff);box-shadow:0 2px 8px #00000008}
+ .layout.show-chat .chathead>div:not(.chat-actions){min-width:0;overflow:hidden}
+ .layout.show-chat #chatName{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:34vw}
+ .layout.show-chat .chat-actions{gap:5px}
+ .layout.show-chat .chat-actions .icon-btn{width:36px;height:36px;flex:none}
+ .layout.show-chat .messages{flex:1;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain;padding:12px 10px}
+ .layout.show-chat .bubble{max-width:min(88%,560px);padding:10px 11px}
+ .layout.show-chat .group-message-body{max-width:88%}
+ .layout.show-chat .composer-tools{flex:none;padding:7px 10px 0}
+ .layout.show-chat .composer-tools .time{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .layout.show-chat .voice-preview,.layout.show-chat #chatMediaPreview{flex:none}
+ .layout.show-chat .composer{flex:none;position:relative;z-index:5;padding:8px 9px max(9px,env(safe-area-inset-bottom));background:var(--la2-panel,#fff);border-top:1px solid var(--la2-line)}
+ .layout.show-chat .composer textarea{min-height:44px;max-height:100px}
+}
 </style>
   <script type="module" src="./auth-guard.js"></script>
 </head>
@@ -256,12 +278,18 @@ function loadGroupMessageProfiles(arr,threadId){
  if(!ids.length)return;
  Promise.all(ids.map(async uid=>{try{const snap=await getDoc(doc(db,"publicProfiles",uid));groupProfileCache[uid]=snap.exists()?snap.data():{};}catch(e){groupProfileCache[uid]={};}})).then(()=>{if(active===threadId)renderConversationMessages(activeMessages,true,true);});
 }
+function compactMessageContent(html,rawText){
+ const source=String(rawText||"");
+ const long=source.length>850||source.split(/\\r?\\n/).length>10;
+ if(!long)return '<div class="message-content">'+html+'</div>';
+ return '<div class="message-content is-collapsed">'+html+'</div><button type="button" class="message-expand" data-expand-message aria-expanded="false">Read more ↓</button>';
+}
 function renderConversationMessages(arr,keepPosition=false,skipProfileLoad=false){
  const host=$("messages"),wasNearBottom=host.scrollHeight-host.scrollTop-host.clientHeight<140,oldHeight=host.scrollHeight,oldTop=host.scrollTop,thread=threads.find(t=>t.id===active),isGroup=!!thread?.groupName;
  $("messages").innerHTML=arr.map(m=>{
   if(m.systemMessage)return '<div class="system-message" role="note">'+safe(m.text||"Conversation setting changed")+'<span>'+safe(fmt(m.createdAt))+'</span></div>';
   const content=m.callEvent?callEventHtml(m):(m.mediaUrl?mediaMessageHtml(m):(m.audioBase64?audioMessageHtml(m):(m.deletedForEveryone?'<span class="deleted-message">This message was deleted</span>':(m.aiGenerated?formatAIMessage(m.text):studentMessageHtml(m.text)))));
-  const bubble='<div class="bubble '+(m.aiGenerated?'ai-bubble ':'')+(m.senderUid===me.uid?'mine':'')+'">'+(m.aiGenerated?'<div class="ai-tag">✦ LA2 AI TUTOR</div>':'')+content+(m.editedAt?'<span class="edited-label">edited</span>':'')+(!m.callEvent?'<div class="message-actions"><button type="button" data-share-message="'+safe(m.id)+'">Share</button><button type="button" data-message-delete-menu="'+safe(m.id)+'">Delete</button></div>':'')+(m.senderUid===me.uid&&!m.aiGenerated&&!m.audioBase64&&!m.mediaUrl&&!m.systemMessage?'<button class="message-edit" type="button" data-edit-message="'+safe(m.id)+'">Edit</button>':'')+'<div class="stamp">'+safe(m.aiGenerated?'AI Tutor':m.senderUid===me.uid?'You':m.senderName)+' · '+safe(fmt(m.createdAt))+messageTicksHtml(m)+'</div></div>';
+  const compactable=!m.callEvent&&!m.mediaUrl&&!m.audioBase64&&!m.deletedForEveryone;const displayedContent=compactable?compactMessageContent(content,m.text||''):content;const bubble='<div class="bubble '+(m.aiGenerated?'ai-bubble ':'')+(m.senderUid===me.uid?'mine':'')+'">'+(m.aiGenerated?'<div class="ai-tag">✦ LA2 AI TUTOR</div>':'')+displayedContent+(m.editedAt?'<span class="edited-label">edited</span>':'')+(!m.callEvent?'<div class="message-actions"><button type="button" data-share-message="'+safe(m.id)+'">Share</button><button type="button" data-message-delete-menu="'+safe(m.id)+'">Delete</button></div>':'')+(m.senderUid===me.uid&&!m.aiGenerated&&!m.audioBase64&&!m.mediaUrl&&!m.systemMessage?'<button class="message-edit" type="button" data-edit-message="'+safe(m.id)+'">Edit</button>':'')+'<div class="stamp">'+safe(m.aiGenerated?'AI Tutor':m.senderUid===me.uid?'You':m.senderName)+' · '+safe(fmt(m.createdAt))+messageTicksHtml(m)+'</div></div>';
   if(isGroup&&!m.aiGenerated&&m.senderUid){const mine=m.senderUid===me.uid,name=(groupProfileCache[m.senderUid]?.displayName||m.senderName||(mine?"You":"LA2 student"));return '<div class="group-message-row '+(mine?'mine':'')+'">'+(mine?'':groupMessageAvatar(m.senderUid,thread))+'<div class="group-message-body"><span class="group-message-name">'+safe(name)+'</span>'+bubble+'</div>'+(mine?groupMessageAvatar(m.senderUid,thread):'')+'</div>';}
   return bubble;
  }).join("")||'<div class="empty">Say hello to start this conversation.</div>';
@@ -359,7 +387,7 @@ function studentMessageHtml(raw){
  }
  return safe(text);
 }
-function renderAIHistory(){$("messages").innerHTML=aiHistory.map((m,i)=>'<div class="bubble '+(m.role==="user"?"mine":"ai-bubble")+'">'+(m.role==="assistant"?'<div class="ai-tag">✦ LA2 AI TUTOR</div>':'')+(m.imageAttached?'<div class="ai-question-tag">📷 Question image sent to LA2 AI</div>':'')+(m.audioBase64?audioMessageHtml(m):(m.role==="assistant"?formatAIMessage(m.text):safe(m.text)))+(m.role==="assistant"?aiToolsHtml(m.text):'')+'<div class="message-actions"><button type="button" data-ai-delete-index="'+i+'">Delete for me</button></div><div class="stamp">'+(m.role==="user"?"You":"LA2 AI")+' · '+safe(m.time||"")+'</div></div>').join("")||'<div class="empty">Welcome to LA2 AI Tutor. Let’s study together. Ask a JAMB, WAEC or NECO question, or attach a clear photo of it.</div>';wireVoicePlayers($("messages"));renderMathInMessages();$("messages").scrollTop=$("messages").scrollHeight;}
+function renderAIHistory(){$("messages").innerHTML=aiHistory.map((m,i)=>{const content=m.audioBase64?audioMessageHtml(m):(m.role==="assistant"?formatAIMessage(m.text):safe(m.text));const compactable=!m.audioBase64&&!m.imageAttached;return '<div class="bubble '+(m.role==="user"?"mine":"ai-bubble")+'">'+(m.role==="assistant"?'<div class="ai-tag">✦ LA2 AI TUTOR</div>':'')+(m.imageAttached?'<div class="ai-question-tag">📷 Question image sent to LA2 AI</div>':'')+(compactable?compactMessageContent(content,m.text||""):content)+(m.role==="assistant"?aiToolsHtml(m.text):'')+'<div class="message-actions"><button type="button" data-ai-delete-index="'+i+'">Delete for me</button></div><div class="stamp">'+(m.role==="user"?"You":"LA2 AI")+' · '+safe(m.time||"")+'</div></div>';}).join("")||'<div class="empty">Welcome to LA2 AI Tutor. Let’s study together. Ask a JAMB, WAEC or NECO question, or attach a clear photo of it.</div>';wireVoicePlayers($("messages"));renderMathInMessages();$("messages").scrollTop=$("messages").scrollHeight;}
 let olderMessageCursor=null,loadingOlderMessages=false,hasOlderMessages=false,forceChatBottom=true;
 async function loadOlderMessages(){
  if(active==="__ai__"||!active||!olderMessageCursor||loadingOlderMessages||!hasOlderMessages)return;
@@ -516,6 +544,7 @@ function speakAIAnswer(raw,button){
  button.textContent="⏹ Stop";button.onclick=()=>{speechSynthesis.cancel();button.textContent="🔊 Listen";button.onclick=null;};next();
 }
 $("messages").addEventListener("click",async e=>{
+ const expand=e.target.closest("[data-expand-message]");if(expand){const content=expand.previousElementSibling;if(content?.classList.contains("message-content")){const expanded=!content.classList.contains("is-collapsed");content.classList.toggle("is-collapsed",expanded);expand.textContent=expanded?"Read more ↓":"Read less ↑";expand.setAttribute("aria-expanded",String(!expanded));}return;}
  voicePlayerClick(e);
  
  const edit=e.target.closest("[data-edit-message]");
