@@ -1,6 +1,8 @@
 import { initializeApp, cert, getApps } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getStorage } from "firebase-admin/storage";
+import { v2 as cloudinary } from "cloudinary";
+import { getFirestore } from "firebase-admin/firestore";
 
 function getAdmin() {
   if (getApps().length) return getApps()[0];
@@ -19,22 +21,56 @@ export default async function handler(req, res) {
     const { message = "", subject = "General", history = [], image = null } = req.body || {};
     const cleanMessage = String(message || "").trim();
     let imagePart = null;
-    if (image) {
-      const storagePath = typeof image.storagePath === "string" ? image.storagePath : "";
+    if (image?.provider === "cloudinary") {
+      const publicId = typeof image.publicId === "string" ? image.publicId : "";
       const mimeType = typeof image.mimeType === "string" ? image.mimeType : "";
-      const prefix = "ai-question-images/" + decoded.uid + "/";
-      const fileName = storagePath.startsWith(prefix) ? storagePath.slice(prefix.length) : "";
-      if (!["image/jpeg", "image/png", "image/webp"].includes(mimeType) || !/^[A-Za-z0-9_-]+\.(jpg|png|webp)$/.test(fileName)) {
+      const threadId = typeof req.body?.threadId === "string" ? req.body.threadId : "";
+      const allowedMime = ["image/jpeg", "image/png", "image/webp"].includes(mimeType);
+      const prefix = threadId ? `la2/inbox/${threadId}/${decoded.uid}/` : `la2/ai/${decoded.uid}/`;
+      if (!allowedMime || !publicId.startsWith(prefix) || publicId.length > 500) {
         return res.status(400).json({ error: "Invalid or unauthorized question photo." });
       }
+      if (threadId) {
+        const thread = await getFirestore(app).collection("inboxThreads").doc(threadId).get();
+        if (!thread.exists || !Array.isArray(thread.data()?.participantUids) || !thread.data().participantUids.includes(decoded.uid)) {
+          return res.status(403).json({ error: "You must belong to this conversation to ask AI about its photo." });
+        }
+      }
+      if (!process.env.CLOUDINARY_URL) return res.status(500).json({ error: "CLOUDINARY_URL is not configured." });
+      cloudinary.config({ secure: true });
+      const signedUrl = cloudinary.url(publicId, { resource_type: "image", type: "authenticated", sign_url: true, secure: true });
+      const mediaResponse = await fetch(signedUrl);
+      if (!mediaResponse.ok) return res.status(400).json({ error: "The uploaded question photo could not be accessed. Please upload it again." });
+      const buffer = Buffer.from(await mediaResponse.arrayBuffer());
+      if (!buffer.length || buffer.length > 20 * 1024 * 1024) return res.status(400).json({ error: "The photo must be no larger than 20 MB." });
+      imagePart = { inlineData: { mimeType, data: buffer.toString("base64") } };
+    } else if (image) {
+      const storagePath = typeof image.storagePath === "string" ? image.storagePath : "";
+      const mimeType = typeof image.mimeType === "string" ? image.mimeType : "";
+      const threadId = typeof req.body?.threadId === "string" ? req.body.threadId : "";
+      const aiPrefix = "ai-question-images/" + decoded.uid + "/";
+      const inboxPrefix = threadId ? "inbox-media/" + threadId + "/" + decoded.uid + "/" : "";
+      const isTutorUpload = storagePath.startsWith(aiPrefix);
+      const isInboxUpload = !!threadId && storagePath.startsWith(inboxPrefix);
+      const fileName = isTutorUpload ? storagePath.slice(aiPrefix.length) : isInboxUpload ? storagePath.slice(inboxPrefix.length) : "";
+      if (!["image/jpeg", "image/png", "image/webp"].includes(mimeType) || !/^[A-Za-z0-9_-]+\.(jpe?g|png|webp)$/.test(fileName) || (!isTutorUpload && !isInboxUpload)) {
+        return res.status(400).json({ error: "Invalid or unauthorized question photo." });
+      }
+      if (isInboxUpload) {
+        const thread = await getFirestore(app).collection("inboxThreads").doc(threadId).get();
+        if (!thread.exists || !Array.isArray(thread.data()?.participantUids) || !thread.data().participantUids.includes(decoded.uid)) {
+          return res.status(403).json({ error: "You must belong to this conversation to ask AI about its photo." });
+        }
+      }
       const extension = fileName.split(".").pop();
-      if ((mimeType === "image/jpeg" && extension !== "jpg") || (mimeType === "image/png" && extension !== "png") || (mimeType === "image/webp" && extension !== "webp")) {
+      if ((mimeType === "image/jpeg" && !["jpg", "jpeg"].includes(extension)) || (mimeType === "image/png" && extension !== "png") || (mimeType === "image/webp" && extension !== "webp")) {
         return res.status(400).json({ error: "Photo type does not match its file extension." });
       }
       const file = getStorage(app).bucket().file(storagePath);
       const [metadata] = await file.getMetadata();
-      if (Number(metadata.size || 0) <= 0 || Number(metadata.size) > 20 * 1024 * 1024 || metadata.contentType !== mimeType) {
-        return res.status(400).json({ error: "The photo must be a valid JPG, PNG or WebP image no larger than 20 MB." });
+      if (Number(metadata.size || 0) <= 0 || Number(metadata.size) > 20 * 1024 * 1024 || metadata.contentType !== mimeType ||
+          (isInboxUpload && (metadata.metadata?.ownerUid !== decoded.uid || metadata.metadata?.threadId !== threadId))) {
+        return res.status(400).json({ error: "The photo must be your own valid JPG, PNG or WebP image no larger than 20 MB." });
       }
       const [buffer] = await file.download();
       imagePart = { inlineData: { mimeType, data: buffer.toString("base64") } };
