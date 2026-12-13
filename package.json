@@ -3,6 +3,7 @@
   "private": true,
   "dependencies": {
     "agora-token": "^2.0.7",
-    "firebase-admin": "^13.0.2"
+    "firebase-admin": "^13.0.2",
+    "cloudinary": "^2.7.0"
   }
 }
