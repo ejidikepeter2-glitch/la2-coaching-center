@@ -159,7 +159,10 @@ service cloud.firestore {
         request.resource.data.keys().hasOnly(["participantUids","participantNames","createdAt","updatedAt","lastMessage","lastMessageAt","unreadCounts"]);
       allow update: if member() &&
         request.resource.data.participantUids == resource.data.participantUids &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(["updatedAt","lastMessage","lastMessageAt","unreadCounts"]);
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(["updatedAt","lastMessage","lastMessageAt","unreadCounts","archivedBy","hiddenFor","disappearingSeconds"]) &&
+        (!("archivedBy" in request.resource.data) || request.resource.data.archivedBy is list) &&
+        (!("hiddenFor" in request.resource.data) || request.resource.data.hiddenFor is list) &&
+        (!("disappearingSeconds" in request.resource.data) || request.resource.data.disappearingSeconds in [0,86400,604800,2592000]);
       allow delete: if false;
       match /messages/{messageId} {
         function threadMember() {
@@ -176,7 +179,7 @@ service cloud.firestore {
           request.resource.data.text is string &&
           request.resource.data.text.size() > 0 &&
           request.resource.data.text.size() <= 4000 &&
-          request.resource.data.keys().hasOnly(["senderUid","senderName","text","createdAt","readBy","aiGenerated","audioBase64","audioMime","callEvent","callType","callStatus","durationSeconds"]) &&
+          request.resource.data.keys().hasOnly(["senderUid","senderName","text","createdAt","readBy","aiGenerated","audioBase64","audioMime","callEvent","callType","callStatus","durationSeconds","expiresAt"]) &&
           (!("callEvent" in request.resource.data) || (request.resource.data.callEvent == true && request.resource.data.callType in ["audio","video"] && request.resource.data.callStatus in ["completed","missed","declined"] && request.resource.data.durationSeconds is int && request.resource.data.durationSeconds >= 0 && request.resource.data.durationSeconds <= 86400)) &&
           (!("aiGenerated" in request.resource.data) || request.resource.data.aiGenerated == true) &&
           (!("audioBase64" in request.resource.data) ||
@@ -186,6 +189,8 @@ service cloud.firestore {
         allow update: if threadMember() && (
           (request.resource.data.diff(resource.data).affectedKeys().hasOnly(["readBy"]) &&
             request.auth.uid in request.resource.data.readBy) ||
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(["hiddenFor"]) && request.resource.data.hiddenFor is list && request.auth.uid in request.resource.data.hiddenFor) ||
+          (resource.data.senderUid == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["text","deletedForEveryone","deletedAt"]) && request.resource.data.deletedForEveryone == true && request.resource.data.text == "") ||
           (resource.data.senderUid == request.auth.uid &&
             !("aiGenerated" in resource.data) &&
             !("audioBase64" in resource.data) &&
@@ -195,7 +200,7 @@ service cloud.firestore {
             request.resource.data.text.size() <= 4000 &&
             request.resource.data.editedAt == request.time)
         );
-        allow delete: if false;
+        allow delete: if threadMember() && "expiresAt" in resource.data && resource.data.expiresAt <= request.time;
       }
     }
 
