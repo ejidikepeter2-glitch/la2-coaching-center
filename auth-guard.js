@@ -166,7 +166,7 @@ onAuthStateChanged(auth, async (user) => {
     publishPresence();
     presenceTimer = window.setInterval(publishPresence, 60000);
     window.addEventListener("pagehide", markAway, { once: true });
-    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") publishPresence(); else markAway(); });
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { publishPresence(); if (!presenceTimer) presenceTimer = window.setInterval(publishPresence, 60000); } else markAway(); });
   } else {
     await setDoc(publicProfileRef, { isOnline: false }, { merge: true }).catch(() => {});
   }
