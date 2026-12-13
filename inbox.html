@@ -59,7 +59,7 @@ body{background:var(--la2-bg,#f4f6f8)!important}.wrap{max-width:1200px;padding:0
 .ai-table-wrap::-webkit-scrollbar{height:7px}
 .ai-table-wrap::-webkit-scrollbar-thumb{background:var(--la2-line);border-radius:99px}
 @media(max-width:520px){.ai-table-wrap{margin:1em -2px;width:calc(100% + 4px);border-radius:11px}.ai-answer-table{min-width:390px;font-size:13px}.ai-answer-table th,.ai-answer-table td{padding:11px 12px}}
-.ai-triangle-figure{margin:18px auto;padding:14px 10px;border:1px solid var(--la2-line);border-radius:16px;background:var(--la2-panel);max-width:620px;text-align:center}.ai-triangle-figure svg{display:block;width:100%;height:auto;max-height:340px}.ai-triangle-figure figcaption{font-size:13px;color:var(--la2-muted);line-height:1.5;margin:8px auto 0;max-width:480px}
+.ai-mermaid-figure{margin:18px auto;padding:14px;border:1px solid var(--la2-line);border-radius:16px;background:var(--la2-panel);max-width:100%;overflow:hidden}.ai-mermaid-render{width:100%;overflow-x:auto;overflow-y:hidden;text-align:center}.ai-mermaid-render svg{display:block;max-width:100%;height:auto;margin:0 auto}.ai-mermaid-figure figcaption{margin:9px 0 0;text-align:center;font-size:12px;color:var(--la2-muted)}.ai-mermaid-figure .ai-mermaid-fallback{white-space:pre-wrap;overflow:auto;text-align:left;font-size:12px}.ai-triangle-figure{margin:18px auto;padding:14px 10px;border:1px solid var(--la2-line);border-radius:16px;background:var(--la2-panel);max-width:620px;text-align:center}.ai-triangle-figure svg{display:block;width:100%;height:auto;max-height:340px}.ai-triangle-figure figcaption{font-size:13px;color:var(--la2-muted);line-height:1.5;margin:8px auto 0;max-width:480px}
  .ai-answer-content blockquote{margin:1em 0;padding:10px 14px;border-left:3px solid #8c79df;background:var(--la2-panel-soft);border-radius:0 10px 10px 0}
 .ai-answer-content .katex-display{overflow-x:auto;overflow-y:hidden;padding:8px 2px;margin:1em 0;text-align:center}
 .ai-bubble .ai-tag{font-size:11px;letter-spacing:.08em;margin-bottom:12px}
@@ -173,7 +173,7 @@ import {auth,db} from "./firebase-config.js";
 import {enableLA2Push} from "./push.js";
 import {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import {collection,query,where,orderBy,onSnapshot,doc,getDoc,getDocFromServer,getDocs,addDoc,setDoc,updateDoc,deleteDoc,serverTimestamp,arrayUnion,arrayRemove,Timestamp,limit,increment,startAfter} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-const $=id=>document.getElementById(id);let me=null,threads=[],active=null,showArchived=false,showDeleted=false,friends=[],friendProfiles={},unsubThreads=null,unsubMessages=null,openedLinkThread=false,activeMessages=[],callPc=null,callStream=null,callId=null,callUnsubs=[],unsubIncoming=null,incomingCallData=null,callMuted=false,callCamOn=true,mediaRecorder=null,recordedChunks=[],recordTimer=null,aiHistory=[],aiStorageKey="",remoteIceQueue=[],selectedAIImage=null,selectedChatMedia=null,pendingVoiceNote=null,callConnectedAt=0,callLoggedIds=new Set(),callToneContext=null,callRingTimer=null,screenShareStream=null,screenShareTrack=null,messageExpiryTimer=null;
+const $=id=>document.getElementById(id);let me=null,threads=[],restoredThreadOverrides=new Map(),active=null,showArchived=false,showDeleted=false,friends=[],friendProfiles={},unsubThreads=null,unsubMessages=null,openedLinkThread=false,activeMessages=[],callPc=null,callStream=null,callId=null,callUnsubs=[],unsubIncoming=null,incomingCallData=null,callMuted=false,callCamOn=true,mediaRecorder=null,recordedChunks=[],recordTimer=null,aiHistory=[],aiStorageKey="",remoteIceQueue=[],selectedAIImage=null,selectedChatMedia=null,pendingVoiceNote=null,callConnectedAt=0,callLoggedIds=new Set(),callToneContext=null,callRingTimer=null,screenShareStream=null,screenShareTrack=null,messageExpiryTimer=null;
 const safe=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 async function uploadCloudinary(file,threadId=""){
@@ -210,7 +210,7 @@ function rightTriangleDiagram(lines){
 }
 function formatAIMessage(text){
  const lines=String(text||"").replace(/\r/g,"").split("\n"),blocks=[];
- let para=[],listType="",listItems=[],code=false,codeLines=[];
+ let para=[],listType="",listItems=[],code=false,codeLanguage="",codeLines=[];
  const splitTableRow=line=>{let value=line.trim();if(value.startsWith("|"))value=value.slice(1);if(value.endsWith("|"))value=value.slice(0,-1);return value.split("|").map(cell=>cell.trim().replace(/\\\|/g,"|"));};
  const isTableRule=line=>{const cells=splitTableRow(line);return cells.length>0&&cells.every(cell=>/^:?-{3,}:?$/.test(cell));};
  const flushPara=()=>{if(para.length){blocks.push("<p>"+inlineAI(para.join(" "))+"</p>");para=[];}};
@@ -225,7 +225,7 @@ function formatAIMessage(text){
  };
  for(let i=0;i<lines.length;i++){
   const line=lines[i],t=line.trim();
-  if(t.startsWith("\x60\x60\x60")){flushAll();if(code){const diagram=chemicalEquationDiagram(codeLines)||rightTriangleDiagram(codeLines);blocks.push(diagram||("<pre><code>"+safe(codeLines.join("\n"))+"</code></pre>"));codeLines=[];code=false;}else code=true;continue;}
+  if(t.startsWith(String.fromCharCode(96).repeat(3))){flushAll();if(code){if(codeLanguage==="mermaid"){blocks.push('<figure class="ai-mermaid-figure"><pre class="ai-mermaid-source" hidden>'+safe(codeLines.join("\\n"))+'</pre><div class="ai-mermaid-render" aria-live="polite">Preparing diagram…</div><figcaption>Study diagram · pinch or scroll to explore</figcaption></figure>');}else{const diagram=chemicalEquationDiagram(codeLines)||rightTriangleDiagram(codeLines);blocks.push(diagram||("<pre><code>"+safe(codeLines.join("\\n"))+"</code></pre>"));}codeLines=[];code=false;codeLanguage="";}else{code=true;codeLanguage=(t.slice(3).trim().split(/\\s+/)[0]||"").toLowerCase();}continue;}
   if(code){codeLines.push(line);continue;}
   if(t.includes("|")&&i+1<lines.length&&isTableRule(lines[i+1])){
    flushAll();const header=splitTableRow(t),rule=lines[++i],rows=[];
@@ -240,7 +240,7 @@ function formatAIMessage(text){
   if(b||o){flushPara();const typ=o?"ol":"ul";if(listType&&listType!==typ)flushList();listType=typ;listItems.push((b||o)[1]);continue;}
   flushList();para.push(t);
  }
- if(code){const diagram=chemicalEquationDiagram(codeLines)||rightTriangleDiagram(codeLines);blocks.push(diagram||("<pre><code>"+safe(codeLines.join("\n"))+"</code></pre>"));}
+ if(code){if(codeLanguage==="mermaid"){blocks.push('<figure class="ai-mermaid-figure"><pre class="ai-mermaid-source" hidden>'+safe(codeLines.join("\\n"))+'</pre><div class="ai-mermaid-render" aria-live="polite">Preparing diagram…</div><figcaption>Study diagram · pinch or scroll to explore</figcaption></figure>');}else{const diagram=chemicalEquationDiagram(codeLines)||rightTriangleDiagram(codeLines);blocks.push(diagram||("<pre><code>"+safe(codeLines.join("\\n"))+"</code></pre>"));}}
  flushAll();return '<div class="ai-answer-content">'+blocks.join("")+"</div>";
 }
 const fmt=t=>{try{return t?.toDate?t.toDate().toLocaleString():t?new Date(t).toLocaleString():"";}catch{return ""}};
@@ -319,7 +319,38 @@ function applyLa2Math(){
  try{window.renderMathInElement(root,{delimiters:[{left:"\\[",right:"\\]",display:true},{left:"\\(",right:"\\)",display:false},{left:"$$",right:"$$",display:true},{left:"$",right:"$",display:false}],throwOnError:false,strict:"ignore",ignoredTags:["script","noscript","style","textarea","pre","code"]});return true;}
  catch(e){console.warn("KaTeX rendering skipped",e);return false;}
 }
-function renderMathInMessages(){if(applyLa2Math())return;loadLa2Math().then(ok=>{if(ok)requestAnimationFrame(()=>applyLa2Math());});}
+let la2MermaidLoader=null,la2MermaidCounter=0;
+function loadLa2Mermaid(){
+ if(window.mermaid)return Promise.resolve(true);
+ if(la2MermaidLoader)return la2MermaidLoader;
+ la2MermaidLoader=(async()=>{
+  const addScript=src=>new Promise((resolve,reject)=>{const script=document.createElement("script");script.src=src;script.async=true;script.onload=resolve;script.onerror=reject;document.head.appendChild(script);});
+  for(const src of ["https://cdn.jsdelivr.net/npm/mermaid@10.9.3/dist/mermaid.min.js","https://unpkg.com/mermaid@10.9.3/dist/mermaid.min.js"]){
+   try{await addScript(src);if(window.mermaid){window.mermaid.initialize({startOnLoad:false,securityLevel:"strict",theme:"neutral",flowchart:{htmlLabels:false,useMaxWidth:true},sequence:{useMaxWidth:true},themeVariables:{fontFamily:"system-ui, sans-serif"}});return true;}}catch(error){console.warn("LA2 diagram library unavailable",error);}
+  }
+  return false;
+ })();return la2MermaidLoader;
+}
+async function renderMermaidDiagrams(root=$("messages")){
+ if(!root)return;
+ const figures=[...root.querySelectorAll(".ai-mermaid-figure:not([data-rendered])")];if(!figures.length)return;
+ const ready=await loadLa2Mermaid();
+ for(const figure of figures){
+  const source=figure.querySelector(".ai-mermaid-source")?.textContent?.trim()||"",host=figure.querySelector(".ai-mermaid-render");
+  if(!host)continue;
+  if(!ready||!source||source.length>12000||/^%%\\{|\\bclick\\b/i.test(source)){
+   host.innerHTML='<pre class="ai-mermaid-fallback">'+safe(source||"Diagram unavailable.")+'</pre>';figure.dataset.rendered="fallback";continue;
+  }
+  try{
+   const first=source.split("\\n").find(line=>line.trim()&&!line.trim().startsWith("%%"))||"";
+   if(!/^(flowchart|graph|sequenceDiagram|classDiagram|stateDiagram(?:-v2)?|erDiagram|journey|gantt|pie|mindmap|timeline|quadrantChart|xychart-beta|block-beta|sankey-beta|gitGraph|requirementDiagram)\\b/i.test(first.trim()))throw new Error("Unsupported diagram type");
+   const result=await window.mermaid.render("la2-mermaid-"+(++la2MermaidCounter),source);
+   host.innerHTML=result.svg;if(result.bindFunctions)result.bindFunctions(host);
+   host.setAttribute("role","img");host.setAttribute("aria-label","Illustrated study diagram");figure.dataset.rendered="true";
+  }catch(error){console.warn("LA2 diagram render skipped",error);host.innerHTML='<pre class="ai-mermaid-fallback">'+safe(source)+'</pre>';figure.dataset.rendered="fallback";}
+ }
+}
+function renderMathInMessages(){renderMermaidDiagrams($("messages"));if(applyLa2Math())return;loadLa2Math().then(ok=>{if(ok)requestAnimationFrame(()=>applyLa2Math());});}
 function studentMessageHtml(raw){
  let text=String(raw||"");
  const commands=/\\(frac|dfrac|tfrac|sqrt|sum|int|lim|begin|end|times|div|cdot|pi|theta|alpha|beta|gamma|leq|geq|neq|rightarrow|left|right)\b/;
@@ -370,8 +401,8 @@ $("deleteForEveryoneBtn").onclick=async()=>{const id=pendingMessageDeleteId,m=ac
 let pendingChatActionId=null;
 function openChatActionSheet(threadId){const t=threads.find(x=>x.id===threadId);if(!t)return;pendingChatActionId=threadId;const archived=(t.archivedBy||[]).includes(me.uid),deleted=(t.hiddenFor||[]).includes(me.uid);$("chatActionTitle").textContent=otherName(t);$("chatActionItems").innerHTML=deleted?'<button class="chat-action-item" type="button" data-chat-action="restore"><span class="action-icon">↶</span><span>Restore chat</span></button>':'<button class="chat-action-item" type="button" data-chat-action="archive"><span class="action-icon">▣</span><span>'+(archived?'Unarchive chat':'Archive chat')+'</span></button><button class="chat-action-item danger" type="button" data-chat-action="delete"><span class="action-icon">⌫</span><span>Move to Recently deleted</span></button>';$("chatActionBackdrop").classList.add("open");$("chatActionBackdrop").setAttribute("aria-hidden","false");}
 function closeChatActionSheet(){$("chatActionBackdrop").classList.remove("open");$("chatActionBackdrop").setAttribute("aria-hidden","true");pendingChatActionId=null;}
-async function runChatAction(action){const id=pendingChatActionId,t=threads.find(x=>x.id===id);if(!id||!t)return;const archived=(t.archivedBy||[]).includes(me.uid);try{if(action==="restore"){const ref=doc(db,"inboxThreads",id);const before=await getDocFromServer(ref);if(!before.exists())throw new Error("This conversation no longer exists.");const data=before.data(),hidden=Array.isArray(data.hiddenFor)?data.hiddenFor:[],archivedList=Array.isArray(data.archivedBy)?data.archivedBy:[],patch={};if(hidden.includes(me.uid))patch.hiddenFor=hidden.filter(uid=>uid!==me.uid);if(archivedList.includes(me.uid))patch.archivedBy=archivedList.filter(uid=>uid!==me.uid);if(Object.keys(patch).length)await updateDoc(ref,patch);const verified=await getDocFromServer(ref);if(!verified.exists())throw new Error("The conversation could not be verified after restoring.");const fresh=verified.data();if((fresh.hiddenFor||[]).includes(me.uid)||(fresh.archivedBy||[]).includes(me.uid))throw new Error("Firestore did not save the restore. Check the Firestore rules for inboxThreads hiddenFor and archivedBy updates.");const updated={id,...fresh},index=threads.findIndex(item=>item.id===id);if(index>=0)threads=threads.map(item=>item.id===id?updated:item);else threads=[updated,...threads];showDeleted=false;showArchived=false;$("showDeleted").textContent="Recently deleted";$("showArchived").textContent="Archived chats";closeChatActionSheet();renderThreads();$("status").textContent="Chat restored to your inbox.";return;}if(action==="archive"){await updateDoc(doc(db,"inboxThreads",id),{archivedBy:archived?arrayRemove(me.uid):arrayUnion(me.uid)});$("status").textContent=archived?"Chat moved back to your inbox.":"Chat archived.";if(active===id){active=null;unsubMessages?.();$("layout").classList.remove("show-chat");}closeChatActionSheet();renderThreads();return;}if(action==="delete"){$("chatActionTitle").textContent="Move to Recently deleted?";$("chatActionItems").innerHTML='<p style="padding:0 12px 12px;color:var(--la2-muted);font-size:13px;line-height:1.55">The chat will be hidden from your inbox. You can restore it later from Recently deleted. Other group members will not be affected.</p><button class="chat-action-item danger" type="button" data-chat-confirm-delete><span class="action-icon">⌫</span><span>Move to Recently deleted</span></button>';}}catch(err){$("status").textContent="Chat action failed: "+err.message;}}
-async function confirmDeleteChat(){const id=pendingChatActionId;if(!id)return;try{await updateDoc(doc(db,"inboxThreads",id),{hiddenFor:arrayUnion(me.uid)});if(active===id){active=null;unsubMessages?.();$("layout").classList.remove("show-chat");}$("status").textContent="Chat deleted from your inbox.";closeChatActionSheet();renderThreads();}catch(err){$("status").textContent="Could not delete chat: "+err.message;}}
+async function runChatAction(action){const id=pendingChatActionId,t=threads.find(x=>x.id===id);if(!id||!t)return;const archived=(t.archivedBy||[]).includes(me.uid);try{if(action==="restore"){const ref=doc(db,"inboxThreads",id);const before=await getDocFromServer(ref);if(!before.exists())throw new Error("This conversation no longer exists.");const data=before.data(),hidden=Array.isArray(data.hiddenFor)?data.hiddenFor:[],archivedList=Array.isArray(data.archivedBy)?data.archivedBy:[],patch={};if(hidden.includes(me.uid))patch.hiddenFor=hidden.filter(uid=>uid!==me.uid);if(archivedList.includes(me.uid))patch.archivedBy=archivedList.filter(uid=>uid!==me.uid);if(Object.keys(patch).length)await updateDoc(ref,patch);const verified=await getDocFromServer(ref);if(!verified.exists())throw new Error("The conversation could not be verified after restoring.");const fresh=verified.data();if((fresh.hiddenFor||[]).includes(me.uid)||(fresh.archivedBy||[]).includes(me.uid))throw new Error("Firestore did not save the restore. Check the Firestore rules for inboxThreads hiddenFor and archivedBy updates.");const updated={id,...fresh},index=threads.findIndex(item=>item.id===id);restoredThreadOverrides.set(id,updated);if(index>=0)threads=threads.map(item=>item.id===id?updated:item);else threads=[updated,...threads];showDeleted=false;showArchived=false;$("showDeleted").textContent="Recently deleted";$("showArchived").textContent="Archived chats";closeChatActionSheet();renderThreads();$("status").textContent="Chat restored to your inbox.";return;}if(action==="archive"){await updateDoc(doc(db,"inboxThreads",id),{archivedBy:archived?arrayRemove(me.uid):arrayUnion(me.uid)});$("status").textContent=archived?"Chat moved back to your inbox.":"Chat archived.";if(active===id){active=null;unsubMessages?.();$("layout").classList.remove("show-chat");}closeChatActionSheet();renderThreads();return;}if(action==="delete"){$("chatActionTitle").textContent="Move to Recently deleted?";$("chatActionItems").innerHTML='<p style="padding:0 12px 12px;color:var(--la2-muted);font-size:13px;line-height:1.55">The chat will be hidden from your inbox. You can restore it later from Recently deleted. Other group members will not be affected.</p><button class="chat-action-item danger" type="button" data-chat-confirm-delete><span class="action-icon">⌫</span><span>Move to Recently deleted</span></button>';}}catch(err){$("status").textContent="Chat action failed: "+err.message;}}
+async function confirmDeleteChat(){const id=pendingChatActionId;if(!id)return;try{restoredThreadOverrides.delete(id);await updateDoc(doc(db,"inboxThreads",id),{hiddenFor:arrayUnion(me.uid)});if(active===id){active=null;unsubMessages?.();$("layout").classList.remove("show-chat");}$("status").textContent="Chat deleted from your inbox.";closeChatActionSheet();renderThreads();}catch(err){$("status").textContent="Could not delete chat: "+err.message;}}
 $("chatActionBackdrop").addEventListener("click",e=>{if(e.target===$("chatActionBackdrop")||e.target.closest("[data-sheet-close]")){closeChatActionSheet();return;}const confirmDelete=e.target.closest("[data-chat-confirm-delete]");if(confirmDelete){confirmDeleteChat();return;}const action=e.target.closest("[data-chat-action]");if(action)runChatAction(action.dataset.chatAction);});
 $("threadList").addEventListener("click",e=>{const menu=e.target.closest("[data-thread-menu]");if(menu){openChatActionSheet(menu.dataset.threadMenu);return;}const b=e.target.closest("[data-id],[data-ai]");if(!b)return;if(showDeleted){openChatActionSheet(b.dataset.id);return;}if(b.dataset.ai){openAIThread();return;}openThread(b.dataset.id)});
 $("threadSearch").addEventListener("input",renderThreads);$("showArchived").onclick=()=>{showArchived=!showArchived;showDeleted=false;$("showArchived").textContent=showArchived?"Back to inbox":"Archived chats";$("showDeleted").textContent="Recently deleted";renderThreads();};$("showDeleted").onclick=()=>{showDeleted=!showDeleted;showArchived=false;$("showArchived").textContent="Archived chats";$("showDeleted").textContent=showDeleted?"Back to inbox":"Recently deleted";renderThreads();};$("backList").onclick=()=>$("layout").classList.remove("show-chat");$("chatMore").onclick=()=>{$("chatSettings").hidden=!$("chatSettings").hidden;};$("disappearSetting").onchange=()=>{const current=threads.find(x=>x.id===active);if(!current)return;pendingDisappearSeconds=Number($("disappearSetting").value);$("confirmDisappearSetting").disabled=pendingDisappearSeconds===Number(current.disappearingSeconds||0);};
@@ -609,7 +640,7 @@ onAuthStateChanged(auth,user=>{
  $("threadList").innerHTML='<div class="empty">Connecting to your inbox…</div>';
  try{
   unsubThreads=onSnapshot(query(collection(db,"inboxThreads"),where("participantUids","array-contains",user.uid),limit(80)),snap=>{
-   threads=snap.docs.map(d=>({id:d.id,...d.data()}));renderThreads();
+   const incoming=snap.docs.map(d=>({id:d.id,...d.data()}));threads=incoming.map(thread=>{const override=restoredThreadOverrides.get(thread.id);if(!override)return thread;const stillHidden=(thread.hiddenFor||[]).includes(user.uid)||(thread.archivedBy||[]).includes(user.uid);if(!stillHidden){restoredThreadOverrides.delete(thread.id);return thread;}return {...thread,hiddenFor:(thread.hiddenFor||[]).filter(uid=>uid!==user.uid),archivedBy:(thread.archivedBy||[]).filter(uid=>uid!==user.uid)};});renderThreads();
    const linkedThread=new URLSearchParams(location.search).get("thread");
    if(!openedLinkThread&&linkedThread&&threads.some(t=>t.id===linkedThread)){openedLinkThread=true;openThread(linkedThread);}
    if(active&&!threads.some(t=>t.id===active)){active=null;unsubMessages?.();}
