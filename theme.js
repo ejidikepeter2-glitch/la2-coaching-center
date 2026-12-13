@@ -70,5 +70,5 @@
       }
     });
   }
-  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>{addUniversalHeader();addThemeControl();bindThemeToggles();addButtonIcons()});else{addUniversalHeader();addThemeControl();addButtonIcons()}
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>{addUniversalHeader();addThemeControl();bindThemeToggles();addButtonIcons()});else{addUniversalHeader();addThemeControl();bindThemeToggles();addButtonIcons()}
 })();
