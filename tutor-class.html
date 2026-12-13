@@ -685,7 +685,11 @@ classForm.addEventListener("submit",async e=>{
  try{
   const wasEditing=Boolean(editingId);
   if(editingId){
-   await updateDoc(doc(db,"classes",editingId),{...payload,editedAt:serverTimestamp()});
+   const updatePayload={...payload};
+   delete updatePayload.tutorUid;
+   delete updatePayload.tutorEmail;
+   delete updatePayload.tutorName;
+   await updateDoc(doc(db,"classes",editingId),{...updatePayload,editedAt:serverTimestamp()});
   }else{
    await addDoc(collection(db,"classes"),{...payload,createdAt:serverTimestamp()});
   }
