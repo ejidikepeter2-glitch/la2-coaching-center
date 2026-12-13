@@ -502,6 +502,39 @@ $("headerSearch").onclick=()=>{$("threadSearch").focus();$("threadSearch").scrol
 $("headerProfile").onclick=()=>location.href="./profile.html";
 $("menuLogout").onclick=async()=>{try{const {signOut}=await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js");await signOut(auth);location.href="./login.html";}catch(e){$("status").textContent="Could not sign out: "+e.message;}};
 
-onAuthStateChanged(auth,user=>{if(!user)return;me=user;aiStorageKey="la2-ai-inbox-"+user.uid;try{aiHistory=JSON.parse(localStorage.getItem(aiStorageKey)||"[]");if(!Array.isArray(aiHistory))aiHistory=[];}catch(e){aiHistory=[];}$("menuName").textContent=user.displayName||"LA2 Student";$("menuEmail").textContent=user.email||"Signed in to LA2";$("menuAvatar").textContent=(user.displayName||user.email||"LA").slice(0,2).toUpperCase();if(unsubIncoming)unsubIncoming();unsubIncoming=listenIncomingCalls(user.uid);if(unsubThreads)unsubThreads();unsubThreads=onSnapshot(query(collection(db,"inboxThreads"),where("participantUids","array-contains",user.uid),limit(80)),snap=>{threads=snap.docs.map(d=>({id:d.id,...d.data()}));renderThreads();const linkedThread=new URLSearchParams(location.search).get("thread");if(!openedLinkThread&&linkedThread&&threads.some(t=>t.id===linkedThread)){openedLinkThread=true;openThread(linkedThread);}if(active&&!threads.some(t=>t.id===active)){active=null;unsubMessages?.();}} ,e=>$("status").textContent="Inbox access issue: "+e.message);});
+onAuthStateChanged(auth,user=>{
+ if(!user){
+  $("threadList").innerHTML='<div class="empty">You are not signed in. Please sign in again to load your messages.</div>';
+  $("status").textContent="Your LA2 sign-in session is missing. Redirecting to sign in…";
+  return;
+ }
+ me=user;aiStorageKey="la2-ai-inbox-"+user.uid;
+ try{aiHistory=JSON.parse(localStorage.getItem(aiStorageKey)||"[]");if(!Array.isArray(aiHistory))aiHistory=[];}catch(e){aiHistory=[];}
+ $("menuName").textContent=user.displayName||"LA2 Student";$("menuEmail").textContent=user.email||"Signed in to LA2";$("menuAvatar").textContent=(user.displayName||user.email||"LA").slice(0,2).toUpperCase();
+ if(unsubIncoming)unsubIncoming();unsubIncoming=listenIncomingCalls(user.uid);
+ if(unsubThreads)unsubThreads();
+ $("threadList").innerHTML='<div class="empty">Connecting to your inbox…</div>';
+ try{
+  unsubThreads=onSnapshot(query(collection(db,"inboxThreads"),where("participantUids","array-contains",user.uid),limit(80)),snap=>{
+   threads=snap.docs.map(d=>({id:d.id,...d.data()}));renderThreads();
+   const linkedThread=new URLSearchParams(location.search).get("thread");
+   if(!openedLinkThread&&linkedThread&&threads.some(t=>t.id===linkedThread)){openedLinkThread=true;openThread(linkedThread);}
+   if(active&&!threads.some(t=>t.id===active)){active=null;unsubMessages?.();}
+   $("status").textContent=threads.length?"Inbox is up to date.":"No conversations yet. Start a new chat or ask LA2 AI.";
+  },e=>{
+   console.error("LA2 inbox listener failed:",e);
+   $("threadList").innerHTML='<div class="empty"><strong>Could not load your inbox.</strong><p>'+safe(e.message||"Unknown Firestore error")+'</p><button class="btn" type="button" onclick="location.reload()">Try again</button></div>';
+   $("status").textContent="Inbox access issue: "+(e.code||"")+" "+e.message;
+  });
+ }catch(e){
+  console.error("LA2 inbox setup failed:",e);
+  $("threadList").innerHTML='<div class="empty">Inbox could not start: '+safe(e.message)+' <button class="btn" type="button" onclick="location.reload()">Try again</button></div>';
+  $("status").textContent="Inbox setup failed: "+e.message;
+ }
+},error=>{
+ console.error("LA2 authentication listener failed:",error);
+ $("threadList").innerHTML='<div class="empty">Could not verify your sign-in. Please reload and sign in again.</div>';
+ $("status").textContent="Authentication error: "+(error.code||"")+" "+error.message;
+});
 window.addEventListener("pagehide",()=>{unsubThreads?.();unsubMessages?.();unsubIncoming?.();stopCallMedia();});
 </script><script defer src="./theme.js"></script></body></html>
