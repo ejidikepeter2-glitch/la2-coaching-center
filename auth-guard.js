@@ -91,21 +91,35 @@ onAuthStateChanged(auth, async (user) => {
 
   applyRoleVisibility(role);
 
-  // Maintain a minimal, searchable directory entry for authenticated LA2 members.
-  // Private profile fields remain in students/{uid}; only name, email and role are exposed.
+  // Register the signed-in account FIRST; do not make directory creation depend on
+  // the optional students/{uid} profile, which may be missing or unreadable.
+  const publicProfileRef = doc(db, "publicProfiles", user.uid);
+  const fallbackProfile = {
+    uid: user.uid,
+    displayName: user.displayName || (user.email || "LA2 member").split("@")[0],
+    email: String(user.email || "").trim().toLowerCase(),
+    role,
+    photoURL: user.photoURL || "",
+    updatedAt: serverTimestamp()
+  };
+  try {
+    await setDoc(publicProfileRef, fallbackProfile, { merge: true });
+  } catch (directoryError) {
+    console.warn("LA2 member directory registration failed:", directoryError.message);
+  }
+  // Enrich the public directory with optional student details if they are readable.
   try {
     const studentSnap = await getDoc(doc(db, "students", user.uid));
-    const studentData = studentSnap.exists() ? studentSnap.data() : {};
-    await setDoc(doc(db, "publicProfiles", user.uid), {
-      uid: user.uid,
-      displayName: studentData.fullName || user.displayName || (user.email || "LA2 member").split("@")[0],
-      email: String(user.email || "").trim().toLowerCase(),
-      role,
-      photoURL: studentData.photoUrl || user.photoURL || "",
-      updatedAt: serverTimestamp()
-    }, { merge: true });
-  } catch (directoryError) {
-    console.warn("LA2 member directory sync skipped:", directoryError.message);
+    if (studentSnap.exists()) {
+      const studentData = studentSnap.data() || {};
+      await setDoc(publicProfileRef, {
+        displayName: studentData.fullName || fallbackProfile.displayName,
+        photoURL: studentData.photoUrl || fallbackProfile.photoURL,
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+    }
+  } catch (profileError) {
+    console.warn("Optional student profile enrichment skipped:", profileError.message);
   }
 
   document.documentElement.style.visibility = "visible";
