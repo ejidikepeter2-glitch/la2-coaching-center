@@ -338,7 +338,7 @@ async function renderMermaidDiagrams(root=$("messages")){
  for(const figure of figures){
   const source=figure.querySelector(".ai-mermaid-source")?.textContent?.trim()||"",host=figure.querySelector(".ai-mermaid-render");
   if(!host)continue;
-  if(!ready||!source||source.length>12000||/^%%\{|\bclick\b/i.test(source)){
+  if(!ready||!source||source.length>12000||/%%\{|\bclick\b/i.test(source)){
    host.innerHTML='<pre class="ai-mermaid-fallback">'+safe(source||"Diagram unavailable.")+'</pre>';figure.dataset.rendered="fallback";continue;
   }
   try{
