@@ -119,7 +119,7 @@ function formatAIMessage(text){
   if(!t){flushAll();continue;}
   if(/^---+$/.test(t)||/^___+$/.test(t)){flushAll();blocks.push("<hr>");continue;}
   const h=t.match(/^(#{1,4})\s+(.+)$/);if(h){flushAll();const n=Math.min(h[1].length+1,4);blocks.push("<h"+n+">"+inlineAI(h[2].replace(/\*\*/g,""))+"</h"+n+">");continue;}
-  const quote=t.match(/^>\s?(.*)$/);if(quote){flushList();para.push(quote[1]);continue;}
+  const quote=t.match(/^>\s?(.*)$/);if(quote){flushAll();blocks.push("<blockquote><p>"+inlineAI(quote[1])+"</p></blockquote>");continue;}
   const b=t.match(/^[-*•]\s+(.+)$/),o=t.match(/^\d+[.)]\s+(.+)$/);
   if(b||o){flushPara();const typ=o?"ol":"ul";if(listType&&listType!==typ)flushList();listType=typ;listItems.push((b||o)[1]);continue;}
   flushList();para.push(t);
