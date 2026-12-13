@@ -40,29 +40,36 @@ export default async function handler(req, res) {
     let removedFile = false;
 
     // Only remove objects that belong to this configured public Supabase bucket.
-    if (supabaseUrl && supabaseKey && resourceUrl) {
+    if (resourceUrl.includes("/storage/v1/object/public/")) {
+      if (!supabaseUrl || !supabaseKey) {
+        return res.status(503).json({ error: "Supabase storage credentials are missing. The book was kept so its PDF is not orphaned." });
+      }
       try {
         const parsed = new URL(resourceUrl);
         const prefix = "/storage/v1/object/public/" + bucket + "/";
-        if (parsed.protocol === "https:" && parsed.origin === new URL(supabaseUrl).origin && parsed.pathname.startsWith(prefix)) {
-          const objectPath = parsed.pathname.slice(prefix.length).split("/").map(decodeURIComponent).join("/");
-          const segments = objectPath.split("/");
-          if (!objectPath || segments.some(part => !part || part === "." || part === "..")) {
-            return res.status(400).json({ error: "The stored PDF path is invalid; the resource was not deleted." });
-          }
-          const encodedPath = segments.map(encodeURIComponent).join("/");
-          const deleteUrl = supabaseUrl + "/storage/v1/object/" + encodeURIComponent(bucket) + "/" + encodedPath;
-          const storageResponse = await fetch(deleteUrl, {
-            method: "DELETE",
-            headers: { "apikey": supabaseKey, "Authorization": "Bearer " + supabaseKey }
-          });
-          if (!storageResponse.ok && storageResponse.status !== 404) {
-            const detail = await storageResponse.text().catch(() => "");
-            console.error("Supabase library file deletion failed:", storageResponse.status, detail.slice(0, 300));
-            return res.status(502).json({ error: "The PDF could not be removed from storage, so the library record was kept." });
-          }
-          removedFile = storageResponse.status !== 404;
+        if (parsed.protocol !== "https:" || parsed.origin !== new URL(supabaseUrl).origin || !parsed.pathname.startsWith(prefix)) {
+          return res.status(400).json({ error: "The stored PDF does not match the configured library bucket. The book was kept." });
         }
+        const objectPath = parsed.pathname.slice(prefix.length).split("/").map(decodeURIComponent).join("/");
+        const segments = objectPath.split("/");
+        if (!objectPath || segments.some(part => !part || part === "." || part === "..")) {
+          return res.status(400).json({ error: "The stored PDF path is invalid; the resource was not deleted." });
+        }
+        const storageResponse = await fetch(supabaseUrl + "/storage/v1/object/" + encodeURIComponent(bucket), {
+          method: "DELETE",
+          headers: {
+            "apikey": supabaseKey,
+            "Authorization": "Bearer " + supabaseKey,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ prefixes: [objectPath] })
+        });
+        if (!storageResponse.ok && storageResponse.status !== 404) {
+          const detail = await storageResponse.text().catch(() => "");
+          console.error("Supabase library file deletion failed:", storageResponse.status, detail.slice(0, 300));
+          return res.status(502).json({ error: "The PDF could not be removed from storage, so the library record was kept." });
+        }
+        removedFile = storageResponse.status !== 404;
       } catch (storageError) {
         console.error("Library storage cleanup failed:", storageError);
         return res.status(502).json({ error: "Could not verify the stored PDF location. The library record was kept." });
