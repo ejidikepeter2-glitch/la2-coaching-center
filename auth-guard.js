@@ -122,6 +122,23 @@ onAuthStateChanged(auth, async (user) => {
     console.warn("Optional student profile enrichment skipped:", profileError.message);
   }
 
+  // Lightweight presence heartbeat: online means recently active in LA2.
+  const publishPresence = () => setDoc(publicProfileRef, {
+    isOnline: true,
+    lastSeenAt: serverTimestamp(),
+    updatedAt: serverTimestamp()
+  }, { merge: true }).catch(err => console.warn("LA2 presence update skipped:", err.message));
+  publishPresence();
+  const presenceTimer = window.setInterval(publishPresence, 60000);
+  const markAway = () => {
+    window.clearInterval(presenceTimer);
+    setDoc(publicProfileRef, { isOnline: false, lastSeenAt: serverTimestamp(), updatedAt: serverTimestamp() }, { merge: true }).catch(() => {});
+  };
+  window.addEventListener("pagehide", markAway, { once: true });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") publishPresence();
+  });
+
   document.documentElement.style.visibility = "visible";
 
   // Re-apply after DOM is ready in case dynamic elements load slightly later
