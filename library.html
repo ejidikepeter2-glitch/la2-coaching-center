@@ -102,6 +102,7 @@ let onlySaved=false;
 const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function isPdf(b){return /\.pdf(?:$|[?#])/i.test(String(b.url||""))||/pdf/i.test(String(b.type||""))}
 function render(){
+ const selectedSubject=$("subject").value;const subjectOptions=["Mathematics","English Language","Physics","Chemistry","Biology","Economics","Government","Literature","Commerce","Accounting","Agricultural Science","Geography","CRS","IRS","French","History","Other",...all.map(b=>String(b.subject||"").trim()).filter(Boolean)];const subjects=[...new Set(subjectOptions)].sort((a,b)=>a.localeCompare(b));$("subject").innerHTML='<option value="">All subjects</option>'+subjects.map(s=>'<option value="'+esc(s)+'">'+esc(s)+'</option>').join("");if(subjects.includes(selectedSubject))$("subject").value=selectedSubject;
  const q=$("search").value.trim().toLowerCase(),sub=$("subject").value,exam=$("exam").value,sort=$("sortBy").value;
  let rows=all.filter(b=>(!onlySaved||saved.has(b.id))&&(!sub||String(b.subject||"")===sub)&&(!exam||String(b.exam||"")===exam)&&[b.title,b.author,b.description,b.subject,b.type].join(" ").toLowerCase().includes(q));
  if(sort==="oldest") rows.reverse();
@@ -166,7 +167,7 @@ $("addBook").addEventListener("click",async()=>{
 });
 onAuthStateChanged(auth,async u=>{
  if(!u)return;
- try{const profile=await getDoc(doc(db,"users",u.uid));const role=String(profile.data()?.role||"").toLowerCase();canManage=["tutor","admin"].includes(role)||u.email==="peterejidike53@gmail.com"}catch(e){canManage=u.email==="peterejidike53@gmail.com"}
+ try{const profile=await getDoc(doc(db,"users",u.uid));const role=String(profile.data()?.role||"").toLowerCase();canManage=["tutor","admin"].includes(role)||String(u.email||"").trim().toLowerCase()==="peterejidike53@gmail.com"}catch(e){canManage=u.email==="peterejidike53@gmail.com"}
  $("manage").hidden=!canManage;
  onSnapshot(query(collection(db,"libraryBooks"),orderBy("createdAt","desc")),s=>{all=s.docs.map(d=>({id:d.id,...d.data()}));render()},e=>{$("books").innerHTML='<div class="empty">Library could not load: '+esc(e.message)+'</div>'});
 });
