@@ -26,11 +26,14 @@ service cloud.firestore {
 
     match /publicProfiles/{userId} {
       allow read: if signedIn();
-      allow create, update: if self(userId) &&
+      allow create: if self(userId) &&
         request.resource.data.uid == request.auth.uid &&
         (!("role" in request.resource.data) || request.resource.data.role == "student" || tutor()) &&
-        request.resource.data.keys().hasOnly(["uid","displayName","email","role","photoURL","updatedAt","bio","school","classLevel","subjects","profileVisible","showOnlineStatus","allowFriendRequests","isOnline","lastSeenAt"]) &&
-        (!("role" in resource.data) || request.resource.data.role == resource.data.role);
+        request.resource.data.keys().hasOnly(["uid","displayName","email","role","photoURL","updatedAt","bio","school","classLevel","subjects","profileVisible","showOnlineStatus","allowFriendRequests","isOnline","lastSeenAt"]);
+      allow update: if self(userId) &&
+        request.resource.data.uid == request.auth.uid &&
+        request.resource.data.role == resource.data.role &&
+        request.resource.data.keys().hasOnly(["uid","displayName","email","role","photoURL","updatedAt","bio","school","classLevel","subjects","profileVisible","showOnlineStatus","allowFriendRequests","isOnline","lastSeenAt"]);
       allow delete: if self(userId) || tutor();
     }
 
@@ -76,9 +79,9 @@ service cloud.firestore {
       allow update, delete: if tutor();
     }
 
-    function friendshipId(a, b) { return a < b ? a + "_" + b : b + "_" + a; }
+    function friendDocId(a, b) { return a < b ? a + "_" + b : b + "_" + a; }
     function areFriends(a, b) {
-      return exists(/databases/$(database)/documents/friendships/$(friendshipId(a, b)));
+      return exists(/databases/$(database)/documents/friendships/$(friendDocId(a, b)));
     }
 
     match /friendRequests/{requestId} {
@@ -102,12 +105,13 @@ service cloud.firestore {
         resource.data.status == "pending";
     }
 
-    match /friendships/{friendshipId} {
+    match /friendships/{friendshipDoc} {
       allow read: if signedIn() && request.auth.uid in resource.data.memberUids;
       allow create: if signedIn() &&
         request.resource.data.memberUids is list &&
         request.resource.data.memberUids.size() == 2 &&
         request.auth.uid in request.resource.data.memberUids &&
+        friendshipDoc == friendDocId(request.resource.data.memberUids[0], request.resource.data.memberUids[1]) &&
         request.resource.data.friendRequestId is string &&
         exists(/databases/$(database)/documents/friendRequests/$(request.resource.data.friendRequestId)) &&
         get(/databases/$(database)/documents/friendRequests/$(request.resource.data.friendRequestId)).data.status == "accepted" &&
