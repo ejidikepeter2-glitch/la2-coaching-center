@@ -174,7 +174,7 @@ service cloud.firestore {
              (oldValues.hasAll(newValues) &&
               oldValues.size() == newValues.size() + 1 &&
               request.auth.uid in oldValues &&
-              !(request.auth.uid in newValues)));
+              !(request.auth.uid in newValues))));
       }
 
       function validHiddenFor() {
@@ -191,7 +191,7 @@ service cloud.firestore {
               oldValues.size() == newValues.size() + 1 &&
               request.auth.uid in oldValues &&
               !(request.auth.uid in newValues) &&
-              request.auth.uid in resource.data.participantUids)));
+              request.auth.uid in resource.data.participantUids))));
       }
 
       function validClearAtByUid() {
