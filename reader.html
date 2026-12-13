@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en" data-require-role="student">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#082d25"><title>PDF Reader | LA2 Coaching Center</title><link rel="stylesheet" href="./theme.css"><link rel="icon" href="./icon.svg"><script type="module" src="./auth-guard.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf2ef;color:#15231d;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}.reader-wrap{max-width:1120px;margin:auto;padding:14px}.reader-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 15px;background:#fff;border:1px solid #dce7e0;border-radius:16px}.brand{display:flex;align-items:center;gap:10px;min-width:0}.brand-icon{width:38px;height:38px;display:grid;place-items:center;background:#087451;color:white;border-radius:12px;font-weight:900}.brand-title{min-width:0}.brand-title strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.brand-title small{color:#718078;font-size:11px}.btn{border:1px solid #dce7e0;background:#fff;color:#18352a;border-radius:10px;padding:9px 12px;font-weight:700;text-decoration:none;cursor:pointer}.btn.primary{background:#087451;border-color:#087451;color:white}.toolbar{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:12px 0;padding:10px;background:#fff;border:1px solid #dce7e0;border-radius:14px}.toolbar button{min-width:38px}.page-info{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700}.page-info input{width:58px;padding:8px;border:1px solid #dce7e0;border-radius:8px;text-align:center;font:inherit}.zoom-label{min-width:48px;text-align:center;font-size:12px;font-weight:700}.stage{min-height:65vh;padding:18px;display:flex;justify-content:center;align-items:flex-start;background:#dfe7e2;border-radius:15px;overflow:auto}.page-shell{background:#fff;box-shadow:0 8px 30px #102a1b22;max-width:100%}#pdfCanvas{display:block;max-width:100%;height:auto}.message{margin:22px auto;max-width:620px;padding:24px;border-radius:15px;background:#fff;text-align:center;line-height:1.6;color:#50645a}.message a{color:#087451;font-weight:800}.loading{display:flex;align-items:center;justify-content:center;min-height:50vh;color:#456357;font-weight:700}.foot{text-align:center;color:#6b7d74;font-size:11px;padding:14px}@media(max-width:600px){.reader-wrap{padding:8px}.reader-head{padding:10px}.toolbar{gap:6px;padding:8px}.toolbar .btn{padding:8px 9px;font-size:12px}.stage{padding:8px;min-height:65vh}.reader-head .btn{font-size:12px;padding:8px}.page-info{font-size:12px}}
+</style></head><body>
+<main class="reader-wrap">
+<header class="reader-head"><div class="brand"><span class="brand-icon">L</span><div class="brand-title"><strong id="docTitle">LA2 PDF Reader</strong><small>LA2 COACHING CENTER · DIGITAL LIBRARY</small></div></div><a class="btn" href="./library.html">← Library</a></header>
+<nav class="toolbar" aria-label="PDF controls">
+<button class="btn" id="prev" type="button" disabled>← Prev</button>
+<div class="page-info"><input id="pageNumber" type="number" min="1" value="1" aria-label="Page number"><span id="pageTotal">/ —</span></div>
+<button class="btn" id="next" type="button" disabled>Next →</button>
+<span style="width:1px;height:25px;background:#dce7e0"></span>
+<button class="btn" id="zoomOut" type="button" disabled>−</button><span class="zoom-label" id="zoomLabel">100%</span><button class="btn" id="zoomIn" type="button" disabled>＋</button>
+<button class="btn" id="fit" type="button" disabled>Fit</button><button class="btn" id="fullscreen" type="button">⛶</button>
+</nav>
+<section class="stage" id="stage"><div class="loading" id="loading">Opening your book…</div></section>
+<div class="foot">Your reading page is saved on this device automatically.</div>
+</main>
+<script type="module">
+import * as pdfjsLib from "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs";
+pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
+const params=new URLSearchParams(location.search),url=params.get("url"),title=params.get("title")||"LA2 Resource";
+const $=id=>document.getElementById(id);$("docTitle").textContent=title;document.title=title+" | LA2 Reader";
+const stage=$("stage");let pdf=null,page=1,scale=1,renderTask=null,fitMode=true;
+const progressKey="la2-reader-progress:"+url;
+function safeUrl(value){try{const u=new URL(value);return u.protocol==="https:"?u.href:null}catch{return null}}
+const source=safeUrl(url);
+function showError(message){stage.innerHTML='<div class="message"><strong>We could not display this PDF inside the reader.</strong><p>'+message+'</p><p>This can happen when an external website blocks in-site reading. You can still open the original resource below.</p><a href="'+(source||"#")+'" target="_blank" rel="noopener noreferrer">Open original resource ↗</a></div>'}
+function updateControls(){ $("prev").disabled=page<=1;$("next").disabled=!pdf||page>=pdf.numPages;$("pageNumber").value=page;$("pageTotal").textContent="/ "+(pdf?pdf.numPages:"—");$("zoomLabel").textContent=Math.round(scale*100)+"%";}
+async function renderPage(){if(!pdf)return;if(renderTask){try{renderTask.cancel()}catch{}}const p=await pdf.getPage(page);const base=p.getViewport({scale:1});let nextScale=scale;if(fitMode){const available=Math.max(250,stage.clientWidth-36);nextScale=Math.min(1.65,available/base.width);scale=nextScale}const viewport=p.getViewport({scale});const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d",{alpha:false});const ratio=Math.min(window.devicePixelRatio||1,2);canvas.width=Math.floor(viewport.width*ratio);canvas.height=Math.floor(viewport.height*ratio);canvas.style.width=Math.floor(viewport.width)+"px";canvas.style.height=Math.floor(viewport.height)+"px";ctx.setTransform(ratio,0,0,ratio,0,0);stage.innerHTML="";const shell=document.createElement("div");shell.className="page-shell";shell.appendChild(canvas);stage.appendChild(shell);renderTask=p.render({canvasContext:ctx,viewport});try{await renderTask.promise}catch(e){if(e.name!=="RenderingCancelledException")throw e}updateControls();localStorage.setItem(progressKey,String(page));}
+$("prev").onclick=()=>{if(page>1){page--;renderPage().catch(e=>showError(e.message))}};
+$("next").onclick=()=>{if(pdf&&page<pdf.numPages){page++;renderPage().catch(e=>showError(e.message))}};
+$("pageNumber").addEventListener("change",()=>{const n=Math.max(1,Math.min(pdf?.numPages||1,Number($("pageNumber").value)||1));page=n;renderPage().catch(e=>showError(e.message))});
+$("zoomIn").onclick=()=>{fitMode=false;scale=Math.min(2.5,scale+.15);renderPage().catch(e=>showError(e.message))};
+$("zoomOut").onclick=()=>{fitMode=false;scale=Math.max(.5,scale-.15);renderPage().catch(e=>showError(e.message))};
+$("fit").onclick=()=>{fitMode=true;renderPage().catch(e=>showError(e.message))};
+$("fullscreen").onclick=()=>{if(!document.fullscreenElement)stage.requestFullscreen?.();else document.exitFullscreen?.()};
+window.addEventListener("resize",()=>{if(fitMode&&pdf)renderPage().catch(()=>{})});
+window.addEventListener("keydown",e=>{if(e.key==="ArrowRight"&&pdf&&page<pdf.numPages){page++;renderPage().catch(()=>{})}if(e.key==="ArrowLeft"&&pdf&&page>1){page--;renderPage().catch(()=>{})}});
+(async()=>{if(!source){showError("The resource link is missing or is not a secure HTTPS address.");return}try{const task=pdfjsLib.getDocument({url:source,withCredentials:false});pdf=await task.promise;page=Math.max(1,Math.min(pdf.numPages,Number(localStorage.getItem(progressKey))||1));$("loading")?.remove();["prev","next","zoomIn","zoomOut","fit"].forEach(id=>$(id).disabled=false);await renderPage()}catch(e){console.error("PDF reader load error",e);showError("The PDF may be unavailable or its host may block browser access ("+(e.message||"load error")+").")}})();
+</script><script defer src="./theme.js"></script></body></html>
