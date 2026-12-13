@@ -449,7 +449,7 @@ function openThread(id){
   const latest=threads.find(x=>x.id===id)||t,cutoff=messageMillis(latest.clearAtByUid?.[me.uid]);
   const newestDocs=snap.docs;if(!olderMessageCursor)olderMessageCursor=newestDocs.length?newestDocs[newestDocs.length-1]:null;if(!activeMessages.length)hasOlderMessages=newestDocs.length===40;
   const newest=newestDocs.map(d=>({id:d.id,...d.data()})).filter(m=>!(m.hiddenFor||[]).includes(me.uid)&&messageMillis(m.createdAt)>cutoff);
-  const byId=new Map(activeMessages.map(m=>[m.id,m]));newest.forEach(m=>byId.set(m.id,m));const all=[...byId.values()].filter(m=>messageMillis(m.createdAt)>cutoff).sort((a,b)=>messageMillis(a.createdAt)-messageMillis(b.createdAt));
+  const byId=new Map(activeMessages.map(m=>[m.id,m]));newest.forEach(m=>byId.set(m.id,m));const all=[...byId.values()].filter(m=>!(m.hiddenFor||[]).includes(me.uid)&&messageMillis(m.createdAt)>cutoff).sort((a,b)=>messageMillis(a.createdAt)-messageMillis(b.createdAt));
   const now=Date.now(),expired=all.filter(m=>messageMillis(m.expiresAt)>0&&messageMillis(m.expiresAt)<=now);
   expired.forEach(m=>deleteDoc(doc(db,"inboxThreads",id,"messages",m.id)).catch(()=>{}));
   activeMessages=all.filter(m=>!expired.some(x=>x.id===m.id));renderConversationMessages(activeMessages);scheduleMessageExpiry(activeMessages,id);
