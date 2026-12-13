@@ -59,7 +59,8 @@ body{background:var(--la2-bg,#f4f6f8)!important}.wrap{max-width:1200px;padding:0
 .ai-table-wrap::-webkit-scrollbar{height:7px}
 .ai-table-wrap::-webkit-scrollbar-thumb{background:var(--la2-line);border-radius:99px}
 @media(max-width:520px){.ai-table-wrap{margin:1em -2px;width:calc(100% + 4px);border-radius:11px}.ai-answer-table{min-width:390px;font-size:13px}.ai-answer-table th,.ai-answer-table td{padding:11px 12px}}
-.ai-answer-content blockquote{margin:1em 0;padding:10px 14px;border-left:3px solid #8c79df;background:var(--la2-panel-soft);border-radius:0 10px 10px 0}
+.ai-triangle-figure{margin:18px auto;padding:14px 10px;border:1px solid var(--la2-line);border-radius:16px;background:var(--la2-panel);max-width:620px;text-align:center}.ai-triangle-figure svg{display:block;width:100%;height:auto;max-height:340px}.ai-triangle-figure figcaption{font-size:13px;color:var(--la2-muted);line-height:1.5;margin:8px auto 0;max-width:480px}
+ .ai-answer-content blockquote{margin:1em 0;padding:10px 14px;border-left:3px solid #8c79df;background:var(--la2-panel-soft);border-radius:0 10px 10px 0}
 .ai-answer-content .katex-display{overflow-x:auto;overflow-y:hidden;padding:8px 2px;margin:1em 0;text-align:center}
 .ai-bubble .ai-tag{font-size:11px;letter-spacing:.08em;margin-bottom:12px}
 .ai-bubble .stamp{margin-top:14px}
@@ -171,7 +172,7 @@ body{background:var(--la2-bg,#f4f6f8)!important}.wrap{max-width:1200px;padding:0
 import {auth,db} from "./firebase-config.js";
 import {enableLA2Push} from "./push.js";
 import {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import {collection,query,where,orderBy,onSnapshot,doc,getDoc,getDocs,addDoc,setDoc,updateDoc,deleteDoc,serverTimestamp,arrayUnion,arrayRemove,Timestamp,limit,increment} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import {collection,query,where,orderBy,onSnapshot,doc,getDoc,getDocs,addDoc,setDoc,updateDoc,deleteDoc,serverTimestamp,arrayUnion,arrayRemove,Timestamp,limit,increment,startAfter} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 const $=id=>document.getElementById(id);let me=null,threads=[],active=null,showArchived=false,friends=[],friendProfiles={},unsubThreads=null,unsubMessages=null,openedLinkThread=false,activeMessages=[],callPc=null,callStream=null,callId=null,callUnsubs=[],unsubIncoming=null,incomingCallData=null,callMuted=false,callCamOn=true,mediaRecorder=null,recordedChunks=[],recordTimer=null,aiHistory=[],aiStorageKey="",remoteIceQueue=[],selectedAIImage=null,selectedChatMedia=null,pendingVoiceNote=null,callConnectedAt=0,callLoggedIds=new Set(),callToneContext=null,callRingTimer=null,screenShareStream=null,screenShareTrack=null,messageExpiryTimer=null;
 const safe=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
@@ -187,6 +188,11 @@ async function uploadCloudinary(file,threadId=""){
  return {storagePath:asset.public_id,downloadUrl:urlData.url,mimeType:file.type,format:asset.format,resourceType:signed.resourceType};
 }
 function inlineAI(text){let out=safe(text);out=out.replace(/\x60([^\x60]+)\x60/g,"<code>$1</code>");out=out.replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/__(.+?)__/g,"<strong>$1</strong>");out=out.replace(/(^|[^*])\*([^*\n]+)\*/g,"$1<em>$2</em>");return out;}
+function rightTriangleDiagram(lines){
+ const source=lines.join(" ").toLowerCase();
+ if(!/(hypotenuse|opposite)/.test(source)||!/(adjacent|vertex)/.test(source)||!/[|\\\\/]/.test(source))return "";
+ return '<figure class="ai-triangle-figure" role="img" aria-label="Right-angled triangle. The vertical side is opposite, the horizontal base is adjacent, and the sloping side is the hypotenuse."><svg viewBox="0 0 560 330" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="la2TriFill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9f3e6"/><stop offset="1" stop-color="#e9e4ff"/></linearGradient></defs><path d="M135 265 L135 55 L435 265 Z" fill="url(#la2TriFill)" stroke="#16845b" stroke-width="5" stroke-linejoin="round"/><path d="M135 237 L163 237 L163 265" fill="none" stroke="#b45d16" stroke-width="4"/><circle cx="135" cy="265" r="5" fill="#16845b"/><circle cx="135" cy="55" r="5" fill="#16845b"/><circle cx="435" cy="265" r="5" fill="#16845b"/><g font-family="system-ui,sans-serif" fill="#172b24"><text x="115" y="287" font-size="19" font-weight="800">A</text><text x="438" y="287" font-size="19" font-weight="800">B</text><text x="112" y="43" font-size="19" font-weight="800">C</text><text x="75" y="155" text-anchor="middle" font-size="17" font-weight="700">Opposite (a)</text><text x="282" y="300" text-anchor="middle" font-size="17" font-weight="700">Adjacent (b)</text><text x="330" y="125" transform="rotate(35 330 125)" text-anchor="middle" font-size="17" font-weight="700">Hypotenuse (c)</text><text x="174" y="254" font-size="13" fill="#9a4d10">90°</text></g></svg><figcaption>At angle A, the vertical side is opposite, the base is adjacent, and the longest sloping side is the hypotenuse.</figcaption></figure>';
+}
 function formatAIMessage(text){
  const lines=String(text||"").replace(/\r/g,"").split("\n"),blocks=[];
  let para=[],listType="",listItems=[],code=false,codeLines=[];
@@ -204,7 +210,7 @@ function formatAIMessage(text){
  };
  for(let i=0;i<lines.length;i++){
   const line=lines[i],t=line.trim();
-  if(t.startsWith("\x60\x60\x60")){flushAll();if(code){blocks.push("<pre><code>"+safe(codeLines.join("\n"))+"</code></pre>");codeLines=[];code=false;}else code=true;continue;}
+  if(t.startsWith("\x60\x60\x60")){flushAll();if(code){const diagram=rightTriangleDiagram(codeLines);blocks.push(diagram||("<pre><code>"+safe(codeLines.join("\n"))+"</code></pre>"));codeLines=[];code=false;}else code=true;continue;}
   if(code){codeLines.push(line);continue;}
   if(t.includes("|")&&i+1<lines.length&&isTableRule(lines[i+1])){
    flushAll();const header=splitTableRow(t),rule=lines[++i],rows=[];
@@ -219,7 +225,7 @@ function formatAIMessage(text){
   if(b||o){flushPara();const typ=o?"ol":"ul";if(listType&&listType!==typ)flushList();listType=typ;listItems.push((b||o)[1]);continue;}
   flushList();para.push(t);
  }
- if(code)blocks.push("<pre><code>"+safe(codeLines.join("\n"))+"</code></pre>");
+ if(code){const diagram=rightTriangleDiagram(codeLines);blocks.push(diagram||("<pre><code>"+safe(codeLines.join("\n"))+"</code></pre>"));}
  flushAll();return '<div class="ai-answer-content">'+blocks.join("")+"</div>";
 }
 const fmt=t=>{try{return t?.toDate?t.toDate().toLocaleString():t?new Date(t).toLocaleString():"";}catch{return ""}};
@@ -232,7 +238,7 @@ function renderConversationMessages(arr){
   return '<div class="bubble '+(m.aiGenerated?'ai-bubble ':'')+(m.senderUid===me.uid?'mine':'')+'">'+(m.aiGenerated?'<div class="ai-tag">✦ LA2 AI TUTOR</div>':'')+content+(m.editedAt?'<span class="edited-label">edited</span>':'')+(!m.callEvent?'<div class="message-actions"><button type="button" data-share-message="'+safe(m.id)+'">Share</button><button type="button" data-message-delete-menu="'+safe(m.id)+'">Delete</button></div>':'')+(m.senderUid===me.uid&&!m.aiGenerated&&!m.audioBase64&&!m.mediaUrl&&!m.systemMessage?'<button class="message-edit" type="button" data-edit-message="'+safe(m.id)+'">Edit</button>':'')+'<div class="stamp">'+safe(m.aiGenerated?'AI Tutor':m.senderUid===me.uid?'You':m.senderName)+' · '+safe(fmt(m.createdAt))+messageTicksHtml(m)+'</div></div>';
  }).join("")||'<div class="empty">Say hello to start this conversation.</div>';
  arr.filter(m=>m.aiGenerated).forEach(m=>{const bubble=[...$("messages").querySelectorAll(".ai-bubble")].find(el=>!el.querySelector(".ai-tools"));if(bubble)bubble.insertAdjacentHTML("beforeend",aiToolsHtml(m.text||""));});
- wireVoicePlayers($("messages"));renderMathInMessages();$("messages").scrollTop=$("messages").scrollHeight;
+ wireVoicePlayers($("messages"));renderMathInMessages();if(keepPosition){$("messages").scrollTop=oldTop+($("messages").scrollHeight-oldHeight);}else if(wasNearBottom||forceChatBottom){$("messages").scrollTop=$("messages").scrollHeight;}forceChatBottom=false;
 }
 function scheduleMessageExpiry(arr,threadId){
  clearTimeout(messageExpiryTimer);const now=Date.now(),next=arr.map(m=>messageMillis(m.expiresAt)).filter(t=>t>now).sort((a,b)=>a-b)[0];if(!next)return;
@@ -294,6 +300,16 @@ function studentMessageHtml(raw){
  return safe(text);
 }
 function renderAIHistory(){$("messages").innerHTML=aiHistory.map((m,i)=>'<div class="bubble '+(m.role==="user"?"mine":"ai-bubble")+'">'+(m.role==="assistant"?'<div class="ai-tag">✦ LA2 AI TUTOR</div>':'')+(m.imageAttached?'<div class="ai-question-tag">📷 Question image sent to LA2 AI</div>':'')+(m.audioBase64?audioMessageHtml(m):(m.role==="assistant"?formatAIMessage(m.text):safe(m.text)))+(m.role==="assistant"?aiToolsHtml(m.text):'')+'<div class="message-actions"><button type="button" data-ai-delete-index="'+i+'">Delete for me</button></div><div class="stamp">'+(m.role==="user"?"You":"LA2 AI")+' · '+safe(m.time||"")+'</div></div>').join("")||'<div class="empty">Welcome to LA2 AI Tutor. Let’s study together. Ask a JAMB, WAEC or NECO question, or attach a clear photo of it.</div>';wireVoicePlayers($("messages"));renderMathInMessages();$("messages").scrollTop=$("messages").scrollHeight;}
+let olderMessageCursor=null,loadingOlderMessages=false,hasOlderMessages=false,forceChatBottom=true;
+async function loadOlderMessages(){
+ if(active==="__ai__"||!active||!olderMessageCursor||loadingOlderMessages||!hasOlderMessages)return;
+ loadingOlderMessages=true;const threadId=active,host=$("messages");$("status").textContent="Loading older messages…";
+ try{const page=await getDocs(query(collection(db,"inboxThreads",threadId,"messages"),orderBy("createdAt","desc"),startAfter(olderMessageCursor),limit(40)));
+  if(active!==threadId)return;const docs=page.docs;hasOlderMessages=docs.length===40;if(docs.length){olderMessageCursor=docs[docs.length-1];const older=docs.map(d=>({id:d.id,...d.data()})).filter(m=>!(m.hiddenFor||[]).includes(me.uid));const byId=new Map(activeMessages.map(m=>[m.id,m]));older.forEach(m=>byId.set(m.id,m));activeMessages=[...byId.values()].sort((a,b)=>messageMillis(a.createdAt)-messageMillis(b.createdAt));renderConversationMessages(activeMessages,true);}
+  $("status").textContent="Messages loaded."; 
+ }catch(e){$("status").textContent="Could not load older messages: "+e.message;}finally{loadingOlderMessages=false;}
+}
+$("messages").addEventListener("scroll",()=>{if($("messages").scrollTop<65)loadOlderMessages();},{passive:true});
 function openThread(id){
  active=id;const t=threads.find(x=>x.id===id);if(!t)return;
  $("attachChatMedia").hidden=false;$("attachAIImage").hidden=true;$("disappearSetting").value=String(Number(t.disappearingSeconds||0));pendingDisappearSeconds=null;$("confirmDisappearSetting").disabled=true;$("chatSettings").hidden=true;
@@ -302,7 +318,7 @@ function openThread(id){
  $("chatStatus").textContent=t.groupName?((t.participantUids||[]).length+" members · Admin: "+(t.participantNames?.[t.createdBy]||"Group owner")):"Checking activity…";
  if(!t.groupName)updatePresenceHeader(otherUid(t));$("voiceCall").disabled=!!t.groupName;$("videoCall").disabled=!!t.groupName;
  $("messageInput").disabled=false;$("sendBtn").disabled=false;$("recordVoice").disabled=false;$("messageInput").placeholder="Message or @AI ask a question…";renderThreads();
- if(unsubMessages)unsubMessages();clearTimeout(messageExpiryTimer);$("messages").innerHTML='<div class="empty">Loading messages…</div>';
+ if(unsubMessages)unsubMessages();clearTimeout(messageExpiryTimer);olderMessageCursor=null;loadingOlderMessages=false;hasOlderMessages=false;forceChatBottom=true;activeMessages=[];$("messages").innerHTML='<div class="empty">Loading messages…</div>';
  unsubMessages=onSnapshot(query(collection(db,"inboxThreads",id,"messages"),orderBy("createdAt","asc"),limit(150)),snap=>{
   const latest=threads.find(x=>x.id===id)||t,cutoff=messageMillis(latest.clearAtByUid?.[me.uid]);
   const all=snap.docs.map(d=>({id:d.id,...d.data()})).filter(m=>!(m.hiddenFor||[]).includes(me.uid)&&messageMillis(m.createdAt)>cutoff);
