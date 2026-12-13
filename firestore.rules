@@ -158,7 +158,8 @@ service cloud.firestore {
         request.auth.uid in request.resource.data.participantUids &&
         ((request.resource.data.participantUids.size() == 2 && areFriends(request.resource.data.participantUids[0], request.resource.data.participantUids[1])) ||
          (request.resource.data.participantUids.size() >= 3 && request.resource.data.isGroup == true && request.resource.data.createdBy == request.auth.uid && request.resource.data.adminUids == [request.auth.uid] && request.resource.data.groupName is string && request.resource.data.groupName.size() >= 2 && request.resource.data.groupName.size() <= 60)) &&
-        request.resource.data.keys().hasOnly(["participantUids","participantNames","createdAt","updatedAt","lastMessage","lastMessageAt","unreadCounts","groupName","createdBy","adminUids","isGroup"]);
+        request.resource.data.keys().hasOnly(["participantUids","participantNames","createdAt","updatedAt","lastMessage","lastMessageAt","unreadCounts","groupName","createdBy","adminUids","isGroup","groupPhotoURL"]) &&
+        (!("groupPhotoURL" in request.resource.data) || (request.resource.data.groupPhotoURL is string && request.resource.data.groupPhotoURL.size() <= 3000));
       function validArchivedBy() {
         let oldValues = resource.data.get("archivedBy", []);
         let newValues = request.resource.data.get("archivedBy", []);
@@ -208,12 +209,14 @@ service cloud.firestore {
         request.resource.data.participantUids == resource.data.participantUids &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           "updatedAt", "lastMessage", "lastMessageAt", "unreadCounts",
-          "archivedBy", "hiddenFor", "clearAtByUid", "disappearingSeconds"
+          "archivedBy", "hiddenFor", "clearAtByUid", "disappearingSeconds", "groupPhotoURL"
         ]) &&
         validArchivedBy() &&
         validHiddenFor() &&
         validClearAtByUid() &&
-        validDisappearingSetting();
+        validDisappearingSetting() &&
+        (!request.resource.data.diff(resource.data).affectedKeys().hasAny(["groupPhotoURL"]) ||
+         (resource.data.get("isGroup", false) == true && request.auth.uid in resource.data.get("adminUids", []) && request.resource.data.groupPhotoURL is string && request.resource.data.groupPhotoURL.size() <= 3000));
       allow delete: if false;
       match /messages/{messageId} {
         function threadMember() {
