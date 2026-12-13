@@ -280,7 +280,7 @@ function loadGroupMessageProfiles(arr,threadId){
 }
 function compactMessageContent(html,rawText){
  const source=String(rawText||"");
- const long=source.length>850||source.split(/\\r?\\n/).length>10;
+ const long=source.length>850||source.split(/\r?\n/).length>10;
  if(!long)return '<div class="message-content">'+html+'</div>';
  return '<div class="message-content is-collapsed">'+html+'</div><button type="button" class="message-expand" data-expand-message aria-expanded="false">Read more ↓</button>';
 }
