@@ -9,3 +9,8 @@
   from = "/api/ask-ai"
   to = "/.netlify/functions/ask-ai"
   status = 200
+
+[[redirects]]
+  from = "/api/cloudinary-media"
+  to = "/.netlify/functions/cloudinary-media"
+  status = 200
