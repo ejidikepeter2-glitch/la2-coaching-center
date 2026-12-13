@@ -6,7 +6,7 @@ function getAdmin() {
   if (getApps().length) return getApps()[0];
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
   if (!raw) throw new Error("FIREBASE_SERVICE_ACCOUNT_JSON is not configured.");
-  return initializeApp({ credential: cert(JSON.parse(raw)) });
+  return initializeApp({ credential: cert(JSON.parse(raw)), storageBucket: "jamb-cbt-mock.firebasestorage.app" });
 }
 
 export default async function handler(req, res) {
