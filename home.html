@@ -1058,6 +1058,7 @@
 
 <script type="module">
   import { db, auth } from "./firebase-config.js";
+  import { startIncomingCallAlerts } from "./incoming-call.js";
   import {
     createUserWithEmailAndPassword,
     signInWithEmailAndPassword,
@@ -1111,6 +1112,7 @@
   let secondsRemaining = 0;
   let isExamActive = false;
   let isSubmitting = false;
+  let stopCallAlerts = null;
 
   function shuffleArray(list) {
     const arr = [...list];
@@ -1335,7 +1337,9 @@
 
   onAuthStateChanged(auth, async (user) => {
     currentUser = user || null;
+    if (stopCallAlerts) { stopCallAlerts(); stopCallAlerts = null; }
     if (user) {
+      stopCallAlerts = startIncomingCallAlerts({ db, user, isSuppressed: () => isExamActive });
       let profileData = {
         uid: user.uid,
         fullName: user.displayName || user.email.split("@")[0],
