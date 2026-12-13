@@ -32,6 +32,24 @@
 .form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.field label{display:block;margin:0 0 6px;color:var(--muted);font-size:11px;font-weight:800}.field.full{grid-column:1/-1}.field textarea{min-height:82px;resize:vertical}.upload-choice{display:grid;grid-template-columns:1fr 1fr;gap:10px}.filebox{display:block;padding:13px;border:1px dashed #91bea8;border-radius:13px;background:var(--bg,#f6faf7);font-size:12px}.filebox input{display:block;width:100%;margin-top:8px;font:inherit}.hint{font-size:11px;color:var(--muted);line-height:1.5}.status{display:inline-block;margin-left:10px;color:var(--muted);font-size:12px;line-height:1.5}.hidden{display:none!important}
 @media(max-width:760px){.toolbar{grid-template-columns:1fr 1fr}.toolbar #search{grid-column:1/-1}.toolbar #savedOnly{grid-column:1/-1}.social-header{grid-template-columns:1fr auto}.links{grid-column:1/-1;grid-row:2;justify-content:space-around;border-top:1px solid var(--lib-line);padding-top:6px}.la2-theme-toggle{grid-column:2;grid-row:1}}
 @media(max-width:520px){.wrap{padding:12px 12px 48px}.hero{padding:25px 21px;border-radius:21px}.hero-stats{gap:13px}.toolbar{padding:9px;gap:8px}.control{padding:11px 10px;font-size:13px}.form,.upload-choice{grid-template-columns:1fr}.field.full{grid-column:auto}.panel{padding:15px}.book{min-height:0}}
+
+/* Digital Library responsive, theme-aware polish */
+:root{--lib-green:var(--la2-accent,#16845b);--lib-mint:color-mix(in srgb,var(--la2-accent,#16845b) 13%,var(--la2-panel,#fff));--lib-line:var(--la2-line);--lib-card:var(--la2-panel)}
+html[data-theme] body{background:var(--la2-bg)!important;color:var(--la2-text)!important}
+html[data-theme] .social-header,html[data-theme] .toolbar,html[data-theme] .book,html[data-theme] .panel{background:var(--la2-panel)!important;color:var(--la2-text)!important;border-color:var(--la2-line)!important}
+html[data-theme] .brandmark,html[data-theme] .brandmark strong,html[data-theme] .book h3,html[data-theme] .section-row h2,html[data-theme] .panel h2{color:var(--la2-text)!important}
+html[data-theme] .brandmark small,html[data-theme] .author,html[data-theme] .desc,html[data-theme] .section-row p,html[data-theme] .panel-head p,html[data-theme] .hint,html[data-theme] .status{color:var(--la2-muted)!important}
+html[data-theme] .control{background:var(--la2-panel-soft)!important;color:var(--la2-text)!important;border-color:var(--la2-line)!important}
+html[data-theme] .control option{background:var(--la2-panel);color:var(--la2-text)}
+html[data-theme] .book-icon,html[data-theme] .tag,html[data-theme] .kind,html[data-theme] .filebox{background:var(--la2-panel-soft)!important;color:var(--la2-text)!important;border-color:var(--la2-line)!important}
+html[data-theme] .btn:not(.primary){background:var(--la2-panel-soft)!important;color:var(--la2-text)!important;border-color:var(--la2-line)!important}
+html[data-theme] .btn.primary{background:var(--la2-accent)!important;color:#fff!important;border-color:var(--la2-accent)!important}
+html[data-theme] .delete-book{color:#d95353!important;border-color:color-mix(in srgb,#d95353 40%,var(--la2-line))!important}
+.book{min-height:285px}.book h3{overflow-wrap:anywhere}.actions{align-items:center;flex-wrap:wrap}.actions .btn:first-child{min-width:112px}.delete-book{padding-inline:11px}
+#sortBy{min-width:145px}.empty p{margin:8px 0 0;color:var(--la2-muted)}
+#manage[hidden]{display:none!important}
+@media(max-width:760px){.toolbar{grid-template-columns:1fr 1fr}.toolbar #search{grid-column:1/-1}#sortBy{grid-column:1/-1}.toolbar #savedOnly{grid-column:1/-1}}
+@media(max-width:520px){.actions .btn:first-child{flex:1}.delete-book{flex:1}.book{min-height:0}}
 </style></head>
 <body><main class="wrap">
 <header class="social-header">
@@ -53,12 +71,12 @@
 <input class="control" id="search" type="search" placeholder="Search title, author or topic…" autocomplete="off">
 <select class="control" id="subject"><option value="">All subjects</option><option>Mathematics</option><option>English Language</option><option>Physics</option><option>Chemistry</option><option>Biology</option><option>Economics</option><option>Government</option><option>Literature</option><option>Other</option></select>
 <select class="control" id="exam"><option value="">All programmes</option><option>JAMB</option><option>WAEC</option><option>General</option></select>
-<button class="btn" id="savedOnly" type="button">☆ Saved books</button>
+<select class="control" id="sortBy" aria-label="Sort resources"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="title">Title A–Z</option></select><button class="btn" id="savedOnly" type="button">☆ Saved books</button>
 </section>
 <div class="section-row"><div><h2 id="listHeading">Explore resources</h2><p id="listSub">Choose a resource to start reading.</p></div><span class="hint" id="resultCount"></span></div>
 <section class="grid" id="books" aria-live="polite"><div class="empty">Loading your library…</div></section>
 <section class="panel" id="manage" data-tutor-only="true">
-<div class="panel-head"><div><h2>＋ Add a library resource</h2><p>Upload a PDF to make it readable inside LA2, or add an external website link.</p></div><span class="kind">TUTOR DESK</span></div>
+<div class="panel-head"><div><h2>＋ Add a library resource</h2><p>Publish a PDF or secure reading link. Every successful upload appears automatically in Explore Resources for students.</p></div><span class="kind">TUTOR DESK</span></div>
 <div class="form">
 <div class="field"><label for="title">BOOK / RESOURCE TITLE</label><input class="control" id="title" placeholder="e.g. Essential Mathematics for JAMB"></div>
 <div class="field"><label for="author">AUTHOR / PUBLISHER</label><input class="control" id="author" placeholder="Author or publisher"></div>
@@ -77,26 +95,50 @@
 <script type="module">
 import {auth,db} from "./firebase-config.js";
 import {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import {collection,query,onSnapshot,addDoc,serverTimestamp,orderBy} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import {collection,query,onSnapshot,addDoc,serverTimestamp,orderBy,doc,getDoc} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 const $=id=>document.getElementById(id);
-let all=[],saved=new Set();try{saved=new Set(JSON.parse(localStorage.getItem("la2-library-saved")||"[]"))}catch{}
+let all=[],saved=new Set(),canManage=false;try{saved=new Set(JSON.parse(localStorage.getItem("la2-library-saved")||"[]"))}catch{}
 let onlySaved=false;
 const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function isPdf(b){return /\.pdf(?:$|[?#])/i.test(String(b.url||""))||/pdf/i.test(String(b.type||""))}
 function render(){
- const q=$("search").value.trim().toLowerCase(),sub=$("subject").value,exam=$("exam").value;
- const rows=all.filter(b=>(!onlySaved||saved.has(b.id))&&(!sub||String(b.subject||"")===sub)&&(!exam||String(b.exam||"")===exam)&&[b.title,b.author,b.description,b.subject,b.type].join(" ").toLowerCase().includes(q));
+ const selectedSubject=$("subject").value;const subjectOptions=["Mathematics","English Language","Physics","Chemistry","Biology","Economics","Government","Literature","Commerce","Accounting","Agricultural Science","Geography","CRS","IRS","French","History","Other",...all.map(b=>String(b.subject||"").trim()).filter(Boolean)];const subjects=[...new Set(subjectOptions)].sort((a,b)=>a.localeCompare(b));$("subject").innerHTML='<option value="">All subjects</option>'+subjects.map(s=>'<option value="'+esc(s)+'">'+esc(s)+'</option>').join("");if(subjects.includes(selectedSubject))$("subject").value=selectedSubject;
+ const q=$("search").value.trim().toLowerCase(),sub=$("subject").value,exam=$("exam").value,sort=$("sortBy").value;
+ let rows=all.filter(b=>(!onlySaved||saved.has(b.id))&&(!sub||String(b.subject||"")===sub)&&(!exam||String(b.exam||"")===exam)&&[b.title,b.author,b.description,b.subject,b.type].join(" ").toLowerCase().includes(q));
+ if(sort==="oldest") rows.reverse();
+ else if(sort==="title") rows.sort((a,b)=>String(a.title||"").localeCompare(String(b.title||"")));
  $("resourceCount").textContent=all.length;$("pdfCount").textContent=all.filter(isPdf).length;$("resultCount").textContent=rows.length+" shown";
  $("listHeading").textContent=onlySaved?"Your saved resources":"Explore resources";
+ $("listSub").textContent=onlySaved?"Books you've saved on this device.":"New tutor uploads appear here automatically.";
  $("books").innerHTML=rows.map(b=>{
   const pdf=isPdf(b),readerUrl="reader.html?url="+encodeURIComponent(b.url)+"&title="+encodeURIComponent(b.title||"LA2 Resource");
   const open=pdf?'<a class="btn primary" href="'+esc(readerUrl)+'">Read in LA2 →</a>':'<a class="btn primary" href="'+esc(b.url)+'" target="_blank" rel="noopener noreferrer">Open resource ↗</a>';
-  return '<article class="book"><div class="book-top"><span class="book-icon">'+(pdf?'▤':'↗')+'</span><span class="kind">'+(pdf?'PDF · IN-SITE READER':'ONLINE RESOURCE')+'</span></div><h3>'+esc(b.title||"Untitled resource")+'</h3><p class="author">By '+esc(b.author||"LA2 Tutor")+'</p><p class="desc">'+esc(b.description||"Open this resource to start learning.")+'</p><div class="tags"><span class="tag">'+esc(b.subject||"General")+'</span><span class="tag">'+esc(b.exam||"General")+'</span><span class="tag">'+esc(b.type||"Reading")+'</span></div><div class="actions">'+open+'<button class="btn save" type="button" data-save="'+esc(b.id)+'" aria-label="Save resource">'+(saved.has(b.id)?"★":"☆")+'</button></div></article>';
- }).join("")||'<div class="empty">'+(onlySaved?"You have not saved any resources yet.":"No resources match your search. Try another subject or search term.")+'</div>';
+  const remove=canManage?'<button class="btn delete-book" type="button" data-delete="'+esc(b.id)+'" aria-label="Delete '+esc(b.title||"resource")+'">Delete</button>':'';
+  const icon=pdf?"▤":(/video/i.test(b.type||"")?"▶":(/audio/i.test(b.type||"")?"♫":"↗"));
+  return '<article class="book"><div class="book-top"><span class="book-icon">'+icon+'</span><span class="kind">'+(pdf?'PDF · IN-SITE READER':esc(b.type||"ONLINE RESOURCE"))+'</span></div><h3>'+esc(b.title||"Untitled resource")+'</h3><p class="author">By '+esc(b.author||"LA2 Tutor")+'</p><p class="desc">'+esc(b.description||"Open this resource to start learning.")+'</p><div class="tags"><span class="tag">'+esc(b.subject||"General")+'</span><span class="tag">'+esc(b.exam||"General")+'</span></div><div class="actions">'+open+'<button class="btn save" type="button" data-save="'+esc(b.id)+'" aria-label="Save resource">'+(saved.has(b.id)?"★":"☆")+'</button>'+remove+'</div></article>';
+ }).join("")||'<div class="empty"><strong>'+(onlySaved?"No saved resources yet":"No resources found")+'</strong><p>'+(onlySaved?"Save a book with the star button and it will appear here.":"Try changing your search or filters. New books published by tutors will appear here automatically.")+'</p></div>';
 }
-["search","subject","exam"].forEach(id=>$(id).addEventListener("input",render));
+["search","subject","exam"].forEach(id=>$(id).addEventListener("input",render));$("sortBy").addEventListener("change",render);
 $("savedOnly").addEventListener("click",()=>{onlySaved=!onlySaved;$("savedOnly").textContent=onlySaved?"← All resources":"☆ Saved books";render()});
-$("books").addEventListener("click",e=>{const btn=e.target.closest("[data-save]");if(!btn)return;const id=btn.dataset.save;saved.has(id)?saved.delete(id):saved.add(id);localStorage.setItem("la2-library-saved",JSON.stringify([...saved]));render()});
+$("books").addEventListener("click",async e=>{
+ const remove=e.target.closest("[data-delete]");
+ if(remove){
+  if(!canManage)return;
+  const id=remove.dataset.delete,book=all.find(x=>x.id===id);
+  if(!book||!confirm('Delete "'+(book.title||"this resource")+'" from the library? Uploaded PDF files will also be removed from storage.'))return;
+  remove.disabled=true;remove.textContent="Removing…";
+  try{
+   const token=await auth.currentUser.getIdToken();
+   const response=await fetch("/api/library-delete",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({bookId:id})});
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(data.error||"Could not delete this resource.");
+  }catch(err){console.error("Library delete failed",err);alert(err.message||"Could not delete this resource.");remove.disabled=false;remove.textContent="Delete"}
+  return;
+ }
+ const save=e.target.closest("[data-save]");if(!save)return;
+ const id=save.dataset.save;saved.has(id)?saved.delete(id):saved.add(id);
+ localStorage.setItem("la2-library-saved",JSON.stringify([...saved]));render();
+});
 $("addBook").addEventListener("click",async()=>{
  const title=$("title").value.trim(),file=$("pdfFile").files?.[0],external=$("url").value.trim(),status=$("manageStatus"),button=$("addBook");
  if(!title){status.textContent="Enter the resource title.";return}
@@ -123,7 +165,12 @@ $("addBook").addEventListener("click",async()=>{
  }catch(e){console.error("Library publish failed",e);status.textContent="Could not publish: "+(e.message||"Please try again.");}
  finally{button.disabled=false;button.textContent="Publish resource"}
 });
-onAuthStateChanged(auth,u=>{if(!u)return;onSnapshot(query(collection(db,"libraryBooks"),orderBy("createdAt","desc")),s=>{all=s.docs.map(d=>({id:d.id,...d.data()}));render()},e=>{$("books").innerHTML='<div class="empty">Library could not load: '+esc(e.message)+'</div>'})});
+onAuthStateChanged(auth,async u=>{
+ if(!u)return;
+ try{const profile=await getDoc(doc(db,"users",u.uid));const role=String(profile.data()?.role||"").toLowerCase();canManage=["tutor","admin"].includes(role)||String(u.email||"").trim().toLowerCase()==="peterejidike53@gmail.com"}catch(e){canManage=u.email==="peterejidike53@gmail.com"}
+ $("manage").hidden=!canManage;
+ onSnapshot(query(collection(db,"libraryBooks"),orderBy("createdAt","desc")),s=>{all=s.docs.map(d=>({id:d.id,...d.data()}));render()},e=>{$("books").innerHTML='<div class="empty">Library could not load: '+esc(e.message)+'</div>'});
+});
 </script>
 <script defer src="./theme.js"></script>
 </body></html>
