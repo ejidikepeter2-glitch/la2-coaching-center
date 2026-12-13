@@ -10,6 +10,7 @@ export function startIncomingCallAlerts({ db, user, isSuppressed = () => false }
 
   let activeId = "";
   let stopped = false;
+  let remoteExamActive = false;
   const ignored = new Set();
 
   const style = document.createElement("style");
@@ -51,6 +52,14 @@ export function startIncomingCallAlerts({ db, user, isSuppressed = () => false }
     hide();
   };
   window.addEventListener("la2:exam-started", suppressForExam);
+  const stopExamStatus = onSnapshot(doc(db, "users", user.uid), snapshot => {
+    remoteExamActive = snapshot.exists() && snapshot.data()?.isTakingExam === true;
+    if (remoteExamActive) {
+      if (activeId) ignored.add(activeId);
+      hide();
+    }
+  }, error => console.warn("LA2 CBT status listener:", error.message));
+
   const stop = onSnapshot(
     query(collection(db, "callSessions"), where("calleeUid", "==", user.uid), limit(30)),
     snapshot => {
@@ -61,7 +70,7 @@ export function startIncomingCallAlerts({ db, user, isSuppressed = () => false }
           const created = call.createdAt?.toMillis?.() || call.createdAt?.toDate?.().getTime?.() || 0;
           if (call.status !== "ringing" || call.calleeUid !== user.uid || !created ||
               now - created < 0 || now - created > RING_WINDOW_MS) return false;
-          if (isSuppressed()) { ignored.add(call.id); return false; }
+          if (isSuppressed() || remoteExamActive) { ignored.add(call.id); return false; }
           return !ignored.has(call.id);
         })
         .sort((a,b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
@@ -95,6 +104,7 @@ export function startIncomingCallAlerts({ db, user, isSuppressed = () => false }
   const cleanup = () => {
     stopped = true;
     stop();
+    stopExamStatus();
     window.removeEventListener("la2:exam-started", suppressForExam);
     card.remove();
     style.remove();
