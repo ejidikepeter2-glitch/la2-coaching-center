@@ -838,6 +838,30 @@ header.glass{background:var(--la2-panel)!important;border-color:var(--la2-line)!
       viewTitle.textContent = lesson.title || "Untitled Lesson";
       viewNotes.textContent = lesson.notes || "";
 
+      if (lesson.objectives) {
+        objectivesPanel.classList.remove("hidden");
+        viewObjectives.textContent = lesson.objectives;
+      } else objectivesPanel.classList.add("hidden");
+
+      let resourceUrl = "";
+      try {
+        const parsed = new URL(String(lesson.materialUrl || ""));
+        if (parsed.protocol === "https:" || parsed.protocol === "http:") resourceUrl = parsed.href;
+      } catch (_) {}
+      if (resourceUrl) {
+        materialPanel.classList.remove("hidden");
+        materialLink.href = resourceUrl;
+        materialLink.textContent = lesson.materialTitle ? "Open " + lesson.materialTitle + " ↗" : "Open lesson material ↗";
+      } else materialPanel.classList.add("hidden");
+
+      if (lesson.practiceQuestion) {
+        practicePanel.classList.remove("hidden");
+        viewPracticeQuestion.textContent = lesson.practiceQuestion;
+        viewPracticeAnswer.textContent = lesson.practiceAnswer || "Your tutor has not added a suggested answer yet.";
+        viewPracticeAnswer.classList.add("hidden");
+        showAnswerBtn.textContent = "Reveal suggested answer";
+      } else practicePanel.classList.add("hidden");
+
       if (lesson.keyPoint) {
         keyRuleContainer.classList.remove("hidden");
         viewKeyPoint.textContent = lesson.keyPoint;
@@ -874,7 +898,36 @@ header.glass{background:var(--la2-panel)!important;border-color:var(--la2-line)!
       const isDone = activeLessonId && doneSet.has(activeLessonId);
       markDoneBtn.textContent = isDone ? "Completed ✓" : "Mark Lesson Complete";
       markDoneBtn.className = isDone ? "btn done" : "btn soft";
+      updateProgressSummary();
     }
+
+    function updateProgressSummary() {
+      const completed = getCompletedSet();
+      const count = allLessons.filter(item => completed.has(item.id)).length;
+      const total = allLessons.length;
+      const percent = total ? Math.round(count / total * 100) : 0;
+      document.getElementById("lessonTotal").textContent = total;
+      document.getElementById("completedTotal").textContent = count;
+      document.getElementById("progressPercent").textContent = percent + "%";
+      document.getElementById("progressFill").style.width = percent + "%";
+    }
+
+    showAnswerBtn.addEventListener("click", () => {
+      const showing = !viewPracticeAnswer.classList.contains("hidden");
+      viewPracticeAnswer.classList.toggle("hidden", showing);
+      showAnswerBtn.textContent = showing ? "Reveal suggested answer" : "Hide suggested answer";
+    });
+
+    copyNotesBtn.addEventListener("click", async () => {
+      try {
+        const lesson = allLessons.find(item => item.id === activeLessonId);
+        await navigator.clipboard.writeText(lesson ? lesson.notes || "" : "");
+        copyNotesBtn.textContent = "Copied ✓";
+        setTimeout(() => { copyNotesBtn.textContent = "Copy lesson notes"; }, 1800);
+      } catch (_) {
+        copyNotesBtn.textContent = "Copy not available";
+      }
+    });
 
     markDoneBtn.addEventListener("click", () => {
       if (!activeLessonId) return;
