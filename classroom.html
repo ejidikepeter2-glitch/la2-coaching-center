@@ -950,6 +950,7 @@ header.glass{background:var(--la2-panel)!important;border-color:var(--la2-line)!
           !q ||
           (item.title || "").toLowerCase().includes(q) ||
           (item.notes || "").toLowerCase().includes(q) ||
+          (item.objectives || "").toLowerCase().includes(q) ||
           (item.subject || "").toLowerCase().includes(q);
         return matchSubj && matchQuery;
       });
@@ -996,49 +997,44 @@ header.glass{background:var(--la2-panel)!important;border-color:var(--la2-line)!
       });
     }
 
-    filterBar.querySelectorAll(".filter-chip").forEach((chip) => {
-      chip.addEventListener("click", () => {
-        filterBar.querySelectorAll(".filter-chip").forEach((c) => c.classList.remove("active"));
-        chip.classList.add("active");
+    function renderSubjectFilters() {
+      const subjects = [...new Set(allLessons.map(item => String(item.subject || "General").trim()).filter(Boolean))].sort();
+      const values = ["All", ...subjects];
+      if (!values.includes(activeSubject)) activeSubject = "All";
+      filterBar.innerHTML = values.map(subject => '<button type="button" class="filter-chip '+(subject === activeSubject ? 'active' : '')+'" data-subj="'+escapeHtml(subject)+'">'+(subject === "All" ? "All Subjects" : escapeHtml(subject))+'</button>').join("");
+      filterBar.querySelectorAll(".filter-chip").forEach(chip => chip.addEventListener("click", () => {
         activeSubject = chip.getAttribute("data-subj") || "All";
+        renderSubjectFilters();
         renderLessonList();
-      });
-    });
+      }));
+    }
 
     searchInput.addEventListener("input", renderLessonList);
 
-    async function loadClassroom() {
-      try {
-        const snap = await getDocs(collection(db, "classes"));
-        const items = [];
-        snap.forEach((d) => items.push({ id: d.id, ...d.data() }));
+    function loadClassroom() {
+      viewerEmpty.innerHTML = '<div class="pill">YOUR LESSON SPACE</div><h2 style="font-size:1.3rem;margin-bottom:8px">Loading published lessons…</h2><p class="subtitle">Getting the latest lessons from your tutors.</p>';
+      onSnapshot(collection(db, "classes"), snap => {
+        const items = snap.docs.map(d => ({ id: d.id, ...d.data() }));
         items.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
-
         allLessons = items;
-
+        renderSubjectFilters();
+        updateProgressSummary();
         if (!allLessons.length) {
-          viewerEmpty.innerHTML = `
-            <div class="pill">NO CLASSES YET</div>
-            <h2 style="font-size: 1.3rem; margin-bottom: 8px;">Classroom is Ready for Tutors</h2>
-            <p class="subtitle">No lessons have been posted yet. Tutors can publish lessons from <a href="tutor-class.html" style="color: var(--emerald-dark); font-weight: 700;">Tutor Class Studio</a>.</p>
-          `;
+          activeLessonId = null;
+          viewerContent.classList.add("hidden");
+          viewerEmpty.classList.remove("hidden");
+          viewerEmpty.innerHTML = '<div class="pill">NO LESSONS PUBLISHED YET</div><h2 style="font-size:1.3rem;margin-bottom:8px">Your classroom is ready</h2><p class="subtitle">When your tutors publish a lesson, it will appear here automatically. You can also explore the <a href="library.html">digital library</a> while you wait.</p>';
           renderLessonList();
           return;
         }
-
-        selectLesson(allLessons[0]);
-        if (typeof renderRichMath === "function" && viewerEmpty) {
-          renderRichMath(viewerEmpty, viewerEmpty.innerHTML, { allowHtml: true });
-        }
-      } catch (err) {
-        viewerEmpty.innerHTML = `
-          <div class="pill">CONNECTION NOTICE</div>
-          <h2 style="font-size: 1.25rem; margin-bottom: 8px;">Could Not Load Lessons</h2>
-          <p class="subtitle">${escapeHtml(err.message)}</p>
-        `;
-      }
+        const active = allLessons.find(item => item.id === activeLessonId);
+        selectLesson(active || allLessons[0]);
+      }, err => {
+        viewerEmpty.classList.remove("hidden");
+        viewerContent.classList.add("hidden");
+        viewerEmpty.innerHTML = '<div class="pill">CONNECTION NOTICE</div><h2 style="font-size:1.25rem;margin-bottom:8px">Could not load lessons</h2><p class="subtitle">'+escapeHtml(err.message)+'</p>';
+      });
     }
-
     loadClassroom();
   </script>
   <script defer src="./theme.js"></script>
