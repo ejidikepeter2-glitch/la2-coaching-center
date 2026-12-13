@@ -77,7 +77,7 @@ function defaultNotifications(){
  if(!results.length)list.push({id:"start",title:"Take your first mock exam",body:"Complete a CBT to unlock your readiness estimate and subject analysis.",time:new Date(),read:false});
  const weak=Object.entries(subjectStats).map(([name,s])=>({name,score:s.sum/s.count})).filter(x=>x.score<60).sort((a,b)=>a.score-b.score);
  weak.slice(0,3).forEach(x=>list.push({id:"weak-"+x.name,title:"Revision needed: "+x.name,body:"Your recorded average is "+Math.round(x.score)+"%. Add extra practice for this subject to your study plan.",time:new Date(),read:false}));
- if(plan.reminderTime)list.push({id:"reminder",title:"Your daily study reminder",body:"Your preferred revision time is "+plan.reminderTime+". Open your study plan and complete today's session.",time:new Date(),read:false}));
+ if(plan.reminderTime)list.push({id:"reminder",title:"Your daily study reminder",body:"Your preferred revision time is "+plan.reminderTime+". Open your study plan and complete today's session.",time:new Date(),read:false});
  if(results.length>1){const recent=Number(results[0].totalScore||0),prior=Number(results[1].totalScore||0);list.push({id:"trend",title:recent>=prior?"Your score is improving":"Review your last result",body:"Latest mock: "+recent+"/400; previous mock: "+prior+"/400.",time:new Date(),read:false});}
  return list;
 }
