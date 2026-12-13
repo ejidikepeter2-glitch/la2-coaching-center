@@ -125,8 +125,9 @@ service cloud.firestore {
         request.resource.data.status in ["accepted","declined"] &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status","respondedAt"]);
       allow delete: if signedIn() &&
-        resource.data.fromUid == request.auth.uid &&
-        resource.data.status == "pending";
+        resource.data.status == "pending" &&
+        (resource.data.fromUid == request.auth.uid ||
+         resource.data.toUid == request.auth.uid);
     }
 
     match /friendships/{friendshipDoc} {
@@ -138,9 +139,9 @@ service cloud.firestore {
         friendshipDoc == friendDocId(request.resource.data.memberUids[0], request.resource.data.memberUids[1]) &&
         request.resource.data.friendRequestId is string &&
         exists(/databases/$(database)/documents/friendRequests/$(request.resource.data.friendRequestId)) &&
-        get(/databases/$(database)/documents/friendRequests/$(request.resource.data.friendRequestId)).data.status == "accepted" &&
-        get(/databases/$(database)/documents/friendRequests/$(request.resource.data.friendRequestId)).data.fromUid in request.resource.data.memberUids &&
-        get(/databases/$(database)/documents/friendRequests/$(request.resource.data.friendRequestId)).data.toUid in request.resource.data.memberUids &&
+        getAfter(/databases/$(database)/documents/friendRequests/$(request.resource.data.friendRequestId)).data.status == "accepted" &&
+        getAfter(/databases/$(database)/documents/friendRequests/$(request.resource.data.friendRequestId)).data.fromUid in request.resource.data.memberUids &&
+        getAfter(/databases/$(database)/documents/friendRequests/$(request.resource.data.friendRequestId)).data.toUid in request.resource.data.memberUids &&
         request.resource.data.keys().hasOnly(["memberUids","friendRequestId","createdAt"]);
       allow delete: if signedIn() && request.auth.uid in resource.data.memberUids;
       allow update: if false;
@@ -168,10 +169,12 @@ service cloud.firestore {
             (newValues == oldValues ||
              (newValues.hasAll(oldValues) &&
               newValues.size() == oldValues.size() + 1 &&
-              request.auth.uid in newValues) ||
+              request.auth.uid in newValues &&
+              !(request.auth.uid in oldValues)) ||
              (oldValues.hasAll(newValues) &&
               oldValues.size() == newValues.size() + 1 &&
-              request.auth.uid in oldValues)));
+              request.auth.uid in oldValues &&
+              !(request.auth.uid in newValues)));
       }
 
       function validHiddenFor() {
@@ -182,10 +185,12 @@ service cloud.firestore {
             (newValues == oldValues ||
              (newValues.hasAll(oldValues) &&
               newValues.size() == oldValues.size() + 1 &&
-              request.auth.uid in newValues) ||
+              request.auth.uid in newValues &&
+              !(request.auth.uid in oldValues)) ||
              (oldValues.hasAll(newValues) &&
-              newValues.size() < oldValues.size() &&
-              oldValues.size() - newValues.size() <= 9 &&
+              oldValues.size() == newValues.size() + 1 &&
+              request.auth.uid in oldValues &&
+              !(request.auth.uid in newValues) &&
               request.auth.uid in resource.data.participantUids)));
       }
 
