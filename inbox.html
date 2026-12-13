@@ -230,6 +230,20 @@ function rightTriangleDiagram(lines){
  if(!/(hypotenuse|opposite)/.test(source)||!/(adjacent|vertex)/.test(source)||!(source.includes("|")||source.includes("\\")||source.includes("/")))return "";
  return '<figure class="ai-triangle-figure" role="img" aria-label="Right-angled triangle. The vertical side is opposite, the horizontal base is adjacent, and the sloping side is the hypotenuse."><svg viewBox="0 0 560 330" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="la2TriFill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9f3e6"/><stop offset="1" stop-color="#e9e4ff"/></linearGradient></defs><path d="M135 265 L135 55 L435 265 Z" fill="url(#la2TriFill)" stroke="#16845b" stroke-width="5" stroke-linejoin="round"/><path d="M135 237 L163 237 L163 265" fill="none" stroke="#b45d16" stroke-width="4"/><circle cx="135" cy="265" r="5" fill="#16845b"/><circle cx="135" cy="55" r="5" fill="#16845b"/><circle cx="435" cy="265" r="5" fill="#16845b"/><g font-family="system-ui,sans-serif" fill="#172b24"><text x="115" y="287" font-size="19" font-weight="800">A</text><text x="438" y="287" font-size="19" font-weight="800">B</text><text x="112" y="43" font-size="19" font-weight="800">C</text><text x="75" y="155" text-anchor="middle" font-size="17" font-weight="700">Opposite (a)</text><text x="282" y="300" text-anchor="middle" font-size="17" font-weight="700">Adjacent (b)</text><text x="330" y="125" transform="rotate(35 330 125)" text-anchor="middle" font-size="17" font-weight="700">Hypotenuse (c)</text><text x="174" y="254" font-size="13" fill="#9a4d10">90°</text></g></svg><figcaption>At angle A, the vertical side is opposite, the base is adjacent, and the longest sloping side is the hypotenuse.</figcaption></figure>';
 }
+function isMermaidCodeBlock(language,lines){
+ const lang=String(language||"").toLowerCase(),source=lines.join("\n").trim();
+ const first=source.split("\n").find(line=>line.trim()&&!line.trim().startsWith("%%"))||"";
+ const supported=/^(flowchart|graph|sequenceDiagram|classDiagram|stateDiagram(?:-v2)?|erDiagram|journey|gantt|pie|mindmap|timeline|quadrantChart|xychart-beta|block-beta|sankey-beta|gitGraph|requirementDiagram)\b/i;
+ if(lang==="mermaid")return true;
+ if(["graph","flowchart","xychart-beta","mindmap","sequencediagram","chart"].includes(lang))return true;
+ return supported.test(first.trim());
+}
+function normalizeMermaidSource(language,lines){
+ let source=lines.join("\n").trim(),lang=String(language||"").toLowerCase();
+ if(lang==="chart"&&!/^(xychart-beta|pie)\b/i.test(source))source="xychart-beta\n"+source;
+ if(lang==="graph"&&!/^(graph|flowchart|xychart-beta)\b/i.test(source))source="flowchart TD\n"+source;
+ return source;
+}
 function formatAIMessage(text){
  const lines=String(text||"").replace(/\r/g,"").split("\n"),blocks=[];
  let para=[],listType="",listItems=[],code=false,codeLanguage="",codeLines=[];
@@ -247,7 +261,7 @@ function formatAIMessage(text){
  };
  for(let i=0;i<lines.length;i++){
   const line=lines[i],t=line.trim();
-  if(t.startsWith(String.fromCharCode(96).repeat(3))){flushAll();if(code){if(codeLanguage==="mermaid"){blocks.push('<figure class="ai-mermaid-figure"><pre class="ai-mermaid-source" hidden>'+safe(codeLines.join("\n"))+'</pre><div class="ai-mermaid-render" aria-live="polite">Preparing diagram…</div><figcaption>Study diagram · pinch or scroll to explore</figcaption></figure>');}else{const diagram=chemicalEquationDiagram(codeLines)||rightTriangleDiagram(codeLines);blocks.push(diagram||("<pre><code>"+safe(codeLines.join("\n"))+"</code></pre>"));}codeLines=[];code=false;codeLanguage="";}else{code=true;codeLanguage=(t.slice(3).trim().split(/\s+/)[0]||"").toLowerCase();}continue;}
+  if(t.startsWith(String.fromCharCode(96).repeat(3))){flushAll();if(code){if(isMermaidCodeBlock(codeLanguage,codeLines)){blocks.push('<figure class="ai-mermaid-figure"><pre class="ai-mermaid-source" hidden>'+safe(normalizeMermaidSource(codeLanguage,codeLines))+'</pre><div class="ai-mermaid-render" aria-live="polite">Preparing diagram…</div><figcaption>Study diagram · pinch or scroll to explore</figcaption></figure>');}else{const diagram=chemicalEquationDiagram(codeLines)||rightTriangleDiagram(codeLines);blocks.push(diagram||("<pre><code>"+safe(codeLines.join("\n"))+"</code></pre>"));}codeLines=[];code=false;codeLanguage="";}else{code=true;codeLanguage=(t.slice(3).trim().split(/\s+/)[0]||"").toLowerCase();}continue;}
   if(code){codeLines.push(line);continue;}
   if(t.includes("|")&&i+1<lines.length&&isTableRule(lines[i+1])){
    flushAll();const header=splitTableRow(t),rule=lines[++i],rows=[];
@@ -262,7 +276,7 @@ function formatAIMessage(text){
   if(b||o){flushPara();const typ=o?"ol":"ul";if(listType&&listType!==typ)flushList();listType=typ;listItems.push((b||o)[1]);continue;}
   flushList();para.push(t);
  }
- if(code){if(codeLanguage==="mermaid"){blocks.push('<figure class="ai-mermaid-figure"><pre class="ai-mermaid-source" hidden>'+safe(codeLines.join("\n"))+'</pre><div class="ai-mermaid-render" aria-live="polite">Preparing diagram…</div><figcaption>Study diagram · pinch or scroll to explore</figcaption></figure>');}else{const diagram=chemicalEquationDiagram(codeLines)||rightTriangleDiagram(codeLines);blocks.push(diagram||("<pre><code>"+safe(codeLines.join("\n"))+"</code></pre>"));}}
+ if(code){if(isMermaidCodeBlock(codeLanguage,codeLines)){blocks.push('<figure class="ai-mermaid-figure"><pre class="ai-mermaid-source" hidden>'+safe(normalizeMermaidSource(codeLanguage,codeLines))+'</pre><div class="ai-mermaid-render" aria-live="polite">Preparing diagram…</div><figcaption>Study diagram · pinch or scroll to explore</figcaption></figure>');}else{const diagram=chemicalEquationDiagram(codeLines)||rightTriangleDiagram(codeLines);blocks.push(diagram||("<pre><code>"+safe(codeLines.join("\n"))+"</code></pre>"));}}
  flushAll();return '<div class="ai-answer-content">'+blocks.join("")+"</div>";
 }
 const fmt=t=>{try{return t?.toDate?t.toDate().toLocaleString():t?new Date(t).toLocaleString():"";}catch{return ""}};
