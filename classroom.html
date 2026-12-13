@@ -599,7 +599,48 @@
         width: 100%;
       }
     }
-  </style>
+  
+/* Student classroom redesign — structured learning, no video/voice call UI */
+html[data-theme] body{background:var(--la2-bg)!important;color:var(--la2-text)!important;padding-top:18px}
+.wrap{max-width:1200px;gap:18px}
+header.glass{background:var(--la2-panel)!important;border-color:var(--la2-line)!important;box-shadow:var(--la2-shadow);padding:12px 16px}
+.brand-title{color:var(--la2-text)!important}.brand-sub,.nav-link{color:var(--la2-muted)!important}
+.nav-link:hover,.nav-link.active{background:color-mix(in srgb,var(--la2-accent) 13%,var(--la2-panel))!important;color:var(--la2-accent)!important}
+.class-hero{display:flex;align-items:center;justify-content:space-between;gap:25px;padding:clamp(24px,4vw,42px);border:1px solid var(--la2-line);border-radius:25px;background:linear-gradient(120deg,color-mix(in srgb,var(--la2-accent) 15%,var(--la2-panel)),var(--la2-panel) 72%);box-shadow:var(--la2-shadow)}
+.class-hero-copy{max-width:730px}.class-eyebrow{display:block;margin-bottom:9px;color:var(--la2-accent);font-size:.7rem;font-weight:900;letter-spacing:.14em}
+.class-hero h1{margin:0 0 10px;color:var(--la2-text);font-size:clamp(1.8rem,4vw,2.8rem);letter-spacing:-.045em;line-height:1.1}.class-hero p{max-width:650px;color:var(--la2-muted);font-size:.98rem;line-height:1.7}
+.class-hero-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}.class-primary-link,.class-secondary-link{display:inline-flex;align-items:center;gap:10px;padding:11px 15px;border-radius:13px;text-decoration:none;font-weight:800;font-size:.86rem}.class-primary-link{background:var(--la2-accent);color:#fff}.class-secondary-link{background:var(--la2-panel);color:var(--la2-text);border:1px solid var(--la2-line)}
+.class-hero-art{width:158px;height:158px;flex:0 0 158px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;border:1px solid var(--la2-line);border-radius:32px;background:var(--la2-panel);box-shadow:var(--la2-shadow);transform:rotate(3deg)}
+.class-book-icon{width:76px;height:76px;display:grid;place-items:center;border-radius:22px;background:color-mix(in srgb,var(--la2-accent) 14%,var(--la2-panel));color:var(--la2-accent);font-size:1.7rem;font-weight:950;letter-spacing:-.08em}.class-hero-art span{font-size:.55rem;font-weight:900;letter-spacing:.1em;color:var(--la2-muted)}
+.class-progress-strip{display:grid;grid-template-columns:150px 150px minmax(0,1fr);gap:12px}
+.progress-stat,.progress-overview{padding:15px 18px;border:1px solid var(--la2-line);border-radius:17px;background:var(--la2-panel);box-shadow:var(--la2-shadow)}
+.progress-stat strong{display:block;color:var(--la2-text);font-size:1.5rem}.progress-stat span{font-size:.75rem;color:var(--la2-muted)}
+.progress-overview-top{display:flex;justify-content:space-between;gap:12px;margin-bottom:11px;color:var(--la2-muted);font-size:.8rem;font-weight:750}.progress-overview-top strong{color:var(--la2-accent)}
+.progress-track{height:9px;overflow:hidden;border-radius:99px;background:var(--la2-panel-soft)}.progress-track span{display:block;width:0;height:100%;border-radius:inherit;background:var(--la2-accent);transition:width .25s ease}
+.top-panel,.viewer-panel,.lessons-panel{background:var(--la2-panel)!important;border:1px solid var(--la2-line)!important;box-shadow:var(--la2-shadow);border-radius:21px}
+.top-panel{padding:22px}.viewer-panel,.lessons-panel{padding:21px}
+.class-section-title{font-size:1.2rem;color:var(--la2-text);margin-bottom:5px}
+.subtitle,.status-note{color:var(--la2-muted)!important}
+.search-box input{background:var(--la2-panel-soft);color:var(--la2-text);border-color:var(--la2-line)}
+.filter-chip{background:var(--la2-panel-soft);color:var(--la2-muted);border-color:var(--la2-line)}
+.filter-chip.active,.filter-chip:hover{background:var(--la2-accent);color:#fff;border-color:var(--la2-accent)}
+.viewer-panel h2,.lessons-panel h2{color:var(--la2-text)}
+.notes-body{background:var(--la2-panel-soft);border-color:var(--la2-line);color:var(--la2-text);line-height:1.8;overflow-wrap:anywhere}
+.key-rule-box,.learning-panel,.practice-panel{background:color-mix(in srgb,var(--la2-accent) 8%,var(--la2-panel));border:1px solid var(--la2-line);border-radius:16px;padding:16px}
+.key-rule-label,.learning-panel-label{font-size:.7rem;font-weight:900;letter-spacing:.1em;color:var(--la2-accent);margin-bottom:9px}
+.key-rule-text,.learning-panel-content,.practice-panel p{color:var(--la2-text);line-height:1.7;white-space:pre-line}
+.learning-panel-content{font-size:.9rem}.practice-panel p{margin:0 0 13px}
+.practice-answer{margin-top:12px;padding:13px;border-radius:12px;background:var(--la2-panel);border:1px solid var(--la2-line);color:var(--la2-text);white-space:pre-line;line-height:1.7}
+.lesson-card{background:var(--la2-panel-soft);border-color:var(--la2-line);color:var(--la2-text)}
+.lesson-card.active{background:color-mix(in srgb,var(--la2-accent) 12%,var(--la2-panel));border-color:var(--la2-accent)}
+.lesson-card h3{color:var(--la2-text)}.lesson-meta{color:var(--la2-muted)}
+.subj-tag,.done-pill{background:color-mix(in srgb,var(--la2-accent) 13%,var(--la2-panel));color:var(--la2-accent)}
+.btn.soft,.btn.done{background:var(--la2-panel-soft)!important;color:var(--la2-text)!important;border-color:var(--la2-line)!important;box-shadow:none}
+.btn:not(.soft):not(.done){background:var(--la2-accent)!important;border-color:var(--la2-accent)!important;color:#fff!important}
+.viewer-actions{align-items:center}.viewer-actions .btn{min-height:42px}
+@media(max-width:760px){.class-progress-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.progress-overview{grid-column:1/-1}}
+@media(max-width:560px){body{padding:12px 10px 35px}.class-hero{padding:23px 19px}.class-hero-art{display:none}.class-progress-strip{gap:8px}.progress-stat,.progress-overview{padding:13px}.top-panel,.viewer-panel,.lessons-panel{padding:16px 14px}.top-row{align-items:stretch}.search-box{max-width:none;min-width:0}.viewer-actions .btn{flex:1}.nav-links{width:100%;justify-content:space-between}}
+</style>
   <link rel="stylesheet" href="./theme.css">
 </head>
 <body>
