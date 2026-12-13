@@ -234,7 +234,7 @@ service cloud.firestore {
           request.resource.data.text is string &&
           request.resource.data.text.size() > 0 &&
           request.resource.data.text.size() <= 4000 &&
-          request.resource.data.keys().hasOnly(["senderUid","senderName","text","createdAt","readBy","aiGenerated","audioBase64","audioMime","mediaUrl","mediaPath","mediaType","mediaName","mediaMimeType","callEvent","callType","callStatus","durationSeconds","expiresAt","systemMessage"]) &&
+          request.resource.data.keys().hasOnly(["senderUid","senderName","text","createdAt","readBy","deliveredTo","aiGenerated","audioBase64","audioMime","mediaUrl","mediaPath","mediaType","mediaName","mediaMimeType","callEvent","callType","callStatus","durationSeconds","expiresAt","systemMessage"]) &&
           (!("callEvent" in request.resource.data) || (request.resource.data.callEvent == true && request.resource.data.callType in ["audio","video"] && request.resource.data.callStatus in ["completed","missed","declined"] && request.resource.data.durationSeconds is int && request.resource.data.durationSeconds >= 0 && request.resource.data.durationSeconds <= 86400)) &&
           (!("aiGenerated" in request.resource.data) || request.resource.data.aiGenerated == true) &&
           (!("systemMessage" in request.resource.data) || request.resource.data.systemMessage == true) &&
@@ -254,7 +254,11 @@ service cloud.firestore {
                request.resource.data.mediaMimeType.size() <= 100))));
         allow update: if threadMember() && (
           (request.resource.data.diff(resource.data).affectedKeys().hasOnly(["readBy"]) &&
-            request.auth.uid in request.resource.data.readBy) ||
+            request.auth.uid in request.resource.data.readBy &&
+            request.resource.data.readBy.hasAll(resource.data.get("readBy", []))) ||
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(["deliveredTo"]) &&
+            request.auth.uid in request.resource.data.deliveredTo &&
+            request.resource.data.deliveredTo.hasAll(resource.data.get("deliveredTo", []))) ||
           (request.resource.data.diff(resource.data).affectedKeys().hasOnly(["hiddenFor"]) && request.resource.data.hiddenFor is list && request.resource.data.hiddenFor.size() == resource.data.get("hiddenFor", []).size() + 1 && request.resource.data.hiddenFor.hasAll(resource.data.get("hiddenFor", [])) && request.auth.uid in request.resource.data.hiddenFor) ||
           (resource.data.senderUid == request.auth.uid && !resource.data.get("aiGenerated", false) && !resource.data.get("systemMessage", false) && !resource.data.get("deletedForEveryone", false) && !resource.data.get("readBy", []).hasAll(get(/databases/$(database)/documents/inboxThreads/$(threadId)).data.participantUids) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["text","deletedForEveryone","deletedAt"]) && request.resource.data.deletedForEveryone == true && request.resource.data.text == "") ||
           (resource.data.senderUid == request.auth.uid &&
