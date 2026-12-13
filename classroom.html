@@ -642,7 +642,7 @@ header.glass{background:var(--la2-panel)!important;border-color:var(--la2-line)!
 @media(max-width:560px){body{padding:12px 10px 35px}.class-hero{padding:23px 19px}.class-hero-art{display:none}.class-progress-strip{gap:8px}.progress-stat,.progress-overview{padding:13px}.top-panel,.viewer-panel,.lessons-panel{padding:16px 14px}.top-row{align-items:stretch}.search-box{max-width:none;min-width:0}.viewer-actions .btn{flex:1}.nav-links{width:100%;justify-content:space-between}}
 </style>
   <link rel="stylesheet" href="./theme.css">
-</head>
+<style>.lesson-module{font-size:.76rem;font-weight:750;color:var(--la2-muted)}</style></head>
 <body>
   <div class="orb orb-1"></div>
   <div class="orb orb-2"></div>
@@ -715,7 +715,7 @@ header.glass{background:var(--la2-panel)!important;border-color:var(--la2-line)!
 
         <div id="viewerContent" class="hidden" style="display: flex; flex-direction: column; gap: 16px;">
           <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
-            <span class="subj-tag" id="viewSubject">Subject</span>
+            <span class="subj-tag" id="viewSubject">Subject</span><span class="lesson-module" id="viewModule"></span>
             <span style="font-size: 0.78rem; color: var(--muted);" id="viewDuration">Lesson</span>
           </div>
 
@@ -775,6 +775,7 @@ header.glass{background:var(--la2-panel)!important;border-color:var(--la2-line)!
     const viewerEmpty = document.getElementById("viewerEmpty");
     const viewerContent = document.getElementById("viewerContent");
     const viewSubject = document.getElementById("viewSubject");
+    const viewModule = document.getElementById("viewModule");
     const viewDuration = document.getElementById("viewDuration");
     const viewTitle = document.getElementById("viewTitle");
     const videoContainer = document.getElementById("videoContainer");
@@ -834,6 +835,7 @@ header.glass{background:var(--la2-panel)!important;border-color:var(--la2-line)!
       viewerContent.classList.remove("hidden");
 
       viewSubject.textContent = lesson.subject || "General";
+      viewModule.textContent = lesson.module || "";
       viewDuration.textContent = lesson.duration || "Class Lesson";
       viewTitle.textContent = lesson.title || "Untitled Lesson";
       viewNotes.textContent = lesson.notes || "";
@@ -870,6 +872,11 @@ header.glass{background:var(--la2-panel)!important;border-color:var(--la2-line)!
       }
 
       const embedUrl = getYouTubeEmbedUrl(lesson.videoUrl);
+      let externalVideoUrl = "";
+      try {
+        const parsedVideo = new URL(String(lesson.videoUrl || ""));
+        if (parsedVideo.protocol === "https:" || parsedVideo.protocol === "http:") externalVideoUrl = parsedVideo.href;
+      } catch (_) {}
       if (embedUrl) {
         videoContainer.classList.remove("hidden");
         videoContainer.innerHTML = `
@@ -877,10 +884,10 @@ header.glass{background:var(--la2-panel)!important;border-color:var(--la2-line)!
             <iframe src="${embedUrl}" title="Class Video" allowfullscreen></iframe>
           </div>
         `;
-      } else if (lesson.videoUrl) {
+      } else if (externalVideoUrl) {
         videoContainer.classList.remove("hidden");
         videoContainer.innerHTML = `
-          <a href="${escapeHtml(lesson.videoUrl)}" target="_blank" rel="noopener" class="btn soft">
+          <a href="${escapeHtml(externalVideoUrl)}" target="_blank" rel="noopener noreferrer" class="btn soft">
             Watch External Video Lesson ↗
           </a>
         `;
