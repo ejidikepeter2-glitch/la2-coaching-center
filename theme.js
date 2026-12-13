@@ -25,7 +25,7 @@
   };
   function svg(name){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+(icons[name]||icons.arrow)+'</svg>'}
   function setMode(mode){document.documentElement.dataset.theme=mode;const themeMeta=document.querySelector('meta[name="theme-color"]');if(themeMeta)themeMeta.setAttribute("content",mode==="dark"?"#101715":"#f3f6f4");try{localStorage.setItem(key,mode)}catch(e){};document.querySelectorAll(".la2-theme-toggle").forEach(b=>{const next=mode==="dark"?"light":"dark";b.innerHTML=svg(next==="dark"?"moon":"sun");b.title="Switch to "+next+" mode";b.setAttribute("aria-label",b.title);});}
-  let initial="light";try{initial=localStorage.getItem(key)|| (matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}catch(e){}setMode(initial);
+  let initial="light";try{initial=localStorage.getItem(key)|| (matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}catch(e){}if(!isAuthPage)setMode(initial);else document.documentElement.removeAttribute("data-theme");
   function addUniversalHeader(){
     if(isAuthPage||document.querySelector(".social-header")||document.querySelector(".la2-global-header")||!document.body)return;
     const header=document.createElement("header");header.className="la2-global-header";
@@ -61,11 +61,11 @@
       [/sign out|log out/i,"logout"],[/refresh|reload/i,"refresh"],[/send/i,"send"],[/clear|delete|remove/i,"trash"],[/new chat|new lesson|add/i,"plus"],[/photo|attach|upload/i,"camera"],[/search|filter/i,"search"],[/mark .*complete|save|publish|submit/i,"check"],[/start|enter|open|launch|preview|take cbt/i,"play"],[/home/i,"home"],[/online class|classroom|lesson/i,"book"],[/study room|peer|student/i,"users"],[/ai tutor|assistant/i,"bot"],[/cbt|exam|assessment/i,"file"]
     ];
     document.querySelectorAll("button,.btn,.nav-link,.card-link").forEach(el=>{
-      if(el.classList.contains("la2-theme-toggle")||el.querySelector(".la2-icon,svg,i,[data-lucide],[class*=\"icon\"],[class*=\"Icon\"]"))return;
+      if(el.classList.contains("la2-theme-toggle")||el.dataset.la2IconAdded==="yes"||el.querySelector(".la2-icon,svg,i,[data-lucide],[class*=\"icon\"],[class*=\"Icon\"]"))return;
       const label=(el.getAttribute("aria-label")||el.getAttribute("title")||el.textContent||"").trim();
-      if(!label)return;
+      if(!label||/[\\p{Extended_Pictographic}]/u.test(label)||/^[+＋←→⌂♧▤▣▥◉◇ⓘ⚙✦×✕✓]/u.test(label))return;
       const match=rules.find(([re])=>re.test(label));if(!match)return;
-      const name=match[1];const icon=document.createElement("span");icon.className="la2-icon";icon.innerHTML=svg(name);el.prepend(icon);
+      const name=match[1];const icon=document.createElement("span");icon.className="la2-icon";icon.setAttribute("aria-hidden","true");icon.innerHTML=svg(name);el.prepend(icon);el.dataset.la2IconAdded="yes";
       if(/^(sign out|log out|refresh|reload|send|clear chat|remove|delete|photo|attach|upload)$/i.test(label)){
         el.classList.add("la2-icon-only");el.title=label;el.setAttribute("aria-label",label);
         const textNodes=[...el.childNodes].filter(n=>n.nodeType===3&&n.textContent.trim());
