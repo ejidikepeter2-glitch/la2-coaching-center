@@ -45,6 +45,12 @@ export function startIncomingCallAlerts({ db, user, isSuppressed = () => false }
   document.body.appendChild(card);
 
   const hide = () => { card.hidden = true; activeId = ""; };
+  const suppressForExam = () => {
+    if (!isSuppressed()) return;
+    if (activeId) ignored.add(activeId);
+    hide();
+  };
+  window.addEventListener("la2:exam-started", suppressForExam);
   const stop = onSnapshot(
     query(collection(db, "callSessions"), where("calleeUid", "==", user.uid), limit(30)),
     snapshot => {
@@ -89,6 +95,7 @@ export function startIncomingCallAlerts({ db, user, isSuppressed = () => false }
   const cleanup = () => {
     stopped = true;
     stop();
+    window.removeEventListener("la2:exam-started", suppressForExam);
     card.remove();
     style.remove();
   };
