@@ -14,3 +14,13 @@
   from = "/api/cloudinary-media"
   to = "/.netlify/functions/cloudinary-media"
   status = 200
+
+[[redirects]]
+  from = "/api/rtc-config"
+  to = "/.netlify/functions/rtc-config"
+  status = 200
+
+[[redirects]]
+  from = "/api/send-call-push"
+  to = "/.netlify/functions/send-call-push"
+  status = 200
