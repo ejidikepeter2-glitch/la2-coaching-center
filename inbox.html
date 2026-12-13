@@ -685,13 +685,20 @@ function listenIncomingCalls(uid){return onSnapshot(query(collection(db,"callSes
   const caller=await profileName(d.callerUid,d.callerName||"LA2 member");
   // The call may have ended while the profile lookup was in flight.
   if(!incomingCallData||incomingCallData.id!==callKey)return;
-  incomingCallData.callerName=caller;startCallRingtone();
+  incomingCallData.callerName=caller;
   $("incomingName").textContent=caller;
   $("incomingAvatar").textContent=caller.slice(0,2).toUpperCase();
   $("incomingType").textContent=d.type==="video"?"video":"voice";
+  // Show the incoming-call UI before attempting optional sound/vibration.
+  // Mobile browsers may block vibration/audio while the page is not focused;
+  // that must never prevent the Accept/Decline screen from appearing.
   $("incomingCall").hidden=false;
+  try{startCallRingtone();}catch(ringError){console.warn("Incoming call sound unavailable:",ringError);}
   clearTimeout(window.la2IncomingCallTimer);
   window.la2IncomingCallTimer=setTimeout(()=>{if(incomingCallData?.id===callKey){hideIncomingCall();$("status").textContent="Missed call invitation expired."; }},INCOMING_RING_TIMEOUT);
+},error=>{
+  console.error("LA2 incoming-call listener failed:",error);
+  $("status").textContent="Incoming call listener error: "+(error.code||"")+" "+(error.message||"Could not receive calls.");
 });}
 
 
