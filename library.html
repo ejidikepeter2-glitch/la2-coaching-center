@@ -117,7 +117,7 @@ function render(){
   return '<article class="book"><div class="book-top"><span class="book-icon">'+icon+'</span><span class="kind">'+(pdf?'PDF · IN-SITE READER':esc(b.type||"ONLINE RESOURCE"))+'</span></div><h3>'+esc(b.title||"Untitled resource")+'</h3><p class="author">By '+esc(b.author||"LA2 Tutor")+'</p><p class="desc">'+esc(b.description||"Open this resource to start learning.")+'</p><div class="tags"><span class="tag">'+esc(b.subject||"General")+'</span><span class="tag">'+esc(b.exam||"General")+'</span></div><div class="actions">'+open+'<button class="btn save" type="button" data-save="'+esc(b.id)+'" aria-label="Save resource">'+(saved.has(b.id)?"★":"☆")+'</button>'+remove+'</div></article>';
  }).join("")||'<div class="empty"><strong>'+(onlySaved?"No saved resources yet":"No resources found")+'</strong><p>'+(onlySaved?"Save a book with the star button and it will appear here.":"Try changing your search or filters. New books published by tutors will appear here automatically.")+'</p></div>';
 }
-["search","subject","exam","sortBy"].forEach(id=>$(id).addEventListener("input",render));
+["search","subject","exam"].forEach(id=>$(id).addEventListener("input",render));$("sortBy").addEventListener("change",render);
 $("savedOnly").addEventListener("click",()=>{onlySaved=!onlySaved;$("savedOnly").textContent=onlySaved?"← All resources":"☆ Saved books";render()});
 $("books").addEventListener("click",async e=>{
  const remove=e.target.closest("[data-delete]");
