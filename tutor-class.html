@@ -556,170 +556,150 @@
   </div>
 
   <script type="module">
-    import { db } from "./firebase-config.js";
-    import {
-      getAuth,
-      signInWithEmailAndPassword,
-      signOut,
-      onAuthStateChanged
-    } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-    import {
-      collection,
-      addDoc,
-      getDocs,
-      deleteDoc,
-      doc,
-      serverTimestamp
-    } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { db } from "./firebase-config.js";
+import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { collection, addDoc, getDocs, deleteDoc, updateDoc, doc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
-    const auth = getAuth();
+const auth = getAuth();
+const $ = id => document.getElementById(id);
+const authSection = $("authSection"), studioSection = $("studioSection"), loginForm = $("loginForm");
+const loginBtn = $("loginBtn"), authStatus = $("authStatus"), tutorBadge = $("tutorBadge"), logoutBtn = $("logoutBtn");
+const classForm = $("classForm"), publishBtn = $("publishBtn"), publishStatus = $("publishStatus");
+const tutorClassList = $("tutorClassList"), refreshClassesBtn = $("refreshClassesBtn"), cancelEditBtn = $("cancelEditBtn");
+let editingId = null, loadedClasses = [];
 
-    const authSection = document.getElementById("authSection");
-    const studioSection = document.getElementById("studioSection");
-    const loginForm = document.getElementById("loginForm");
-    const loginBtn = document.getElementById("loginBtn");
-    const authStatus = document.getElementById("authStatus");
-    const tutorBadge = document.getElementById("tutorBadge");
-    const logoutBtn = document.getElementById("logoutBtn");
+function setStatus(el, msg, type = "") { el.textContent = msg; el.className = ("status-msg " + type).trim(); }
+function escapeHtml(str = "") {
+ return String(str).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+}
+function clearEditor() {
+ editingId = null; classForm.reset();
+ publishBtn.textContent = "Publish Lesson to Class";
+ cancelEditBtn.classList.add("hidden");
+ setStatus(publishStatus,"","");
+}
+function readPayload(user) {
+ const videoUrl = $("videoInput").value.trim();
+ const materialUrl = $("materialUrlInput").value.trim();
+ for (const value of [videoUrl, materialUrl]) {
+  if (!value) continue;
+  const url = new URL(value);
+  if (!["http:","https:"].includes(url.protocol)) throw new Error("Please use a valid HTTPS or HTTP link.");
+ }
+ return {
+  subject: $("subjectInput").value,
+  module: $("moduleInput").value.trim(),
+  duration: $("durationInput").value.trim() || "Class Lesson",
+  title: $("titleInput").value.trim(),
+  videoUrl,
+  objectives: $("objectivesInput").value.trim(),
+  keyPoint: $("keyPointInput").value.trim(),
+  materialTitle: $("materialTitleInput").value.trim(),
+  materialUrl,
+  notes: $("notesInput").value.trim(),
+  practiceQuestion: $("practiceQuestionInput").value.trim(),
+  practiceAnswer: $("practiceAnswerInput").value.trim(),
+  tutorEmail: user.email || "",
+  tutorUid: user.uid,
+  tutorName: user.displayName || (user.email || "LA2 Tutor").split("@")[0]
+ };
+}
+function updateMetrics(items) {
+ $("tutorLessonCount").textContent = items.length;
+ $("tutorVideoCount").textContent = items.filter(x => x.videoUrl).length;
+ $("tutorResourceCount").textContent = items.filter(x => x.materialUrl).length;
+}
+function beginEdit(item) {
+ editingId = item.id;
+ $("subjectInput").value = item.subject || "General";
+ $("durationInput").value = item.duration || "";
+ $("titleInput").value = item.title || "";
+ $("moduleInput").value = item.module || "";
+ $("objectivesInput").value = item.objectives || "";
+ $("videoInput").value = item.videoUrl || "";
+ $("keyPointInput").value = item.keyPoint || "";
+ $("materialTitleInput").value = item.materialTitle || "";
+ $("materialUrlInput").value = item.materialUrl || "";
+ $("notesInput").value = item.notes || "";
+ $("practiceQuestionInput").value = item.practiceQuestion || "";
+ $("practiceAnswerInput").value = item.practiceAnswer || "";
+ publishBtn.textContent = "Save lesson changes";
+ cancelEditBtn.classList.remove("hidden");
+ setStatus(publishStatus,"Editing: " + (item.title || "Untitled lesson"),"");
+ $("classForm").scrollIntoView({behavior:"smooth",block:"start"});
+}
+loginForm.addEventListener("submit",async e=>{
+ e.preventDefault();
+ const email=$("tutorEmail").value.trim(),password=$("tutorPassword").value;
+ loginBtn.disabled=true;setStatus(authStatus,"Signing in…","");
+ try{await signInWithEmailAndPassword(auth,email,password);setStatus(authStatus,"","");}
+ catch(err){setStatus(authStatus,err.message||"Sign-in failed.","err");}
+ finally{loginBtn.disabled=false;}
+});
+logoutBtn.addEventListener("click",async()=>{await signOut(auth);});
+onAuthStateChanged(auth,user=>{
+ if(user){
+  authSection.classList.add("hidden");studioSection.classList.remove("hidden");
+  tutorBadge.textContent="Signed in as "+(user.email||user.displayName||"Tutor");
+  loadTutorClasses();
+ }else{
+  studioSection.classList.add("hidden");authSection.classList.remove("hidden");
+ }
+});
+classForm.addEventListener("submit",async e=>{
+ e.preventDefault();
+ const user=auth.currentUser;
+ if(!user){setStatus(publishStatus,"Please sign in first.","err");return;}
+ let payload;
+ try{payload=readPayload(user);}catch(err){setStatus(publishStatus,err.message,"err");return;}
+ if(!payload.title||!payload.notes){setStatus(publishStatus,"Add a lesson title and class notes before publishing.","err");return;}
+ publishBtn.disabled=true;setStatus(publishStatus,editingId?"Saving lesson changes…":"Publishing lesson…","");
+ try{
+  if(editingId){
+   await updateDoc(doc(db,"classes",editingId),{...payload,editedAt:serverTimestamp()});
+   setStatus(publishStatus,"Lesson updated. Changes are now visible to students.","ok");
+  }else{
+   await addDoc(collection(db,"classes"),{...payload,createdAt:serverTimestamp()});
+   setStatus(publishStatus,"Lesson published. It is now available in the student classroom.","ok");
+  }
+  clearEditor();await loadTutorClasses();
+ }catch(err){setStatus(publishStatus,err.message||"Could not save lesson.","err");}
+ finally{publishBtn.disabled=false;}
+});
+cancelEditBtn.addEventListener("click",clearEditor);
 
-    const classForm = document.getElementById("classForm");
-    const publishBtn = document.getElementById("publishBtn");
-    const publishStatus = document.getElementById("publishStatus");
-    const tutorClassList = document.getElementById("tutorClassList");
-    const refreshClassesBtn = document.getElementById("refreshClassesBtn");
-
-    function setStatus(el, msg, type = "") {
-      el.textContent = msg;
-      el.className = `status-msg ${type}`.trim();
-    }
-
-    function escapeHtml(str = "") {
-      return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-
-    loginForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const email = document.getElementById("tutorEmail").value.trim();
-      const password = document.getElementById("tutorPassword").value;
-
-      loginBtn.disabled = true;
-      setStatus(authStatus, "Signing in...", "");
-
-      try {
-        await signInWithEmailAndPassword(auth, email, password);
-        setStatus(authStatus, "", "");
-      } catch (err) {
-        setStatus(authStatus, err.message || "Sign-in failed.", "err");
-      } finally {
-        loginBtn.disabled = false;
-      }
-    });
-
-    logoutBtn.addEventListener("click", async () => {
-      await signOut(auth);
-    });
-
-    onAuthStateChanged(auth, (user) => {
-      if (user) {
-        authSection.classList.add("hidden");
-        studioSection.classList.remove("hidden");
-        tutorBadge.textContent = `Signed in as ${user.email}`;
-        loadTutorClasses();
-      } else {
-        studioSection.classList.add("hidden");
-        authSection.classList.remove("hidden");
-      }
-    });
-
-    classForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const user = auth.currentUser;
-      if (!user) {
-        setStatus(publishStatus, "Please sign in first.", "err");
-        return;
-      }
-
-      const payload = {
-        subject: document.getElementById("subjectInput").value,
-        duration: document.getElementById("durationInput").value.trim() || "Class Lesson",
-        title: document.getElementById("titleInput").value.trim(),
-        videoUrl: document.getElementById("videoInput").value.trim(),
-        keyPoint: document.getElementById("keyPointInput").value.trim(),
-        notes: document.getElementById("notesInput").value.trim(),
-        tutorEmail: user.email,
-        createdAt: serverTimestamp()
-      };
-
-      publishBtn.disabled = true;
-      setStatus(publishStatus, "Publishing lesson...", "");
-
-      try {
-        await addDoc(collection(db, "classes"), payload);
-        classForm.reset();
-        setStatus(publishStatus, "Lesson published to the classroom!", "ok");
-        await loadTutorClasses();
-      } catch (err) {
-        setStatus(publishStatus, err.message || "Could not publish lesson.", "err");
-      } finally {
-        publishBtn.disabled = false;
-      }
-    });
-
-    async function loadTutorClasses() {
-      tutorClassList.innerHTML = `<div class="class-item"><p>Loading classes...</p></div>`;
-
-      try {
-        const snap = await getDocs(collection(db, "classes"));
-        const items = [];
-        snap.forEach((d) => items.push({ id: d.id, ...d.data() }));
-
-        items.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
-
-        if (!items.length) {
-          tutorClassList.innerHTML = `<div class="class-item"><p>No classes published yet. Use the form on the left to post your first lesson.</p></div>`;
-          return;
-        }
-
-        tutorClassList.innerHTML = items.map((item) => `
-          <div class="class-item">
-            <div class="class-item-top">
-              <span class="subj-badge">${escapeHtml(item.subject || "General")}</span>
-              <button type="button" class="btn danger sm del-class-btn" data-id="${escapeHtml(item.id)}">Delete</button>
-            </div>
-            <h3>${escapeHtml(item.title || "Untitled Lesson")}</h3>
-            <p>${escapeHtml((item.notes || "").slice(0, 140))}${(item.notes || "").length > 140 ? "..." : ""}</p>
-            <div class="class-item-foot">
-              <span>${escapeHtml(item.duration || "Lesson")}</span>
-              <span>${item.videoUrl ? "Includes Video" : "Notes Only"}</span>
-            </div>
-          </div>
-        `).join("");
-
-        tutorClassList.querySelectorAll(".del-class-btn").forEach((btn) => {
-          btn.addEventListener("click", async () => {
-            const id = btn.getAttribute("data-id");
-            if (!id) return;
-            btn.disabled = true;
-            try {
-              await deleteDoc(doc(db, "classes", id));
-              await loadTutorClasses();
-            } catch (err) {
-              alert(err.message || "Failed to delete class.");
-              btn.disabled = false;
-            }
-          });
-        });
-      } catch (err) {
-        tutorClassList.innerHTML = `<div class="class-item"><p style="color: var(--danger);">${escapeHtml(err.message)}</p></div>`;
-      }
-    }
-
-    refreshClassesBtn.addEventListener("click", loadTutorClasses);
-  </script>
+async function loadTutorClasses(){
+ tutorClassList.innerHTML='<div class="class-item"><p>Loading your published lessons…</p></div>';
+ try{
+  const snap=await getDocs(collection(db,"classes"));
+  loadedClasses=snap.docs.map(d=>({id:d.id,...d.data()}));
+  loadedClasses.sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
+  updateMetrics(loadedClasses);
+  if(!loadedClasses.length){
+   tutorClassList.innerHTML='<div class="class-item"><p>No lessons published yet. Use the lesson builder to create your first class.</p></div>';
+   return;
+  }
+  tutorClassList.innerHTML=loadedClasses.map(item=>{
+   const summary=(item.notes||"").slice(0,170);
+   const labels=[item.videoUrl?"Video":"Notes",item.materialUrl?"Material":"",item.practiceQuestion?"Practice":""] .filter(Boolean).join(" · ");
+   return '<article class="class-item"><div class="class-item-top"><span class="subj-badge">'+escapeHtml(item.subject||"General")+'</span><div class="class-item-actions"><button type="button" class="btn soft sm edit-class-btn" data-id="'+escapeHtml(item.id)+'">Edit</button><button type="button" class="btn danger sm del-class-btn" data-id="'+escapeHtml(item.id)+'">Delete</button></div></div><h3>'+escapeHtml(item.title||"Untitled Lesson")+'</h3><p class="class-module">'+escapeHtml(item.module||"Course lesson")+'</p><p>'+escapeHtml(summary)+(summary.length<(item.notes||"").length?"…":"")+'</p><div class="class-item-foot"><span>'+escapeHtml(item.duration||"Lesson")+'</span><span>'+escapeHtml(labels||"Notes only")+'</span></div></article>';
+  }).join("");
+ }catch(err){
+  tutorClassList.innerHTML='<div class="class-item"><p class="error-text">'+escapeHtml(err.message)+'</p></div>';
+ }
+}
+tutorClassList.addEventListener("click",async e=>{
+ const edit=e.target.closest(".edit-class-btn"),del=e.target.closest(".del-class-btn");
+ if(edit){const item=loadedClasses.find(x=>x.id===edit.dataset.id);if(item)beginEdit(item);return;}
+ if(!del)return;
+ const item=loadedClasses.find(x=>x.id===del.dataset.id);
+ if(!item||!confirm('Delete "'+(item.title||"this lesson")+'" from the online classroom?'))return;
+ del.disabled=true;
+ try{await deleteDoc(doc(db,"classes",del.dataset.id));if(editingId===del.dataset.id)clearEditor();await loadTutorClasses();}
+ catch(err){alert(err.message||"Failed to delete lesson.");del.disabled=false;}
+});
+refreshClassesBtn.addEventListener("click",loadTutorClasses);
+</script>
   <script defer src="./theme.js"></script>
 </body>
 </html>
