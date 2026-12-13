@@ -75,10 +75,9 @@
 </section>
 </main>
 <script type="module">
-import {auth,db,storage} from "./firebase-config.js";
+import {auth,db} from "./firebase-config.js";
 import {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import {collection,query,onSnapshot,addDoc,serverTimestamp,orderBy} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import {ref as storageRef,uploadBytes,getDownloadURL} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
 const $=id=>document.getElementById(id);
 let all=[],saved=new Set();try{saved=new Set(JSON.parse(localStorage.getItem("la2-library-saved")||"[]"))}catch{}
 let onlySaved=false;
@@ -110,9 +109,13 @@ $("addBook").addEventListener("click",async()=>{
   let url=external,type=$("type").value.trim()||"Reading";
   if(file){
    const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_").toLowerCase().slice(-100);
-   const path="library-pdfs/"+auth.currentUser.uid+"/"+Date.now()+"-"+safeName;
-   const uploaded=await uploadBytes(storageRef(storage,path),file,{contentType:"application/pdf",customMetadata:{ownerUid:auth.currentUser.uid}});
-   url=await getDownloadURL(uploaded.ref);type=type==="Reading"?"PDF Textbook":type;
+   const idToken=await auth.currentUser.getIdToken();
+   const signResponse=await fetch("/api/library-upload-url",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+idToken},body:JSON.stringify({fileName:safeName,size:file.size,contentType:"application/pdf"})});
+   const signData=await signResponse.json().catch(()=>({}));
+   if(!signResponse.ok)throw new Error(signData.error||"Could not prepare the secure PDF upload.");
+   const uploadResponse=await fetch(signData.uploadUrl,{method:"PUT",headers:{"Content-Type":"application/pdf","x-upsert":"false"},body:file});
+   if(!uploadResponse.ok){const uploadError=await uploadResponse.text().catch(()=>"");throw new Error("Supabase upload failed ("+uploadResponse.status+"). "+uploadError.slice(0,180))}
+   url=signData.publicUrl;type=type==="Reading"?"PDF Textbook":type;
   }
   await addDoc(collection(db,"libraryBooks"),{title,author:$("author").value.trim(),subject:$("bookSubject").value.trim()||"Other",exam:$("bookExam").value,description:$("description").value.trim(),url,type,createdBy:auth.currentUser.uid,createdAt:serverTimestamp()});
   status.textContent="Published successfully. Students can now access this resource.";
