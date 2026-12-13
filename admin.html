@@ -594,7 +594,8 @@
     getDocs,
     query,
     where,
-    serverTimestamp
+    serverTimestamp,
+    writeBatch
   } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
   const loginBox = document.getElementById("loginBox");
@@ -609,15 +610,57 @@
     try {
       const snap = await getDocs(query(collection(db, "profileReports"), where("status", "==", "open")));
       if (snap.empty) { list.innerHTML = '<p class="muted">No open profile reports. All clear.</p>'; return; }
-      list.innerHTML = snap.docs.map(d => {
+      const safeText = value => String(value || "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+      const cards = await Promise.all(snap.docs.map(async d => {
         const x = d.data();
-        const safeText = value => String(value || "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-        return '<article class="glass-inner" style="padding:13px;margin:10px 0"><strong>'+safeText(x.targetName||"LA2 member")+'</strong><p style="margin:6px 0">'+safeText(x.reason)+'</p><small class="muted">Target UID: '+safeText(x.targetUid)+'</small><div style="margin-top:10px"><button class="btn sm resolve-profile-report" data-id="'+d.id+'">Mark reviewed</button></div></article>';
-      }).join("");
+        let targetProfile = {}, reporterProfile = {};
+        try {
+          const [targetSnap, reporterSnap] = await Promise.all([
+            getDoc(doc(db, "publicProfiles", x.targetUid)),
+            x.reporterUid ? getDoc(doc(db, "publicProfiles", x.reporterUid)) : Promise.resolve(null)
+          ]);
+          if (targetSnap?.exists()) targetProfile = targetSnap.data();
+          if (reporterSnap?.exists()) reporterProfile = reporterSnap.data();
+        } catch (_) {}
+        const username = x.targetUsername || targetProfile.username || "";
+        const targetLabel = username ? "@" + username : (x.targetName || targetProfile.displayName || "LA2 member");
+        const reporterUsername = reporterProfile.username ? "@" + reporterProfile.username : (reporterProfile.displayName || "LA2 student");
+        return '<article class="glass-inner" style="padding:15px;margin:10px 0">' +
+          '<div class="flex-between"><strong>Reported profile: '+safeText(targetLabel)+'</strong><span class="pill info">Open report</span></div>' +
+          '<p style="margin:8px 0 5px;line-height:1.55">'+safeText(x.reason || "No reason supplied")+'</p>' +
+          '<small class="muted">Submitted by '+safeText(reporterUsername)+'</small>' +
+          '<div style="margin-top:10px"><button class="btn sm resolve-profile-report" data-id="'+safeText(d.id)+'">Mark reviewed</button></div></article>';
+      }));
+      list.innerHTML = cards.join("");
       list.querySelectorAll(".resolve-profile-report").forEach(button => button.addEventListener("click", async () => {
         button.disabled = true;
-        try { await updateDoc(doc(db, "profileReports", button.dataset.id), { status: "reviewed", reviewedAt: serverTimestamp() }); await loadProfileReports(); }
-        catch (error) { button.disabled = false; alert("Could not update report: " + error.message); }
+        button.textContent = "Sending update…";
+        try {
+          const reportRef = doc(db, "profileReports", button.dataset.id);
+          const reportSnap = await getDoc(reportRef);
+          if (!reportSnap.exists()) throw new Error("This report is no longer available.");
+          const report = reportSnap.data();
+          const targetUsername = report.targetUsername ? "@" + report.targetUsername : (report.targetName || "the reported profile");
+          const reason = String(report.reason || "the concern you submitted").slice(0, 500);
+          const notificationRef = doc(collection(db, "notifications"));
+          const batch = writeBatch(db);
+          batch.update(reportRef, { status: "reviewed", reviewedAt: serverTimestamp() });
+          batch.set(notificationRef, {
+            uid: report.reporterUid,
+            title: "Your report is being reviewed",
+            body: "Thank you for speaking up. The LA2 team has received your report about " + targetUsername + ". We will review the concern carefully and take appropriate action if it goes against our community guidelines. Your reported concern: “" + reason + "”",
+            type: "report_reviewed",
+            relatedReportId: button.dataset.id,
+            read: false,
+            createdAt: serverTimestamp()
+          });
+          await batch.commit();
+          await loadProfileReports();
+        } catch (error) {
+          button.disabled = false;
+          button.textContent = "Mark reviewed";
+          alert("Could not review this report or notify the student: " + error.message);
+        }
       }));
     } catch (error) { list.textContent = "Could not load reports: " + error.message; }
   }
