@@ -7,6 +7,8 @@ import {
   doc,
   getDoc,
   setDoc,
+  updateDoc,
+  deleteField,
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
@@ -97,30 +99,68 @@ onAuthStateChanged(auth, async (user) => {
   const fallbackProfile = {
     uid: user.uid,
     displayName: user.displayName || (user.email || "LA2 member").split("@")[0],
-    email: String(user.email || "").trim().toLowerCase(),
     role,
     photoURL: user.photoURL || "",
+    profileVisible: true,
+    showOnlineStatus: true,
+    allowFriendRequests: true,
     updatedAt: serverTimestamp()
   };
+  let isNewPublicProfile = false;
   try {
-    await setDoc(publicProfileRef, fallbackProfile, { merge: true });
+    const existingPublicProfile = await getDoc(publicProfileRef);
+    if (!existingPublicProfile.exists()) {
+      await setDoc(publicProfileRef, fallbackProfile, { merge: true });
+      isNewPublicProfile = true;
+    } else {
+      // Backfill defaults only when a preference has never been set; preserve user choices.
+      const existingData = existingPublicProfile.data() || {};
+      // Public directory documents must never expose login email addresses.
+      if (Object.prototype.hasOwnProperty.call(existingData, "email")) {
+        await updateDoc(publicProfileRef, { email: deleteField() });
+      }
+      const defaults = {};
+      if (typeof existingData.profileVisible !== "boolean") defaults.profileVisible = true;
+      if (typeof existingData.showOnlineStatus !== "boolean") defaults.showOnlineStatus = true;
+      if (typeof existingData.allowFriendRequests !== "boolean") defaults.allowFriendRequests = true;
+      if (Object.keys(defaults).length) await setDoc(publicProfileRef, defaults, { merge: true });
+    }
   } catch (directoryError) {
     console.warn("LA2 member directory registration failed:", directoryError.message);
   }
-  // Enrich the public directory with optional student details if they are readable.
-  try {
-    const studentSnap = await getDoc(doc(db, "students", user.uid));
-    if (studentSnap.exists()) {
-      const studentData = studentSnap.data() || {};
-      await setDoc(publicProfileRef, {
-        displayName: studentData.fullName || fallbackProfile.displayName,
-        photoURL: studentData.photoUrl || fallbackProfile.photoURL,
-        updatedAt: serverTimestamp()
-      }, { merge: true });
+  // Enrich only a brand-new directory entry; never overwrite a profile the member edited.
+  if (isNewPublicProfile) {
+    try {
+      const studentSnap = await getDoc(doc(db, "students", user.uid));
+      if (studentSnap.exists()) {
+        const studentData = studentSnap.data() || {};
+        await setDoc(publicProfileRef, {
+          displayName: studentData.fullName || fallbackProfile.displayName,
+          photoURL: studentData.photoUrl || fallbackProfile.photoURL,
+          updatedAt: serverTimestamp()
+        }, { merge: true });
+      }
+    } catch (profileError) {
+      console.warn("Optional student profile enrichment skipped:", profileError.message);
     }
-  } catch (profileError) {
-    console.warn("Optional student profile enrichment skipped:", profileError.message);
   }
+
+  // Lightweight presence heartbeat: online means recently active in LA2.
+  const publishPresence = () => setDoc(publicProfileRef, {
+    isOnline: true,
+    lastSeenAt: serverTimestamp(),
+    updatedAt: serverTimestamp()
+  }, { merge: true }).catch(err => console.warn("LA2 presence update skipped:", err.message));
+  publishPresence();
+  const presenceTimer = window.setInterval(publishPresence, 60000);
+  const markAway = () => {
+    window.clearInterval(presenceTimer);
+    setDoc(publicProfileRef, { isOnline: false, lastSeenAt: serverTimestamp(), updatedAt: serverTimestamp() }, { merge: true }).catch(() => {});
+  };
+  window.addEventListener("pagehide", markAway, { once: true });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") publishPresence();
+  });
 
   document.documentElement.style.visibility = "visible";
 
