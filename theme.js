@@ -24,11 +24,34 @@
   function svg(name){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+(icons[name]||icons.arrow)+'</svg>'}
   function setMode(mode){document.documentElement.dataset.theme=mode;const themeMeta=document.querySelector('meta[name="theme-color"]');if(themeMeta)themeMeta.setAttribute("content",mode==="dark"?"#101715":"#f3f6f4");try{localStorage.setItem(key,mode)}catch(e){};document.querySelectorAll(".la2-theme-toggle").forEach(b=>{const next=mode==="dark"?"light":"dark";b.innerHTML=svg(next==="dark"?"moon":"sun");b.title="Switch to "+next+" mode";b.setAttribute("aria-label",b.title);});}
   let initial="light";try{initial=localStorage.getItem(key)|| (matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}catch(e){}setMode(initial);
+  function addUniversalHeader(){
+    if(document.querySelector(".social-header")||document.querySelector(".la2-global-header")||!document.body)return;
+    const header=document.createElement("header");header.className="la2-global-header";
+    header.innerHTML='<button class="la2-global-menu" type="button" aria-label="Open LA2 navigation" aria-expanded="false">☰</button><a class="la2-global-brand" href="./index.html"><span class="la2-global-mark">L</span><span><strong>LA2</strong><small>COACHING CENTER</small></span></a><div class="la2-global-actions"><button class="la2-global-search" type="button" aria-label="Search LA2 pages" title="Search pages">⌕</button><button class="la2-theme-toggle" type="button" aria-label="Switch theme" title="Switch theme"></button></div>';
+    const backdrop=document.createElement("div");backdrop.className="la2-global-backdrop";backdrop.hidden=true;
+    const panel=document.createElement("aside");panel.className="la2-global-panel";panel.setAttribute("aria-label","LA2 site navigation");panel.setAttribute("aria-hidden","true");
+    panel.innerHTML='<div class="la2-global-panel-head"><strong>LA2 Coaching Center</strong><button type="button" class="la2-global-close" aria-label="Close navigation">×</button></div><input class="la2-global-filter" type="search" placeholder="Find a page…" aria-label="Find a page"><nav class="la2-global-links"><a href="./index.html">⌂ <span>Home dashboard</span></a><a href="./classroom.html">▣ <span>Online classes</span></a><a href="./inbox.html">✉ <span>Private Inbox & AI Tutor</span></a><a href="./community.html">♧ <span>Community & friends</span></a><a href="./library.html">▤ <span>Digital library</span></a><a href="./home.html">▦ <span>CBT examination</span></a><a href="./progress.html">▥ <span>My progress</span></a><a href="./profile.html">◎ <span>My profile</span></a><a href="./announcements.html">◇ <span>Announcements</span></a><a href="./tutor-class.html">▣ <span>Tutor studio</span></a><a href="./admin.html">⚙ <span>Admin dashboard</span></a><a href="./about.html">ⓘ <span>About LA2</span></a></nav><div class="la2-global-footer">LA2 COACHING CENTER · BUILT WITH EJIDTECH</div>';
+    const menu=()=>{panel.classList.add("open");backdrop.hidden=false;header.querySelector(".la2-global-menu").setAttribute("aria-expanded","true");panel.setAttribute("aria-hidden","false");};
+    const close=()=>{panel.classList.remove("open");backdrop.hidden=true;header.querySelector(".la2-global-menu").setAttribute("aria-expanded","false");panel.setAttribute("aria-hidden","true");};
+    header.querySelector(".la2-global-menu").addEventListener("click",menu);
+    header.querySelector(".la2-global-search").addEventListener("click",()=>{menu();panel.querySelector(".la2-global-filter").focus();});
+    header.querySelector(".la2-theme-toggle").addEventListener("click",()=>setMode(document.documentElement.dataset.theme==="dark"?"light":"dark"));header.querySelector(".la2-theme-toggle").dataset.themeBound="yes";
+    panel.querySelector(".la2-global-close").addEventListener("click",close);backdrop.addEventListener("click",close);
+    panel.querySelector(".la2-global-filter").addEventListener("input",e=>{const q=e.target.value.toLowerCase();panel.querySelectorAll(".la2-global-links a").forEach(a=>a.hidden=!a.textContent.toLowerCase().includes(q));});
+    document.body.insertBefore(header,document.body.firstChild);document.body.append(backdrop,panel);setMode(document.documentElement.dataset.theme);
+  }
   function addThemeControl(){
-    const host=document.querySelector("header nav, header .nav-links, .top, header, .wrap");
+    const host=document.querySelector(".menu-theme-host, header nav, header .nav-links, .top, header, .wrap");
     if(!host||document.querySelector(".la2-theme-toggle"))return;
-    const b=document.createElement("button");b.type="button";b.className="la2-theme-toggle";if(host.classList.contains("wrap"))b.classList.add("la2-floating-theme");b.addEventListener("click",()=>setMode(document.documentElement.dataset.theme==="dark"?"light":"dark"));
+    const b=document.createElement("button");b.type="button";b.className="la2-theme-toggle";if(host.classList.contains("wrap"))b.classList.add("la2-floating-theme");b.addEventListener("click",()=>setMode(document.documentElement.dataset.theme==="dark"?"light":"dark"));b.dataset.themeBound="yes";
     host.appendChild(b);setMode(document.documentElement.dataset.theme);
+  }
+  function bindThemeToggles(){
+    document.querySelectorAll(".la2-theme-toggle").forEach(b=>{
+      if(b.dataset.themeBound==="yes")return;
+      b.dataset.themeBound="yes";
+      b.addEventListener("click",()=>setMode(document.documentElement.dataset.theme==="dark"?"light":"dark"));
+    });
   }
   function addButtonIcons(){
     const rules=[
@@ -47,5 +70,5 @@
       }
     });
   }
-  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>{addThemeControl();addButtonIcons()});else{addThemeControl();addButtonIcons()}
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>{addUniversalHeader();addThemeControl();bindThemeToggles();addButtonIcons()});else{addUniversalHeader();addThemeControl();bindThemeToggles();addButtonIcons()}
 })();
