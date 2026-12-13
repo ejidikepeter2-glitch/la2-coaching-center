@@ -167,8 +167,12 @@ service cloud.firestore {
           request.resource.data.text is string &&
           request.resource.data.text.size() > 0 &&
           request.resource.data.text.size() <= 4000 &&
-          request.resource.data.keys().hasOnly(["senderUid","senderName","text","createdAt","readBy","aiGenerated"]) &&
-          (!("aiGenerated" in request.resource.data) || request.resource.data.aiGenerated == true);
+          request.resource.data.keys().hasOnly(["senderUid","senderName","text","createdAt","readBy","aiGenerated","audioBase64","audioMime"]) &&
+          (!("aiGenerated" in request.resource.data) || request.resource.data.aiGenerated == true) &&
+          (!("audioBase64" in request.resource.data) ||
+            (request.resource.data.audioBase64 is string &&
+             request.resource.data.audioBase64.size() <= 380000 &&
+             request.resource.data.audioMime in ["audio/webm","audio/ogg","audio/mp4","audio/webm;codecs=opus"]));
         allow update: if threadMember() &&
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(["readBy"]) &&
           request.auth.uid in request.resource.data.readBy;
