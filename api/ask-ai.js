@@ -29,7 +29,7 @@ export default async function handler(req, res) {
       const isTutorUpload = storagePath.startsWith(aiPrefix);
       const isInboxUpload = !!threadId && storagePath.startsWith(inboxPrefix);
       const fileName = isTutorUpload ? storagePath.slice(aiPrefix.length) : isInboxUpload ? storagePath.slice(inboxPrefix.length) : "";
-      if (!["image/jpeg", "image/png", "image/webp"].includes(mimeType) || !/^[A-Za-z0-9_-]+\\.(jpg|png|webp)$/.test(fileName) || (!isTutorUpload && !isInboxUpload)) {
+      if (!["image/jpeg", "image/png", "image/webp"].includes(mimeType) || !/^[A-Za-z0-9_-]+\\.(jpe?g|png|webp)$/.test(fileName) || (!isTutorUpload && !isInboxUpload)) {
         return res.status(400).json({ error: "Invalid or unauthorized question photo." });
       }
       if (isInboxUpload) {
@@ -39,7 +39,7 @@ export default async function handler(req, res) {
         }
       }
       const extension = fileName.split(".").pop();
-      if ((mimeType === "image/jpeg" && extension !== "jpg") || (mimeType === "image/png" && extension !== "png") || (mimeType === "image/webp" && extension !== "webp")) {
+      if ((mimeType === "image/jpeg" && !["jpg", "jpeg"].includes(extension)) || (mimeType === "image/png" && extension !== "png") || (mimeType === "image/webp" && extension !== "webp")) {
         return res.status(400).json({ error: "Photo type does not match its file extension." });
       }
       const file = getStorage(app).bucket().file(storagePath);
