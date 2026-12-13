@@ -1,4 +1,4 @@
-const CACHE_NAME = "la2-coaching-v12";
+const CACHE_NAME = "la2-coaching-v13";
 const STATIC_ASSETS = [
   "/",
   "/index.html",
