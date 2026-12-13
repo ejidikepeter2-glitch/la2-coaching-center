@@ -248,7 +248,7 @@ async function send(){
      photo=recent.docs.map(d=>({id:d.id,...d.data()})).find(m=>m.senderUid===me.uid&&m.mediaType==="image"&&m.mediaPath&&!m.deletedForEveryone);
     }catch(photoLookupError){console.warn("Recent photo lookup unavailable",photoLookupError);}
    }
-   const mime=photo?.mediaMimeType||(/\\.png$/i.test(photo?.mediaPath||"")?"image/png":/\\.webp$/i.test(photo?.mediaPath||"")?"image/webp":"image/jpeg");
+   const mime=photo?.mediaMimeType||(/\.png$/i.test(photo?.mediaPath||"")?"image/png":/\.webp$/i.test(photo?.mediaPath||"")?"image/webp":"image/jpeg");
    await askAI(clean||"Please read the most recent photo I sent in this conversation and solve the question step by step.",photo?{storagePath:photo.mediaPath,mimeType:mime,threadId:active}:null);
   }
  }catch(e){$("status").textContent="Could not send: "+e.message;}
