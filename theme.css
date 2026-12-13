@@ -165,3 +165,12 @@ html[data-theme] table th{background:color-mix(in srgb,var(--la2-accent) 14%,var
 html[data-theme] hr{border-color:var(--la2-line)}
 html[data-theme] :where(.error,.msg.err,.text-danger){color:var(--la2-danger,#dc5555)}
 html[data-theme] :where(.success,.msg.ok,.text-success){color:var(--la2-success,#1c9b68)}
+
+/* PDF reader follows the selected theme; the rendered document pages stay paper-white. */
+html[data-theme] :where(.reader-head,.reader-wrap>.toolbar,.message){background:var(--la2-panel)!important;color:var(--la2-text)!important;border-color:var(--la2-line)!important}
+html[data-theme] :where(.reader-head,.reader-head strong,.reader-head .brand-title,.toolbar .page-info,.toolbar .zoom-label){color:var(--la2-text)!important}
+html[data-theme] :where(.reader-head small,.foot,.message){color:var(--la2-muted)!important}
+html[data-theme] .stage{background:var(--la2-panel-soft)!important}
+html[data-theme] .reader-head .btn:not(.primary),html[data-theme] .reader-wrap .toolbar .btn:not(.primary){background:var(--la2-panel-soft)!important;color:var(--la2-text)!important;border-color:var(--la2-line)!important}
+html[data-theme] .reader-wrap .toolbar input{background:var(--la2-panel-soft)!important;color:var(--la2-text)!important;border-color:var(--la2-line)!important}
+html[data-theme] .reader-wrap .toolbar .btn.primary{background:var(--la2-accent)!important;color:#fff!important}
