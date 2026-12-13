@@ -80,3 +80,6 @@ html[data-theme] .la2-global-header .la2-theme-toggle{background:var(--la2-panel
 
 body:has(.la2-global-header){padding-top:80px!important}
 @media(max-width:600px){body:has(.la2-global-header){padding-top:72px!important}}
+
+.social-header>.la2-theme-toggle{margin-left:auto;flex:none}.social-header .header-actions .la2-theme-toggle{margin-left:0}
+@media(max-width:720px){.social-header>.la2-theme-toggle{width:40px;height:40px;min-width:40px}}
