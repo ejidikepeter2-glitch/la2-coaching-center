@@ -7,6 +7,8 @@ import {
   doc,
   getDoc,
   setDoc,
+  updateDoc,
+  deleteField,
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
@@ -97,7 +99,6 @@ onAuthStateChanged(auth, async (user) => {
   const fallbackProfile = {
     uid: user.uid,
     displayName: user.displayName || (user.email || "LA2 member").split("@")[0],
-    email: String(user.email || "").trim().toLowerCase(),
     role,
     photoURL: user.photoURL || "",
     profileVisible: true,
@@ -114,6 +115,10 @@ onAuthStateChanged(auth, async (user) => {
     } else {
       // Backfill defaults only when a preference has never been set; preserve user choices.
       const existingData = existingPublicProfile.data() || {};
+      // Public directory documents must never expose login email addresses.
+      if (Object.prototype.hasOwnProperty.call(existingData, "email")) {
+        await updateDoc(publicProfileRef, { email: deleteField() });
+      }
       const defaults = {};
       if (typeof existingData.profileVisible !== "boolean") defaults.profileVisible = true;
       if (typeof existingData.showOnlineStatus !== "boolean") defaults.showOnlineStatus = true;
