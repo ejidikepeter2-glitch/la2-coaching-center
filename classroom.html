@@ -760,12 +760,11 @@ header.glass{background:var(--la2-panel)!important;border-color:var(--la2-line)!
   </div>
 
   <script type="module">
-    import { db, auth } from "./firebase-config.js";
+    import { db } from "./firebase-config.js";
     import {
       collection,
-      getDocs
+      onSnapshot
     } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-    import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
     // RECORDED LESSONS LIBRARY
     const filterBar = document.getElementById("filterBar");
@@ -783,6 +782,15 @@ header.glass{background:var(--la2-panel)!important;border-color:var(--la2-line)!
     const viewKeyPoint = document.getElementById("viewKeyPoint");
     const viewNotes = document.getElementById("viewNotes");
     const markDoneBtn = document.getElementById("markDoneBtn");
+    const objectivesPanel = document.getElementById("objectivesPanel");
+    const viewObjectives = document.getElementById("viewObjectives");
+    const materialPanel = document.getElementById("materialPanel");
+    const materialLink = document.getElementById("materialLink");
+    const practicePanel = document.getElementById("practicePanel");
+    const viewPracticeQuestion = document.getElementById("viewPracticeQuestion");
+    const viewPracticeAnswer = document.getElementById("viewPracticeAnswer");
+    const showAnswerBtn = document.getElementById("showAnswerBtn");
+    const copyNotesBtn = document.getElementById("copyNotesBtn");
 
     let allLessons = [];
     let activeSubject = "All";
