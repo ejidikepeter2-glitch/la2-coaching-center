@@ -2,7 +2,7 @@ importScripts("https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js
 importScripts("https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging-compat.js");
 
 firebase.initializeApp({
-  apiKey: "AIzaSyCMPBRt92wEbU1DBo_-G256urKx",
+  apiKey: "AIzaSyCMPBRt92wEbU1DBo_-G256urDmKxugvx0",
   authDomain: "jamb-cbt-mock.firebaseapp.com",
   projectId: "jamb-cbt-mock",
   storageBucket: "jamb-cbt-mock.firebasestorage.app",
