@@ -44,6 +44,15 @@ body{background:var(--la2-bg,#f4f6f8)!important}.wrap{max-width:1200px;padding:0
 .ai-answer-content hr{border:0;border-top:1px solid var(--la2-line);margin:1.2em 0}
 .ai-answer-content pre{white-space:pre-wrap;overflow:auto;background:var(--la2-panel-soft);padding:12px;border-radius:12px;font-size:.9em}
 .ai-answer-content code{font-family:ui-monospace,monospace;background:var(--la2-panel-soft);padding:2px 5px;border-radius:5px}
+.ai-table-wrap{width:100%;max-width:100%;overflow-x:auto;margin:1em 0;border:1px solid var(--la2-line);border-radius:12px;background:var(--la2-panel)}
+.ai-answer-table{width:100%;min-width:360px;border-collapse:separate;border-spacing:0;font-size:.92em;line-height:1.55}
+.ai-answer-table th,.ai-answer-table td{padding:11px 13px;border-right:1px solid var(--la2-line);border-bottom:1px solid var(--la2-line);vertical-align:top}
+.ai-answer-table th{font-weight:800;background:var(--la2-panel-soft);color:var(--la2-text)}
+.ai-answer-table tr:last-child td{border-bottom:0}
+.ai-answer-table th:last-child,.ai-answer-table td:last-child{border-right:0}
+.ai-answer-table tbody tr:nth-child(even){background:color-mix(in srgb,var(--la2-panel-soft) 55%,transparent)}
+.ai-answer-table td p,.ai-answer-table th p{margin:0}
+.ai-answer-content blockquote{margin:1em 0;padding:10px 14px;border-left:3px solid #8c79df;background:var(--la2-panel-soft);border-radius:0 10px 10px 0}
 .ai-answer-content .katex-display{overflow-x:auto;overflow-y:hidden;padding:8px 2px;margin:1em 0;text-align:center}
 .ai-bubble .ai-tag{font-size:11px;letter-spacing:.08em;margin-bottom:12px}
 .ai-bubble .stamp{margin-top:14px}
@@ -84,12 +93,39 @@ const safe=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"
 
 function inlineAI(text){let out=safe(text);out=out.replace(/\x60([^\x60]+)\x60/g,"<code>$1</code>");out=out.replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/__(.+?)__/g,"<strong>$1</strong>");out=out.replace(/(^|[^*])\*([^*\n]+)\*/g,"$1<em>$2</em>");return out;}
 function formatAIMessage(text){
- const lines=String(text||"").replace(/\r/g,"").split("\n"),blocks=[];let para=[],listType="",listItems=[],code=false,codeLines=[];
+ const lines=String(text||"").replace(/\r/g,"").split("\n"),blocks=[];
+ let para=[],listType="",listItems=[],code=false,codeLines=[];
+ const splitTableRow=line=>{let value=line.trim();if(value.startsWith("|"))value=value.slice(1);if(value.endsWith("|"))value=value.slice(0,-1);return value.split("|").map(cell=>cell.trim().replace(/\\\|/g,"|"));};
+ const isTableRule=line=>{const cells=splitTableRow(line);return cells.length>0&&cells.every(cell=>/^:?-{3,}:?$/.test(cell));};
  const flushPara=()=>{if(para.length){blocks.push("<p>"+inlineAI(para.join(" "))+"</p>");para=[];}};
  const flushList=()=>{if(listItems.length){const tag=listType==="ol"?"ol":"ul";blocks.push("<"+tag+">"+listItems.map(x=>"<li>"+inlineAI(x)+"</li>").join("")+"</"+tag+">");listItems=[];listType="";}};
  const flushAll=()=>{flushPara();flushList();};
- for(const line of lines){const t=line.trim();if(t.startsWith("\x60\x60\x60")){flushAll();if(code){blocks.push("<pre><code>"+safe(codeLines.join("\n"))+"</code></pre>");codeLines=[];code=false;}else code=true;continue;}if(code){codeLines.push(line);continue;}if(!t){flushAll();continue;}if(/^---+$/.test(t)||/^___+$/.test(t)){flushAll();blocks.push("<hr>");continue;}const h=t.match(/^(#{1,4})\s+(.+)$/);if(h){flushAll();const n=Math.min(h[1].length+1,4);blocks.push("<h"+n+">"+inlineAI(h[2].replace(/\*\*/g,""))+"</h"+n+">");continue;}const b=t.match(/^[-*•]\s+(.+)$/),o=t.match(/^\d+[.)]\s+(.+)$/);if(b||o){flushPara();const typ=o?"ol":"ul";if(listType&&listType!==typ)flushList();listType=typ;listItems.push((b||o)[1]);continue;}flushList();para.push(t);}
- if(code)blocks.push("<pre><code>"+safe(codeLines.join("\n"))+"</code></pre>");flushAll();return '<div class="ai-answer-content">'+blocks.join("")+"</div>";
+ const renderTable=(header,rule,rows)=>{
+  const align=splitTableRow(rule).map(cell=>cell.startsWith(":")&&cell.endsWith(":")?"center":cell.endsWith(":")?"right":"left");
+  const cell=(value,index,tag)=>"<"+tag+(tag==="th"?' scope="col"':'')+' style="text-align:'+align[index]+"\">"+inlineAI(value)+"</"+tag+">";
+  const head="<thead><tr>"+header.map((value,index)=>cell(value,index,"th")).join("")+"</tr></thead>";
+  const body="<tbody>"+rows.map(row=>"<tr>"+header.map((_,index)=>cell(row[index]||"",index,"td")).join("")+"</tr>").join("")+"</tbody>";
+  blocks.push('<div class="ai-table-wrap" role="region" aria-label="Answer table" tabindex="0"><table class="ai-answer-table">'+head+body+"</table></div>");
+ };
+ for(let i=0;i<lines.length;i++){
+  const line=lines[i],t=line.trim();
+  if(t.startsWith("\x60\x60\x60")){flushAll();if(code){blocks.push("<pre><code>"+safe(codeLines.join("\n"))+"</code></pre>");codeLines=[];code=false;}else code=true;continue;}
+  if(code){codeLines.push(line);continue;}
+  if(t.includes("|")&&i+1<lines.length&&isTableRule(lines[i+1])){
+   flushAll();const header=splitTableRow(t),rule=lines[++i],rows=[];
+   while(i+1<lines.length&&lines[i+1].trim().includes("|")&&lines[i+1].trim()!==""){const row=splitTableRow(lines[++i]);rows.push(row);}
+   renderTable(header,rule,rows);continue;
+  }
+  if(!t){flushAll();continue;}
+  if(/^---+$/.test(t)||/^___+$/.test(t)){flushAll();blocks.push("<hr>");continue;}
+  const h=t.match(/^(#{1,4})\s+(.+)$/);if(h){flushAll();const n=Math.min(h[1].length+1,4);blocks.push("<h"+n+">"+inlineAI(h[2].replace(/\*\*/g,""))+"</h"+n+">");continue;}
+  const quote=t.match(/^>\s?(.*)$/);if(quote){flushList();para.push(quote[1]);continue;}
+  const b=t.match(/^[-*•]\s+(.+)$/),o=t.match(/^\d+[.)]\s+(.+)$/);
+  if(b||o){flushPara();const typ=o?"ol":"ul";if(listType&&listType!==typ)flushList();listType=typ;listItems.push((b||o)[1]);continue;}
+  flushList();para.push(t);
+ }
+ if(code)blocks.push("<pre><code>"+safe(codeLines.join("\n"))+"</code></pre>");
+ flushAll();return '<div class="ai-answer-content">'+blocks.join("")+"</div>";
 }
 const fmt=t=>{try{return t?.toDate?t.toDate().toLocaleString():t?new Date(t).toLocaleString():"";}catch{return ""}};
 const otherUid=t=>(t.participantUids||[]).find(x=>x!==me.uid);
