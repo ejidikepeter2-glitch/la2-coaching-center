@@ -164,7 +164,7 @@ service cloud.firestore {
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(["updatedAt","lastMessage","lastMessageAt","unreadCounts","archivedBy","hiddenFor","disappearingSeconds"]) &&
         (!("archivedBy" in request.resource.data) || request.resource.data.archivedBy is list) &&
         (!("hiddenFor" in request.resource.data) || request.resource.data.hiddenFor is list) &&
-        (!("disappearingSeconds" in request.resource.data) || request.resource.data.disappearingSeconds in [0,86400,604800,2592000]);
+        (!("disappearingSeconds" in request.resource.data) || (request.resource.data.disappearingSeconds in [0,86400,604800,2592000] && (!("isGroup" in resource.data) || request.auth.uid in resource.data.adminUids)));
       allow delete: if false;
       match /messages/{messageId} {
         function threadMember() {
@@ -191,7 +191,7 @@ service cloud.firestore {
         allow update: if threadMember() && (
           (request.resource.data.diff(resource.data).affectedKeys().hasOnly(["readBy"]) &&
             request.auth.uid in request.resource.data.readBy) ||
-          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(["hiddenFor"]) && request.resource.data.hiddenFor is list && request.auth.uid in request.resource.data.hiddenFor) ||
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(["hiddenFor"]) && request.resource.data.hiddenFor is list && request.resource.data.hiddenFor.size() == resource.data.get("hiddenFor", []).size() + 1 && request.resource.data.hiddenFor.hasAll(resource.data.get("hiddenFor", [])) && request.auth.uid in request.resource.data.hiddenFor) ||
           (resource.data.senderUid == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["text","deletedForEveryone","deletedAt"]) && request.resource.data.deletedForEveryone == true && request.resource.data.text == "") ||
           (resource.data.senderUid == request.auth.uid &&
             !("aiGenerated" in resource.data) &&
