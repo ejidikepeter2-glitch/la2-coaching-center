@@ -42,7 +42,7 @@ service cloud.firestore {
       allow update: if self(userId) &&
         request.resource.data.uid == request.auth.uid &&
         request.resource.data.role == resource.data.role &&
-        request.resource.data.keys().hasOnly(["uid","displayName","role","photoURL","updatedAt","bio","school","classLevel","subjects","profileVisible","showOnlineStatus","allowFriendRequests","isOnline","lastSeenAt"]);
+        request.resource.data.keys().hasOnly(["uid","displayName","role","photoURL","updatedAt","bio","school","classLevel","subjects","profileVisible","showOnlineStatus","allowFriendRequests","isOnline","lastSeenAt","username"]);
       allow delete: if self(userId) || tutor();
     }
 
