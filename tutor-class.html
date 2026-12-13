@@ -681,14 +681,15 @@ classForm.addEventListener("submit",async e=>{
  if(!payload.title||!payload.notes){setStatus(publishStatus,"Add a lesson title and class notes before publishing.","err");return;}
  publishBtn.disabled=true;setStatus(publishStatus,editingId?"Saving lesson changes…":"Publishing lesson…","");
  try{
+  const wasEditing=Boolean(editingId);
   if(editingId){
    await updateDoc(doc(db,"classes",editingId),{...payload,editedAt:serverTimestamp()});
-   setStatus(publishStatus,"Lesson updated. Changes are now visible to students.","ok");
   }else{
    await addDoc(collection(db,"classes"),{...payload,createdAt:serverTimestamp()});
-   setStatus(publishStatus,"Lesson published. It is now available in the student classroom.","ok");
   }
-  clearEditor();await loadTutorClasses();
+  clearEditor();
+  setStatus(publishStatus,wasEditing?"Lesson updated. Changes are now visible to students.":"Lesson published. It is now available in the student classroom.","ok");
+  await loadTutorClasses();
  }catch(err){setStatus(publishStatus,err.message||"Could not save lesson.","err");}
  finally{publishBtn.disabled=false;}
 });
