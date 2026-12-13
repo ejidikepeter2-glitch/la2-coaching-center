@@ -63,7 +63,7 @@ html[data-theme="light"] .msg.err{color:#9f1d1d!important;background:#fff1f1!imp
 
 
 /* Shared LA2 social header for every learning page */
-.la2-global-header{position:sticky;top:0;z-index:950;min-height:64px;padding:8px max(14px,calc((100vw - 1180px)/2));display:flex;align-items:center;gap:13px;background:var(--la2-panel);color:var(--la2-text);border-bottom:1px solid var(--la2-line);box-shadow:0 3px 16px #0000000b}
+.la2-global-header{position:fixed;top:0;left:0;right:0;width:100%;z-index:950;min-height:64px;padding:8px max(14px,calc((100vw - 1180px)/2));display:flex;align-items:center;gap:13px;background:var(--la2-panel);color:var(--la2-text);border-bottom:1px solid var(--la2-line);box-shadow:0 3px 16px #0000000b}
 .la2-global-menu,.la2-global-search,.la2-global-close{width:42px;height:42px;flex:none;border:1px solid var(--la2-line);border-radius:13px;background:var(--la2-panel-soft);color:var(--la2-text);font-size:23px;display:grid;place-items:center;cursor:pointer}
 .la2-global-brand{display:flex;align-items:center;gap:10px;color:var(--la2-text)!important;text-decoration:none!important}
 .la2-global-brand>span:last-child{display:grid;line-height:1.05}.la2-global-brand strong{font-size:19px;letter-spacing:.02em}.la2-global-brand small{font-size:9px;letter-spacing:.12em;color:var(--la2-muted);font-weight:800}
@@ -77,3 +77,6 @@ html[data-theme="light"] .msg.err{color:#9f1d1d!important;background:#fff1f1!imp
 .la2-global-links a:first-letter{color:var(--la2-accent)}.la2-global-footer{margin-top:auto;padding:22px 4px 4px;color:var(--la2-muted);font-size:10px;letter-spacing:.08em}
 html[data-theme] .la2-global-header .la2-theme-toggle{background:var(--la2-panel-soft);color:var(--la2-text);border-color:var(--la2-line)}
 @media(max-width:600px){.la2-global-header{min-height:58px;padding:7px 12px;gap:9px}.la2-global-menu,.la2-global-search,.la2-global-header .la2-theme-toggle{width:40px;height:40px}.la2-global-brand strong{font-size:18px}}
+
+body:has(.la2-global-header){padding-top:80px!important}
+@media(max-width:600px){body:has(.la2-global-header){padding-top:72px!important}}
