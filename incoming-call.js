@@ -1,0 +1,114 @@
+import {
+  collection, query, where, limit, onSnapshot, doc, updateDoc
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const RING_WINDOW_MS = 45000;
+
+export function startIncomingCallAlerts({ db, user, isSuppressed = () => false }) {
+  const page = (location.pathname.split("/").pop() || "").toLowerCase();
+  if (!user?.uid || page === "inbox.html") return () => {};
+
+  let activeId = "";
+  let stopped = false;
+  let remoteExamActive = false;
+  const ignored = new Set();
+
+  const style = document.createElement("style");
+  style.textContent = `
+    #la2-global-call{position:fixed;z-index:99999;left:50%;top:14px;transform:translateX(-50%);width:min(440px,calc(100vw - 24px));padding:17px;border-radius:18px;background:#142b24;color:#fff;box-shadow:0 18px 55px #0005;font:14px system-ui,sans-serif}
+    #la2-global-call[hidden]{display:none}
+    #la2-global-call .la2-call-row{display:flex;align-items:center;gap:12px}
+    #la2-global-call .la2-call-avatar{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:#2d795b;font-weight:800;font-size:18px;flex:none}
+    #la2-global-call .la2-call-copy{min-width:0;flex:1}
+    #la2-global-call .la2-call-copy strong{display:block;font-size:16px}
+    #la2-global-call .la2-call-copy small{display:block;color:#c5d8ce;margin-top:3px}
+    #la2-global-call .la2-call-actions{display:flex;gap:9px;margin-top:14px}
+    #la2-global-call button{border:0;border-radius:999px;padding:11px 17px;font-weight:800;cursor:pointer}
+    #la2-global-call .la2-call-answer{background:#19a56a;color:#fff;flex:1}
+    #la2-global-call .la2-call-decline{background:#e34b4b;color:#fff}
+  `;
+  document.head.appendChild(style);
+
+  const card = document.createElement("section");
+  card.id = "la2-global-call";
+  card.hidden = true;
+  card.setAttribute("role", "dialog");
+  card.setAttribute("aria-live", "assertive");
+  card.innerHTML = `
+    <div class="la2-call-row">
+      <div class="la2-call-avatar" id="la2-call-avatar">LA</div>
+      <div class="la2-call-copy"><strong id="la2-call-name">Incoming call</strong><small id="la2-call-type">Voice call · LA2 Inbox</small></div>
+    </div>
+    <div class="la2-call-actions">
+      <button type="button" class="la2-call-decline" id="la2-call-decline">Decline</button>
+      <button type="button" class="la2-call-answer" id="la2-call-answer">Answer call</button>
+    </div>`;
+  document.body.appendChild(card);
+
+  const hide = () => { card.hidden = true; activeId = ""; };
+  const suppressForExam = () => {
+    if (!isSuppressed()) return;
+    if (activeId) ignored.add(activeId);
+    hide();
+  };
+  window.addEventListener("la2:exam-started", suppressForExam);
+  const stopExamStatus = onSnapshot(doc(db, "users", user.uid), snapshot => {
+    remoteExamActive = snapshot.exists() && snapshot.data()?.isTakingExam === true;
+    if (remoteExamActive) {
+      if (activeId) ignored.add(activeId);
+      hide();
+    }
+  }, error => console.warn("LA2 CBT status listener:", error.message));
+
+  const stop = onSnapshot(
+    query(collection(db, "callSessions"), where("calleeUid", "==", user.uid), limit(30)),
+    snapshot => {
+      if (stopped) return;
+      const now = Date.now();
+      const calls = snapshot.docs.map(item => ({ id: item.id, ...item.data() }))
+        .filter(call => {
+          const created = call.createdAt?.toMillis?.() || call.createdAt?.toDate?.().getTime?.() || 0;
+          if (call.status !== "ringing" || call.calleeUid !== user.uid || !created ||
+              now - created < 0 || now - created > RING_WINDOW_MS) return false;
+          if (isSuppressed() || remoteExamActive) { ignored.add(call.id); return false; }
+          return !ignored.has(call.id);
+        })
+        .sort((a,b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+
+      const call = calls[0];
+      if (!call) { hide(); return; }
+      if (activeId === call.id) return;
+      activeId = call.id;
+      const caller = String(call.callerName || "LA2 member");
+      card.querySelector("#la2-call-name").textContent = caller;
+      card.querySelector("#la2-call-avatar").textContent = caller.slice(0,2).toUpperCase();
+      card.querySelector("#la2-call-type").textContent = (call.type === "video" ? "Video call" : "Voice call") + " · LA2 Inbox";
+      card.hidden = false;
+    },
+    error => console.warn("LA2 incoming call listener:", error.message)
+  );
+
+  card.querySelector("#la2-call-answer").addEventListener("click", () => {
+    if (!activeId) return;
+    location.href = "./inbox.html?call=" + encodeURIComponent(activeId);
+  });
+  card.querySelector("#la2-call-decline").addEventListener("click", async () => {
+    const id = activeId;
+    if (!id) return;
+    ignored.add(id);
+    hide();
+    try { await updateDoc(doc(db, "callSessions", id), { status: "declined" }); }
+    catch (error) { console.warn("Could not decline LA2 call:", error.message); }
+  });
+
+  const cleanup = () => {
+    stopped = true;
+    stop();
+    stopExamStatus();
+    window.removeEventListener("la2:exam-started", suppressForExam);
+    card.remove();
+    style.remove();
+  };
+  window.addEventListener("pagehide", cleanup, { once: true });
+  return cleanup;
+}

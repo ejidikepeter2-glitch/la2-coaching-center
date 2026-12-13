@@ -102,7 +102,7 @@ service cloud.firestore {
         request.resource.data.reason.size() > 0 &&
         request.resource.data.reason.size() <= 500 &&
         request.resource.data.status == "open" &&
-        request.resource.data.keys().hasOnly(["reporterUid","targetUid","targetName","reason","status","createdAt"]);
+        request.resource.data.keys().hasOnly(["reporterUid","targetUid","targetName","targetUsername","reason","status","createdAt"]);
       allow read, update, delete: if tutor();
     }
 
@@ -153,13 +153,18 @@ service cloud.firestore {
       allow read: if member();
       allow create: if signedIn() &&
         request.resource.data.participantUids is list &&
-        request.resource.data.participantUids.size() == 2 &&
+        request.resource.data.participantUids.size() >= 2 &&
+        request.resource.data.participantUids.size() <= 10 &&
         request.auth.uid in request.resource.data.participantUids &&
-        areFriends(request.resource.data.participantUids[0], request.resource.data.participantUids[1]) &&
-        request.resource.data.keys().hasOnly(["participantUids","participantNames","createdAt","updatedAt","lastMessage","lastMessageAt","unreadCounts"]);
+        ((request.resource.data.participantUids.size() == 2 && areFriends(request.resource.data.participantUids[0], request.resource.data.participantUids[1])) ||
+         (request.resource.data.participantUids.size() >= 3 && request.resource.data.isGroup == true && request.resource.data.createdBy == request.auth.uid && request.resource.data.adminUids == [request.auth.uid] && request.resource.data.groupName is string && request.resource.data.groupName.size() >= 2 && request.resource.data.groupName.size() <= 60)) &&
+        request.resource.data.keys().hasOnly(["participantUids","participantNames","createdAt","updatedAt","lastMessage","lastMessageAt","unreadCounts","groupName","createdBy","adminUids","isGroup"]);
       allow update: if member() &&
         request.resource.data.participantUids == resource.data.participantUids &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(["updatedAt","lastMessage","lastMessageAt","unreadCounts"]);
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(["updatedAt","lastMessage","lastMessageAt","unreadCounts","archivedBy","hiddenFor","disappearingSeconds"]) &&
+        (!("archivedBy" in request.resource.data) || (request.resource.data.archivedBy is list && (request.resource.data.archivedBy == resource.data.get("archivedBy", []) || (request.resource.data.archivedBy.hasAll(resource.data.get("archivedBy", [])) && request.resource.data.archivedBy.size() == resource.data.get("archivedBy", []).size() + 1 && request.auth.uid in request.resource.data.archivedBy) || (resource.data.get("archivedBy", []).hasAll(request.resource.data.archivedBy) && resource.data.get("archivedBy", []).size() == request.resource.data.archivedBy.size() + 1 && request.auth.uid in resource.data.get("archivedBy", []))))) &&
+        (!("hiddenFor" in request.resource.data) || (request.resource.data.hiddenFor is list && (request.resource.data.hiddenFor == resource.data.get("hiddenFor", []) || (request.resource.data.hiddenFor.hasAll(resource.data.get("hiddenFor", [])) && request.resource.data.hiddenFor.size() == resource.data.get("hiddenFor", []).size() + 1 && request.auth.uid in request.resource.data.hiddenFor)))) &&
+        (!("disappearingSeconds" in request.resource.data) || (request.resource.data.disappearingSeconds in [0,86400,604800,2592000] && (!("isGroup" in resource.data) || request.auth.uid in resource.data.adminUids)));
       allow delete: if false;
       match /messages/{messageId} {
         function threadMember() {
@@ -176,7 +181,7 @@ service cloud.firestore {
           request.resource.data.text is string &&
           request.resource.data.text.size() > 0 &&
           request.resource.data.text.size() <= 4000 &&
-          request.resource.data.keys().hasOnly(["senderUid","senderName","text","createdAt","readBy","aiGenerated","audioBase64","audioMime","callEvent","callType","callStatus","durationSeconds"]) &&
+          request.resource.data.keys().hasOnly(["senderUid","senderName","text","createdAt","readBy","aiGenerated","audioBase64","audioMime","callEvent","callType","callStatus","durationSeconds","expiresAt"]) &&
           (!("callEvent" in request.resource.data) || (request.resource.data.callEvent == true && request.resource.data.callType in ["audio","video"] && request.resource.data.callStatus in ["completed","missed","declined"] && request.resource.data.durationSeconds is int && request.resource.data.durationSeconds >= 0 && request.resource.data.durationSeconds <= 86400)) &&
           (!("aiGenerated" in request.resource.data) || request.resource.data.aiGenerated == true) &&
           (!("audioBase64" in request.resource.data) ||
@@ -186,6 +191,8 @@ service cloud.firestore {
         allow update: if threadMember() && (
           (request.resource.data.diff(resource.data).affectedKeys().hasOnly(["readBy"]) &&
             request.auth.uid in request.resource.data.readBy) ||
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(["hiddenFor"]) && request.resource.data.hiddenFor is list && request.resource.data.hiddenFor.size() == resource.data.get("hiddenFor", []).size() + 1 && request.resource.data.hiddenFor.hasAll(resource.data.get("hiddenFor", [])) && request.auth.uid in request.resource.data.hiddenFor) ||
+          (resource.data.senderUid == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["text","deletedForEveryone","deletedAt"]) && request.resource.data.deletedForEveryone == true && request.resource.data.text == "") ||
           (resource.data.senderUid == request.auth.uid &&
             !("aiGenerated" in resource.data) &&
             !("audioBase64" in resource.data) &&
@@ -195,7 +202,7 @@ service cloud.firestore {
             request.resource.data.text.size() <= 4000 &&
             request.resource.data.editedAt == request.time)
         );
-        allow delete: if false;
+        allow delete: if threadMember() && "expiresAt" in resource.data && resource.data.expiresAt <= request.time;
       }
     }
 

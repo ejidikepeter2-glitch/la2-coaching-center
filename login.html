@@ -338,6 +338,11 @@
       display: block;
     }
 
+    .signup-only[hidden],#signupDetails[hidden],#confirmWrap[hidden],#termsWrap[hidden]{display:none!important}
+    .signup-only{display:grid;gap:12px}
+    .password-hint{display:block;color:#bae6fd;font-size:.74rem;line-height:1.4;margin-top:5px}
+    .terms-row{display:flex;align-items:flex-start;gap:9px;color:var(--muted);font-size:.76rem;line-height:1.45}
+    .terms-row input{width:17px;height:17px;flex:none;margin-top:1px;accent-color:#38bdf8}
     .footer-note {
       text-align: center;
       font-size: 0.76rem;
@@ -387,10 +392,13 @@
 
     <form id="authForm">
       <div id="nameWrap" style="display: none;">
-        <div class="field-top">
-          <label for="fullName">Full Name</label>
-        </div>
-        <input type="text" id="fullName" placeholder="e.g. Peter Ejidike" />
+        <div class="field-top"><label for="fullName">Full Name</label></div>
+        <input type="text" id="fullName" placeholder="Enter your full name" maxlength="70" autocomplete="name" />
+      </div>
+      <div id="signupDetails" class="signup-only" hidden>
+        <div><div class="field-top"><label for="schoolName">School / Institution (optional)</label></div><input type="text" id="schoolName" maxlength="100" placeholder="Your school or institution" autocomplete="organization" /></div>
+        <div><div class="field-top"><label for="classLevel">Class / Programme</label></div><input type="text" id="classLevel" maxlength="70" placeholder="e.g. SS3, JAMB candidate, Undergraduate" /></div>
+        <div><div class="field-top"><label for="subjectInterests">Subjects you are studying</label></div><input type="text" id="subjectInterests" maxlength="150" placeholder="e.g. Mathematics, English, Biology" /></div>
       </div>
 
       <div>
@@ -406,10 +414,13 @@
           <button type="button" class="link-btn" id="forgotBtn">Forgot password?</button>
         </div>
         <div class="input-wrap">
-          <input type="password" id="password" placeholder="••••••••" minlength="6" required style="padding-right: 54px;" />
+          <input type="password" id="password" placeholder="••••••••" minlength="6" autocomplete="current-password" required style="padding-right: 54px;" />
           <button type="button" class="toggle-pw" id="togglePw">Show</button>
         </div>
+        <small class="password-hint" id="passwordHint" hidden>Use at least 8 characters, including uppercase, lowercase and a number.</small>
       </div>
+      <div id="confirmWrap" class="signup-only" hidden><div class="field-top"><label for="confirmPassword">Confirm Password</label></div><input type="password" id="confirmPassword" minlength="8" autocomplete="new-password" placeholder="Re-enter your password" /></div>
+      <label id="termsWrap" class="terms-row signup-only" hidden><input type="checkbox" id="acceptTerms" /> <span>I confirm that these details are accurate and agree to use LA2 respectfully and follow its student community rules.</span></label>
 
       <button type="submit" class="btn" id="submitBtn">Sign In</button>
     </form>
@@ -418,7 +429,8 @@
   </div>
 
   <script type="module">
-    import { auth } from "./firebase-config.js";
+    import { auth, db } from "./firebase-config.js";
+    import { doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
     import {
       onAuthStateChanged,
       signInWithEmailAndPassword,
@@ -428,7 +440,8 @@
       GoogleAuthProvider,
       signInWithPopup,
       signInWithRedirect,
-      getRedirectResult
+      getRedirectResult,
+      sendEmailVerification
     } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
     const loginTab = document.getElementById("loginTab");
@@ -437,6 +450,15 @@
     const formSub = document.getElementById("formSub");
     const nameWrap = document.getElementById("nameWrap");
     const fullNameInput = document.getElementById("fullName");
+    const signupDetails = document.getElementById("signupDetails");
+    const schoolNameInput = document.getElementById("schoolName");
+    const classLevelInput = document.getElementById("classLevel");
+    const subjectInterestsInput = document.getElementById("subjectInterests");
+    const confirmWrap = document.getElementById("confirmWrap");
+    const confirmPasswordInput = document.getElementById("confirmPassword");
+    const termsWrap = document.getElementById("termsWrap");
+    const acceptTermsInput = document.getElementById("acceptTerms");
+    const passwordHint = document.getElementById("passwordHint");
     const emailInput = document.getElementById("email");
     const passwordInput = document.getElementById("password");
     const togglePwBtn = document.getElementById("togglePw");
@@ -501,11 +523,15 @@
       loginTab.classList.toggle("active", !signup);
       signupTab.classList.toggle("active", signup);
       nameWrap.style.display = signup ? "block" : "none";
+      signupDetails.hidden = !signup;confirmWrap.hidden = !signup;termsWrap.hidden = !signup;
+      confirmPasswordInput.required = signup;acceptTermsInput.required = signup;passwordHint.hidden = !signup;
       forgotBtn.style.display = signup ? "none" : "inline";
       fullNameInput.required = signup;
+      passwordInput.minLength = signup ? 8 : 6;
+      passwordInput.autocomplete = signup ? "new-password" : "current-password";
       formTitle.innerHTML = signup ? "Create <span>Account</span>" : "Welcome <span>Back</span>";
       formSub.textContent = signup
-        ? "Register a new student account to unlock the LA2 platform."
+        ? "Create your student account. Add your study details and secure your password."
         : "Sign in or create an account to unlock Online Class, CBT Portal, and AI Tutor.";
       submitBtn.textContent = signup ? "Create Account" : "Sign In";
     }
@@ -580,11 +606,17 @@
         const password = passwordInput.value;
 
         if (isSignUp) {
-          const cred = await createUserWithEmailAndPassword(auth, email, password);
           const name = fullNameInput.value.trim();
-          if (name) {
-            await updateProfile(cred.user, { displayName: name });
-          }
+          const confirmPassword = confirmPasswordInput.value;
+          if (!name) throw new Error("Enter your full name.");
+          if (password.length < 8 || !/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/[0-9]/.test(password)) throw new Error("Use at least 8 characters with uppercase, lowercase and a number.");
+          if (password !== confirmPassword) throw new Error("Your passwords do not match.");
+          if (!acceptTermsInput.checked) throw new Error("Please confirm the student account agreement before continuing.");
+          const cred = await createUserWithEmailAndPassword(auth, email, password);
+          await updateProfile(cred.user, { displayName: name });
+          const profileData = {uid:cred.user.uid,displayName:name,role:"student",school:schoolNameInput.value.trim(),classLevel:classLevelInput.value.trim(),subjects:subjectInterestsInput.value.split(",").map(x=>x.trim()).filter(Boolean).slice(0,12),profileVisible:true,showOnlineStatus:false,allowFriendRequests:true,photoURL:"",updatedAt:serverTimestamp()};
+          try { await setDoc(doc(db,"publicProfiles",cred.user.uid),profileData); } catch(profileError) { console.warn("Student details can be completed later in My Profile:",profileError.message); }
+          try { await sendEmailVerification(cred.user); } catch(verifyError) { console.warn("Verification email could not be sent yet:",verifyError.message); }
         } else {
           await signInWithEmailAndPassword(auth, email, password);
         }

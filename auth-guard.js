@@ -1,4 +1,5 @@
 import { auth, db } from "./firebase-config.js";
+import { startIncomingCallAlerts } from "./incoming-call.js";
 import {
   onAuthStateChanged,
   signOut
@@ -169,6 +170,11 @@ onAuthStateChanged(auth, async (user) => {
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { publishPresence(); if (!presenceTimer) presenceTimer = window.setInterval(publishPresence, 60000); } else markAway(); });
   } else {
     await setDoc(publicProfileRef, { isOnline: false }, { merge: true }).catch(() => {});
+  }
+
+  if ((window.location.pathname.split("/").pop() || "").toLowerCase() !== "inbox.html") {
+    window.LA2_STOP_CALL_ALERTS?.();
+    window.LA2_STOP_CALL_ALERTS = startIncomingCallAlerts({ db, user });
   }
 
   document.documentElement.style.visibility = "visible";
