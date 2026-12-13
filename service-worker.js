@@ -4,7 +4,7 @@ const STATIC_ASSETS = [
   "/index.html",
   "/login.html",
   "/classroom.html",
-  "/calls.html",
+  "/ai.html",
   "/ai.html",
   "/ai-cloud.js",
   "/push.js",
