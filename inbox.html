@@ -231,7 +231,8 @@ function formatAIMessage(text){
 const fmt=t=>{try{return t?.toDate?t.toDate().toLocaleString():t?new Date(t).toLocaleString():"";}catch{return ""}};
 function messageMillis(value){try{return value?.toMillis?value.toMillis():value?.toDate?value.toDate().getTime():value instanceof Date?value.getTime():value?new Date(value).getTime():0;}catch{return 0;}}
 function messageTicksHtml(m){if(m.senderUid!==me.uid||m.aiGenerated||m.systemMessage||m.callEvent)return "";const thread=threads.find(t=>t.id===active),others=(thread?.participantUids||[]).filter(uid=>uid!==me.uid);if(!others.length)return "";const read=others.every(uid=>(m.readBy||[]).includes(uid));const delivered=others.every(uid=>(m.deliveredTo||[]).includes(uid));const state=read?"read":delivered?"delivered":"sent";const glyph=state==="sent"?"✓": "✓✓";const label=state==="read"?"Read":state==="delivered"?"Delivered":"Sent";return '<span class="message-ticks '+(read?"read":"")+'" role="img" aria-label="'+label+'" title="'+label+'">'+glyph+'</span>';}
-function renderConversationMessages(arr){
+function renderConversationMessages(arr,keepPosition=false){
+ const host=$("messages"),wasNearBottom=host.scrollHeight-host.scrollTop-host.clientHeight<140,oldHeight=host.scrollHeight,oldTop=host.scrollTop;
  $("messages").innerHTML=arr.map(m=>{
   if(m.systemMessage)return '<div class="system-message" role="note">'+safe(m.text||"Conversation setting changed")+'<span>'+safe(fmt(m.createdAt))+'</span></div>';
   const content=m.callEvent?callEventHtml(m):(m.mediaUrl?mediaMessageHtml(m):(m.audioBase64?audioMessageHtml(m):(m.deletedForEveryone?'<span class="deleted-message">This message was deleted</span>':(m.aiGenerated?formatAIMessage(m.text):studentMessageHtml(m.text)))));
@@ -319,9 +320,11 @@ function openThread(id){
  if(!t.groupName)updatePresenceHeader(otherUid(t));$("voiceCall").disabled=!!t.groupName;$("videoCall").disabled=!!t.groupName;
  $("messageInput").disabled=false;$("sendBtn").disabled=false;$("recordVoice").disabled=false;$("messageInput").placeholder="Message or @AI ask a question…";renderThreads();
  if(unsubMessages)unsubMessages();clearTimeout(messageExpiryTimer);olderMessageCursor=null;loadingOlderMessages=false;hasOlderMessages=false;forceChatBottom=true;activeMessages=[];$("messages").innerHTML='<div class="empty">Loading messages…</div>';
- unsubMessages=onSnapshot(query(collection(db,"inboxThreads",id,"messages"),orderBy("createdAt","asc"),limit(150)),snap=>{
+ unsubMessages=onSnapshot(query(collection(db,"inboxThreads",id,"messages"),orderBy("createdAt","desc"),limit(40)),snap=>{
   const latest=threads.find(x=>x.id===id)||t,cutoff=messageMillis(latest.clearAtByUid?.[me.uid]);
-  const all=snap.docs.map(d=>({id:d.id,...d.data()})).filter(m=>!(m.hiddenFor||[]).includes(me.uid)&&messageMillis(m.createdAt)>cutoff);
+  const newestDocs=snap.docs;if(!olderMessageCursor)olderMessageCursor=newestDocs.length?newestDocs[newestDocs.length-1]:null;if(!activeMessages.length)hasOlderMessages=newestDocs.length===40;
+  const newest=newestDocs.map(d=>({id:d.id,...d.data()})).filter(m=>!(m.hiddenFor||[]).includes(me.uid)&&messageMillis(m.createdAt)>cutoff);
+  const byId=new Map(activeMessages.map(m=>[m.id,m]));newest.forEach(m=>byId.set(m.id,m));const all=[...byId.values()].filter(m=>messageMillis(m.createdAt)>cutoff).sort((a,b)=>messageMillis(a.createdAt)-messageMillis(b.createdAt));
   const now=Date.now(),expired=all.filter(m=>messageMillis(m.expiresAt)>0&&messageMillis(m.expiresAt)<=now);
   expired.forEach(m=>deleteDoc(doc(db,"inboxThreads",id,"messages",m.id)).catch(()=>{}));
   activeMessages=all.filter(m=>!expired.some(x=>x.id===m.id));renderConversationMessages(activeMessages);scheduleMessageExpiry(activeMessages,id);
