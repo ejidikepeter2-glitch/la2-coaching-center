@@ -615,15 +615,17 @@
         const x = d.data();
         let targetProfile = {}, reporterProfile = {};
         try {
-          const [targetSnap, reporterSnap] = await Promise.all([
+          const [targetSnap, targetAccountSnap, reporterSnap] = await Promise.all([
             getDoc(doc(db, "publicProfiles", x.targetUid)),
+            getDoc(doc(db, "users", x.targetUid)),
             x.reporterUid ? getDoc(doc(db, "publicProfiles", x.reporterUid)) : Promise.resolve(null)
           ]);
           if (targetSnap?.exists()) targetProfile = targetSnap.data();
+          if (targetAccountSnap?.exists()) targetProfile.email = targetAccountSnap.data().email || "";
           if (reporterSnap?.exists()) reporterProfile = reporterSnap.data();
         } catch (_) {}
         const username = x.targetUsername || targetProfile.username || "";
-        const targetLabel = username ? "@" + username : (x.targetName || targetProfile.displayName || "LA2 member");
+        const targetLabel = username ? "@" + username : (targetProfile.email || "Username/email unavailable");
         const reporterUsername = reporterProfile.username ? "@" + reporterProfile.username : (reporterProfile.displayName || "LA2 student");
         return '<article class="glass-inner" style="padding:15px;margin:10px 0">' +
           '<div class="flex-between"><strong>Reported profile: '+safeText(targetLabel)+'</strong><span class="pill info">Open report</span></div>' +
