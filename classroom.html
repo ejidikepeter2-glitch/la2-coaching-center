@@ -624,67 +624,27 @@
       </nav>
     </header>
 
-    <!-- LIVE AGORA VIDEO & VOICE CALL SECTION -->
-    <section class="glass live-stage" id="liveCallSection">
-      <div class="live-header">
-        <div>
-          <div class="live-badge">
-            <span class="live-dot" id="liveDot"></span>
-            <span id="callStatusLabel">LIVE ROOM READY</span>
-          </div>
-          <h2 style="font-size: 1.25rem; margin-top: 6px;">Live Video &amp; Voice Class</h2>
-          <p class="subtitle">Join with full video or choose Voice Call to save mobile data.</p>
-        </div>
-        <span class="status-note" id="channelDisplay">Channel: LA2-Live-Classroom</span>
+    <section class="class-hero">
+      <div class="class-hero-copy">
+        <span class="class-eyebrow">LA2 DIGITAL LEARNING SPACE</span>
+        <h1>Your online classroom</h1>
+        <p>Study tutor-led lessons, follow clear explanations, practise what you learn and track your progress — all in one place.</p>
+        <div class="class-hero-actions"><a class="class-primary-link" href="./tutor-class.html">Tutor class studio <span>→</span></a><a class="class-secondary-link" href="./library.html">Open study library</a></div>
       </div>
-
-      <div class="join-bar" id="joinControls">
-        <input
-          type="text"
-          id="studentNameInput"
-          class="join-input"
-          placeholder="Your name (optional)"
-          maxlength="40"
-        />
-        <input
-          type="text"
-          id="channelInput"
-          class="join-input"
-          value="LA2-Live-Classroom"
-          placeholder="Room / Channel name"
-          maxlength="50"
-        />
-        <button type="button" id="joinVideoBtn" class="btn">Join Video Call</button>
-        <button type="button" id="joinVoiceBtn" class="btn soft">Join Voice Call (Data Saver)</button>
-      </div>
-
-      <div class="call-controls hidden" id="activeCallControls">
-        <button type="button" id="toggleMicBtn" class="btn soft sm">Mute Mic</button>
-        <button type="button" id="toggleCamBtn" class="btn soft sm">Camera Off</button>
-        <button type="button" id="leaveCallBtn" class="btn danger sm">Leave Call</button>
-        <span class="status-note" id="participantCount">Participants: 1</span>
-      </div>
-
-      <div class="streams-grid" id="streamsGrid">
-        <div class="stream-card" id="localCard">
-          <div id="localPlayer" class="stream-player"></div>
-          <div class="stream-placeholder" id="localPlaceholder">
-            <div class="avatar-circle" id="localInitials">ME</div>
-            <div style="font-weight: 700; font-size: 0.9rem;" id="localPlaceholderText">Not in call yet</div>
-            <div class="status-note">Tap Video or Voice Call above</div>
-          </div>
-          <span class="stream-tag" id="localTag">You (Offline)</span>
-        </div>
-      </div>
+      <div class="class-hero-art" aria-hidden="true"><div class="class-book-icon">LA2</div><span>LEARN · PRACTISE · IMPROVE</span></div>
     </section>
-
+    <section class="class-progress-strip">
+      <div class="progress-stat"><strong id="lessonTotal">0</strong><span>Published lessons</span></div>
+      <div class="progress-stat"><strong id="completedTotal">0</strong><span>Lessons completed</span></div>
+      <div class="progress-overview"><div class="progress-overview-top"><span>Your learning progress</span><strong id="progressPercent">0%</strong></div><div class="progress-track"><span id="progressFill"></span></div></div>
+    </section>
     <!-- RECORDED LESSONS FILTER & SEARCH -->
     <section class="glass top-panel">
       <div class="top-row">
         <div>
-          <div class="pill">LIVE CLASS LIBRARY</div>
-          <h1>Student <span>Online Classroom</span></h1>
-          <p class="subtitle">Select a subject or lesson below to watch video lectures and study tutor notes.</p>
+          <div class="pill">LESSON LIBRARY</div>
+          <h2 class="class-section-title">Browse your lessons</h2>
+          <p class="subtitle">Choose a subject, search for a topic or continue where you left off.</p>
         </div>
 
         <div class="search-box">
@@ -727,15 +687,16 @@
             <div class="key-rule-text" id="viewKeyPoint"></div>
           </div>
 
+          <div id="objectivesPanel" class="learning-panel hidden"><div class="learning-panel-label">LEARNING OBJECTIVES</div><div id="viewObjectives" class="learning-panel-content"></div></div>
           <div>
-            <div style="font-size: 0.78rem; font-weight: 800; color: var(--muted); letter-spacing: 0.5px; margin-bottom: 8px;">
-              TUTOR NOTES &amp; EXPLANATION
-            </div>
+            <div class="learning-panel-label">TUTOR NOTES &amp; EXPLANATION</div>
             <div class="notes-body" id="viewNotes"></div>
           </div>
+          <div id="materialPanel" class="learning-panel hidden"><div class="learning-panel-label">LESSON MATERIAL</div><p id="materialDescription">Your tutor has shared an extra resource for this lesson.</p><a id="materialLink" class="btn soft" href="#" target="_blank" rel="noopener noreferrer">Open lesson material ↗</a></div>
+          <div id="practicePanel" class="practice-panel hidden"><div class="learning-panel-label">CHECK YOUR UNDERSTANDING</div><p id="viewPracticeQuestion"></p><button type="button" id="showAnswerBtn" class="btn soft sm">Reveal suggested answer</button><div id="viewPracticeAnswer" class="practice-answer hidden"></div></div>
 
           <div class="viewer-actions">
-            <button type="button" id="markDoneBtn" class="btn soft">Mark Lesson Complete</button>
+            <button type="button" id="markDoneBtn" class="btn soft">Mark Lesson Complete</button><button type="button" id="copyNotesBtn" class="btn soft">Copy lesson notes</button>
             <a href="./inbox.html" class="btn soft">Ask AI About This Topic</a>
             <a href="home.html" class="btn">Take CBT Test</a>
           </div>
@@ -750,7 +711,7 @@
 
         <div id="lessonList" style="display: flex; flex-direction: column; gap: 10px;">
           <div class="lesson-card">
-            <p class="subtitle">Loading lessons...</p>
+            <p class="subtitle">Loading your published lessons…</p>
           </div>
         </div>
       </aside>
