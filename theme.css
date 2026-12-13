@@ -118,3 +118,5 @@ html[data-theme] .la2-icon{margin-right:8px}
 html[data-theme] .la2-icon svg{width:18px;height:18px;stroke:currentColor}
 html[data-theme] .la2-icon-only .la2-icon{margin:0}
 @media(max-width:700px){html[data-theme] .menu-profile{padding:10px}html[data-theme] .menu-profile small{font-size:11px}}
+
+html[data-theme] .menu-account-label{font-size:9px!important;line-height:1.2!important;letter-spacing:.1em;text-transform:uppercase;font-weight:850;color:var(--la2-accent)!important}
