@@ -169,7 +169,7 @@ function renderMathInMessages(){if(applyLa2Math())return;loadLa2Math().then(ok=>
 function studentMessageHtml(raw){
  let text=String(raw||"");
  const commands=/\\(frac|dfrac|tfrac|sqrt|sum|int|lim|begin|end|times|div|cdot|pi|theta|alpha|beta|gamma|leq|geq|neq|rightarrow|left|right)\b/;
- if(commands.test(text)&&!/(\\\(|\\\[|\$\$?|\\begin\{)/.test(text)){
+ if(commands.test(text)&&!/(\\\(|\\\[|\$\$?|\begin\{)/.test(text)){
    text=text.split("\n").map(line=>commands.test(line)?"\\("+line+"\\)":line).join("\n");
  }
  return safe(text);
@@ -194,7 +194,7 @@ async function send(){
   if(active==="__ai__"){
    $("messageInput").value="";
    const imagePayload=selectedAIImage?{mimeType:selectedAIImage.mimeType,storagePath:selectedAIImage.storagePath}:null;
-   const aiQuestion=text.replace(/^@AI\\s*/i,"").trim();
+   const aiQuestion=text.replace(/^@AI\s*/i,"").trim();
    await askAI(aiQuestion,imagePayload);return;
   }
   if(selectedAIImage){$("status").textContent="AI question photos can only be attached inside LA2 AI Tutor. Use the AI photo button there.";return;}
@@ -202,8 +202,8 @@ async function send(){
    const media=selectedChatMedia,t=threads.find(x=>x.id===active);
    if(!t)throw new Error("Conversation is no longer open.");
    const recipient=otherUid(t),seconds=Number(t.disappearingSeconds||0),label=media.mediaType==="video"?"Video":"Photo";
-   const asksAI=/(^|\\s)@AI\\b/i.test(text);
-   const aiPrompt=text.replace(/(^|\\s)@AI\\b/ig," ").trim();
+   const asksAI=/(^|\s)@AI\b/i.test(text);
+   const aiPrompt=text.replace(/(^|\s)@AI\b/ig," ").trim();
    if(asksAI&&media.mediaType!=="image")throw new Error("@AI can read question photos, not video attachments. Send the video normally or attach a photo.");
    if(asksAI&&!["image/jpeg","image/png","image/webp"].includes(media.mimeType))throw new Error("For @AI photo answers, use a JPG, PNG or WebP image.");
    const visibleText=aiPrompt||(asksAI?"@AI":label);
@@ -237,16 +237,16 @@ async function send(){
    try{const token=await me.getIdToken();await fetch("/api/send-push",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({threadId:active,messageId:msg.id,message:"🎤 Voice message"})});}catch(e){}
    return;
   }
-  const isAI=/(^|\\s)@AI\\b/i.test(text),clean=text.replace(/(^|\\s)@AI\\b/ig," ").trim(),sent=await postText(text,false);
+  const isAI=/(^|\s)@AI\b/i.test(text),clean=text.replace(/(^|\s)@AI\b/ig," ").trim(),sent=await postText(text,false);
   $("messageInput").value="";$("status").textContent="Message sent.";
   try{const token=await me.getIdToken();const response=await fetch("/api/send-push",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({threadId:active,messageId:sent.id,message:text})});if(!response.ok){const result=await response.json();$("status").textContent="Message sent; push alert unavailable: "+(result.error||"server error");}}catch(pushError){console.warn("Push delivery unavailable",pushError);}
   if(isAI)await askAI(clean||"Please help answer the question in the message above.");
  }catch(e){$("status").textContent="Could not send: "+e.message;}
  finally{$("sendBtn").disabled=false;}
 }
-$("askAI").onclick=()=>{const box=$("messageInput");if(active==="__ai__"){if(!/^@AI\\b/i.test(box.value.trim()))box.value="@AI "+box.value.trim();box.focus();return;}box.value=(box.value.trim()?"@AI "+box.value.trim():"@AI ");box.focus();};function aiSpeechText(raw){
+$("askAI").onclick=()=>{const box=$("messageInput");if(active==="__ai__"){if(!/^@AI\b/i.test(box.value.trim()))box.value="@AI "+box.value.trim();box.focus();return;}box.value=(box.value.trim()?"@AI "+box.value.trim():"@AI ");box.focus();};function aiSpeechText(raw){
  let text=String(raw||"");
- const map=[[/\\frac\s*\{/g," fraction "],[/\}\s*\{/g," divided by "],[/\\sqrt\s*\{/g," square root of "],[/\\pm/g," plus or minus "],[/\\times|\\cdot/g," times "],[/\\div/g," divided by "],[/\\neq/g," not equal to "],[/\\leq?/g," less than or equal to "],[/\\geq?/g," greater than or equal to "],[/\\pi/g," pi "],[/\\theta/g," theta "],[/\\alpha/g," alpha "],[/\\beta/g," beta "],[/\\Delta/g," delta "],[/\\infty/g," infinity "],[/\\sum/g," sum "],[/\\int/g," integral "],[/\\left|\\right/g," "],[/\\text\s*\{/g," "]];
+ const map=[[/\\frac\s*\{/g," fraction "],[/\}\s*\{/g," divided by "],[/\sqrt\s*\{/g," square root of "],[/\\pm/g," plus or minus "],[/\\times|\\cdot/g," times "],[/\\div/g," divided by "],[/\\neq/g," not equal to "],[/\\leq?/g," less than or equal to "],[/\\geq?/g," greater than or equal to "],[/\\pi/g," pi "],[/\\theta/g," theta "],[/\\alpha/g," alpha "],[/\beta/g," beta "],[/\\Delta/g," delta "],[/\\infty/g," infinity "],[/\sum/g," sum "],[/\\int/g," integral "],[/\\left|\\right/g," "],[/\\text\s*\{/g," "]];
  for(const [re,value] of map)text=text.replace(re,value);
  text=text.replace(/\\[a-zA-Z]+/g," ").replace(/\\[\[\]\(\)]/g," ");
  text=text.replace(/\^\s*\{?2\}?/g," squared ").replace(/\^\s*\{?3\}?/g," cubed ").replace(/\^\s*\{?([^\s{}]+)\}?/g," to the power of $1 ");
