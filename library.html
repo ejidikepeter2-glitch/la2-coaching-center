@@ -109,7 +109,7 @@ $("addBook").addEventListener("click",async()=>{
  try{
   let url=external,type=$("type").value.trim()||"Reading";
   if(file){
-   const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_").slice(-100);
+   const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_").toLowerCase().slice(-100);
    const path="library-pdfs/"+auth.currentUser.uid+"/"+Date.now()+"-"+safeName;
    const uploaded=await uploadBytes(storageRef(storage,path),file,{contentType:"application/pdf",customMetadata:{ownerUid:auth.currentUser.uid}});
    url=await getDownloadURL(uploaded.ref);type=type==="Reading"?"PDF Textbook":type;
