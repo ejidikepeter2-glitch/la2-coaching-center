@@ -88,16 +88,34 @@ export default async function handler(req, res) {
     contents.push({ role: "user", parts });
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) return res.status(500).json({ error: "GEMINI_API_KEY is missing in Vercel Environment Variables." });
-    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + apiKey, {
+    const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+    const geminiUrl = new URL("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent");
+    geminiUrl.searchParams.set("key", apiKey);
+    const response = await fetch(geminiUrl, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      signal: AbortSignal.timeout(45000),
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: `You are the LA2 Coaching Center AI STUDY TUTOR. Help Nigerian learners prepare for JAMB, WAEC and NECO. Stay focused on school subjects, lessons, past questions, revision, exam techniques and study planning. Be patient, encouraging and precise. Explain at a clear secondary-school level. For maths, physics and chemistry calculations, show the formula, identify values, substitute, calculate step by step, include units and clearly state the final answer. For theory questions, use a short definition followed by well-organised points and examples. Inspect uploaded images carefully; do not invent questions. If an image is blurry, cropped or unreadable, say so and ask for a clearer photo. If there are multiple questions, ask which number they want solved unless they request all. Use Markdown headings, readable paragraphs, numbered steps and bullet points. Put equations in KaTeX-compatible LaTeX using \\( ... \\) inline or \\[ ... \\] for display equations. Never output raw HTML. Finish worked questions with **Final Answer:**. SUBJECT: ${subject}. Student memory: ${String(req.body?.memory || "").slice(0, 5000)}` }] },
         contents
       })
     });
-    const data = await response.json();
-    if (!response.ok) return res.status(response.status).json({ error: data?.error?.message || "Gemini API error." });
+    const upstreamText = await response.text();
+    const upstreamType = response.headers.get("content-type") || "unknown";
+    let data;
+    try {
+      data = upstreamText ? JSON.parse(upstreamText) : {};
+    } catch (parseError) {
+      console.error("Gemini returned a non-JSON response:", { status: response.status, contentType: upstreamType });
+      return res.status(502).json({
+        error: "Google AI returned an unexpected non-JSON response (HTTP " + response.status + ", " + upstreamType + "). Check that GEMINI_API_KEY is a valid Gemini Developer API key and that the Google AI service is reachable."
+      });
+    }
+    if (!response.ok) {
+      const upstreamMessage = data?.error?.message || data?.message;
+      console.error("Gemini API request failed:", { status: response.status, message: upstreamMessage || "No error message returned." });
+      return res.status(response.status).json({ error: upstreamMessage || ("Gemini API request failed (HTTP " + response.status + ").") });
+    }
     const reply = data?.candidates?.[0]?.content?.parts?.map(part => part.text || "").join("").trim() || "";
     if (!reply) return res.status(502).json({ error: "No reply returned from AI." });
     return res.status(200).json({ reply });
