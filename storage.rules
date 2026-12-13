@@ -2,13 +2,6 @@ rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
     function signedIn() { return request.auth != null; }
-    function tutor() {
-      return signedIn() && (
-        request.auth.token.email == "peterejidike53@gmail.com" ||
-        (firestore.exists(/databases/(default)/documents/users/$(request.auth.uid)) &&
-         firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role in ["tutor", "admin"])
-      );
-    }
     function threadMember(threadId) {
       return signedIn() &&
         request.auth.uid in firestore.get(/databases/(default)/documents/inboxThreads/$(threadId)).data.participantUids;
@@ -30,17 +23,6 @@ service firebase.storage {
         && request.resource.contentType.matches('(image/(jpeg|png|webp|gif)|video/(mp4|webm|quicktime))')
         && request.resource.metadata.ownerUid == userId
         && request.resource.metadata.threadId == threadId;
-    }
-    match /library-pdfs/{userId}/{fileName} {
-      allow read: if signedIn();
-      allow create: if tutor()
-        && request.auth.uid == userId
-        && request.resource.size <= 50 * 1024 * 1024
-        && request.resource.contentType == 'application/pdf'
-        && request.resource.metadata.ownerUid == userId
-        && fileName.matches('.*[.]pdf');
-      allow update: if false;
-      allow delete: if tutor() && request.auth.uid == userId;
     }
   }
 }
