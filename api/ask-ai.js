@@ -1,6 +1,7 @@
 import { initializeApp, cert, getApps } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getStorage } from "firebase-admin/storage";
+import { v2 as cloudinary } from "cloudinary";
 import { getFirestore } from "firebase-admin/firestore";
 
 function getAdmin() {
@@ -20,7 +21,30 @@ export default async function handler(req, res) {
     const { message = "", subject = "General", history = [], image = null } = req.body || {};
     const cleanMessage = String(message || "").trim();
     let imagePart = null;
-    if (image) {
+    if (image?.provider === "cloudinary") {
+      const publicId = typeof image.publicId === "string" ? image.publicId : "";
+      const mimeType = typeof image.mimeType === "string" ? image.mimeType : "";
+      const threadId = typeof req.body?.threadId === "string" ? req.body.threadId : "";
+      const allowedMime = ["image/jpeg", "image/png", "image/webp"].includes(mimeType);
+      const prefix = threadId ? `la2/inbox/${threadId}/${decoded.uid}/` : `la2/ai/${decoded.uid}/`;
+      if (!allowedMime || !publicId.startsWith(prefix) || publicId.length > 500) {
+        return res.status(400).json({ error: "Invalid or unauthorized question photo." });
+      }
+      if (threadId) {
+        const thread = await getFirestore(app).collection("inboxThreads").doc(threadId).get();
+        if (!thread.exists || !Array.isArray(thread.data()?.participantUids) || !thread.data().participantUids.includes(decoded.uid)) {
+          return res.status(403).json({ error: "You must belong to this conversation to ask AI about its photo." });
+        }
+      }
+      if (!process.env.CLOUDINARY_URL) return res.status(500).json({ error: "CLOUDINARY_URL is not configured." });
+      cloudinary.config({ secure: true });
+      const signedUrl = cloudinary.url(publicId, { resource_type: "image", type: "authenticated", sign_url: true, secure: true });
+      const mediaResponse = await fetch(signedUrl);
+      if (!mediaResponse.ok) return res.status(400).json({ error: "The uploaded question photo could not be accessed. Please upload it again." });
+      const buffer = Buffer.from(await mediaResponse.arrayBuffer());
+      if (!buffer.length || buffer.length > 20 * 1024 * 1024) return res.status(400).json({ error: "The photo must be no larger than 20 MB." });
+      imagePart = { inlineData: { mimeType, data: buffer.toString("base64") } };
+    } else if (image) {
       const storagePath = typeof image.storagePath === "string" ? image.storagePath : "";
       const mimeType = typeof image.mimeType === "string" ? image.mimeType : "";
       const threadId = typeof req.body?.threadId === "string" ? req.body.threadId : "";
