@@ -100,6 +100,9 @@ onAuthStateChanged(auth, async (user) => {
     email: String(user.email || "").trim().toLowerCase(),
     role,
     photoURL: user.photoURL || "",
+    profileVisible: true,
+    showOnlineStatus: true,
+    allowFriendRequests: true,
     updatedAt: serverTimestamp()
   };
   try {
