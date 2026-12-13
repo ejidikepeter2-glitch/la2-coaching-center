@@ -234,8 +234,9 @@ service cloud.firestore {
              request.resource.data.mediaType in ["image","video"] &&
              request.resource.data.mediaName is string &&
              request.resource.data.mediaName.size() <= 180 &&
-             request.resource.data.mediaMimeType is string &&
-             request.resource.data.mediaMimeType.size() <= 100));
+             (!("mediaMimeType" in request.resource.data) ||
+              (request.resource.data.mediaMimeType is string &&
+               request.resource.data.mediaMimeType.size() <= 100))));
         allow update: if threadMember() && (
           (request.resource.data.diff(resource.data).affectedKeys().hasOnly(["readBy"]) &&
             request.auth.uid in request.resource.data.readBy) ||
