@@ -175,6 +175,44 @@ service cloud.firestore {
       }
     }
 
+    match /callSessions/{callId} {
+      function callParticipant() {
+        return signedIn() && request.auth.uid in resource.data.participantUids;
+      }
+      allow create: if signedIn() &&
+        request.resource.data.callerUid == request.auth.uid &&
+        request.resource.data.calleeUid is string &&
+        request.resource.data.calleeUid != request.auth.uid &&
+        request.resource.data.participantUids == [request.auth.uid, request.resource.data.calleeUid] &&
+        areFriends(request.auth.uid, request.resource.data.calleeUid) &&
+        request.resource.data.type in ["audio","video"] &&
+        request.resource.data.status == "ringing" &&
+        request.resource.data.keys().hasOnly(["callerUid","calleeUid","participantUids","callerName","calleeName","type","status","offer","createdAt"]);
+      allow read: if callParticipant() || (signedIn() && resource.data.calleeUid == request.auth.uid);
+      allow update: if callParticipant() &&
+        request.resource.data.participantUids == resource.data.participantUids &&
+        request.resource.data.callerUid == resource.data.callerUid &&
+        request.resource.data.calleeUid == resource.data.calleeUid &&
+        ((request.auth.uid == resource.data.calleeUid &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(["answer","status"]) &&
+          request.resource.data.status in ["active","declined"]) ||
+         (request.auth.uid == resource.data.callerUid &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status","endedAt"]) &&
+          request.resource.data.status == "ended") ||
+         (request.auth.uid == resource.data.calleeUid &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status","endedAt"]) &&
+          request.resource.data.status == "ended"));
+      allow delete: if callParticipant() && resource.data.status in ["ended","declined"];
+      match /{candidateCollection}/{candidateId} {
+        function parentCall() {
+          return get(/databases/$(database)/documents/callSessions/$(callId)).data.participantUids;
+        }
+        allow read, create: if signedIn() && request.auth.uid in parentCall() &&
+          candidateCollection in ["callerCandidates","calleeCandidates"];
+        allow update, delete: if false;
+      }
+    }
+
     match /announcements/{announcementId} {
       allow read: if signedIn();
       allow create, update, delete: if tutor();
