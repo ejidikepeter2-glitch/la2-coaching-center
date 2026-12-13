@@ -67,7 +67,7 @@ export default async function handler(req, res) {
       return res.status(502).json({ error: "Supabase could not prepare the upload. Check that the la2-library bucket exists." });
     }
 
-    const signedUrl = new URL(signData.url, supabaseUrl).toString();
+    const signedUrl = new URL(supabaseUrl + "/storage/v1" + signData.url).toString();
     const token = new URL(signedUrl).searchParams.get("token");
     if (!token) return res.status(502).json({ error: "Supabase did not return a valid upload token." });
     const publicUrl = supabaseUrl + "/storage/v1/object/public/" + encodeURIComponent(bucket) + "/" + encodedPath;
