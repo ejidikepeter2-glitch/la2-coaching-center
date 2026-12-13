@@ -1525,7 +1525,10 @@
       activeSubject = subjects[0];
       currentIndex = 0;
       isExamActive = true;
+      window.dispatchEvent(new Event("la2:exam-started"));
       isSubmitting = false;
+      try { await setDoc(doc(db, "users", currentUser.uid), { isTakingExam: true, examStartedAt: serverTimestamp() }, { merge: true }); }
+      catch (presenceError) { console.warn("Could not publish CBT exam status:", presenceError.message); }
 
       const headerAvatar = document.getElementById("examHeaderAvatar");
       if (studentProfile.photoUrl) {
@@ -1722,6 +1725,7 @@
     if (isSubmitting || !isExamActive) return;
     isSubmitting = true;
     isExamActive = false;
+    if (currentUser) setDoc(doc(db, "users", currentUser.uid), { isTakingExam: false }, { merge: true }).catch(() => {});
     clearInterval(timerInterval);
 
     document.getElementById("calcModal").classList.add("hidden");
@@ -1791,6 +1795,7 @@
       alert("Submission error: " + err.message);
       isSubmitting = false;
       isExamActive = true;
+      if (currentUser) setDoc(doc(db, "users", currentUser.uid), { isTakingExam: true, examStartedAt: serverTimestamp() }, { merge: true }).catch(() => {});
       document.getElementById("submitExamBtn").disabled = false;
     }
   }
@@ -1997,6 +2002,7 @@
   function returnToPortal() {
     isSubmitting = false;
     isExamActive = false;
+    if (currentUser) setDoc(doc(db, "users", currentUser.uid), { isTakingExam: false }, { merge: true }).catch(() => {});
     document.getElementById("submitExamBtn").disabled = false;
     if (currentUser) {
       setActiveScreen(entryScreen);
