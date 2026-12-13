@@ -187,7 +187,7 @@ service cloud.firestore {
           (!("audioBase64" in request.resource.data) ||
             (request.resource.data.audioBase64 is string &&
              request.resource.data.audioBase64.size() <= 380000 &&
-             request.resource.data.audioMime in ["audio/webm","audio/ogg","audio/mp4","audio/webm;codecs=opus"]) &&
+             request.resource.data.audioMime in ["audio/webm","audio/ogg","audio/mp4","audio/webm;codecs=opus"])) &&
           (!("mediaUrl" in request.resource.data) ||
             (request.resource.data.mediaUrl is string &&
              request.resource.data.mediaUrl.size() <= 3000 &&
