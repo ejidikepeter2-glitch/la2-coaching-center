@@ -11,7 +11,7 @@ service firebase.storage {
     }
     function threadMember(threadId) {
       return signedIn() &&
-        firestore.get(/databases/(default)/documents/inboxThreads/$(threadId)).data.participantUids.hasAny([request.auth.uid]);
+        request.auth.uid in firestore.get(/databases/(default)/documents/inboxThreads/$(threadId)).data.participantUids;
     }
     match /ai-question-images/{userId}/{fileName} {
       allow read, delete: if signedIn() && request.auth.uid == userId;
