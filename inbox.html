@@ -322,7 +322,7 @@ function renderConversationMessages(arr,keepPosition=false,skipProfileLoad=false
  $("messages").innerHTML=arr.map(m=>{
   if(m.systemMessage)return '<div class="system-message" role="note">'+safe(m.text||"Conversation setting changed")+'<span>'+safe(fmt(m.createdAt))+'</span></div>';
   const deleted=!!m.deletedForEveryone;
-  const content=m.callEvent?callEventHtml(m):(m.mediaUrl?mediaMessageHtml(m):(m.audioBase64?audioMessageHtml(m):(deleted?'<span class="deleted-message">↪ This message was deleted</span>':(m.aiGenerated?formatAIMessage(m.text):studentMessageHtml(m.text)))));
+  const content=m.callEvent?callEventHtml(m):(m.mediaUrl?mediaMessageHtml(m):(m.audioBase64?audioMessageHtml(m):(deleted?'<span class="deleted-message">This message was deleted</span>':(m.aiGenerated?formatAIMessage(m.text):studentMessageHtml(m.text)))));
   const compactable=!m.callEvent&&!m.mediaUrl&&!m.audioBase64&&!deleted;const displayedContent=compactable?compactMessageContent(content,m.text||''):content;
   const actions=!m.callEvent&&!deleted?'<div class="message-actions"><button type="button" data-share-message="'+safe(m.id)+'">Share</button><button type="button" data-message-delete-menu="'+safe(m.id)+'">Delete</button></div>':'';
   const editButton=!deleted&&m.senderUid===me.uid&&!m.aiGenerated&&!m.audioBase64&&!m.mediaUrl&&!m.systemMessage?'<button class="message-edit" type="button" data-edit-message="'+safe(m.id)+'">Edit</button>':'';
