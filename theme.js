@@ -35,7 +35,7 @@
     const close=()=>{panel.classList.remove("open");backdrop.hidden=true;header.querySelector(".la2-global-menu").setAttribute("aria-expanded","false");panel.setAttribute("aria-hidden","true");};
     header.querySelector(".la2-global-menu").addEventListener("click",menu);
     header.querySelector(".la2-global-search").addEventListener("click",()=>{menu();panel.querySelector(".la2-global-filter").focus();});
-    header.querySelector(".la2-theme-toggle").addEventListener("click",()=>setMode(document.documentElement.dataset.theme==="dark"?"light":"dark"));
+    header.querySelector(".la2-theme-toggle").addEventListener("click",()=>setMode(document.documentElement.dataset.theme==="dark"?"light":"dark"));header.querySelector(".la2-theme-toggle").dataset.themeBound="yes";
     panel.querySelector(".la2-global-close").addEventListener("click",close);backdrop.addEventListener("click",close);
     panel.querySelector(".la2-global-filter").addEventListener("input",e=>{const q=e.target.value.toLowerCase();panel.querySelectorAll(".la2-global-links a").forEach(a=>a.hidden=!a.textContent.toLowerCase().includes(q));});
     document.body.insertBefore(header,document.body.firstChild);document.body.append(backdrop,panel);setMode(document.documentElement.dataset.theme);
@@ -43,8 +43,15 @@
   function addThemeControl(){
     const host=document.querySelector(".menu-theme-host, header nav, header .nav-links, .top, header, .wrap");
     if(!host||document.querySelector(".la2-theme-toggle"))return;
-    const b=document.createElement("button");b.type="button";b.className="la2-theme-toggle";if(host.classList.contains("wrap"))b.classList.add("la2-floating-theme");b.addEventListener("click",()=>setMode(document.documentElement.dataset.theme==="dark"?"light":"dark"));
+    const b=document.createElement("button");b.type="button";b.className="la2-theme-toggle";if(host.classList.contains("wrap"))b.classList.add("la2-floating-theme");b.addEventListener("click",()=>setMode(document.documentElement.dataset.theme==="dark"?"light":"dark"));b.dataset.themeBound="yes";
     host.appendChild(b);setMode(document.documentElement.dataset.theme);
+  }
+  function bindThemeToggles(){
+    document.querySelectorAll(".la2-theme-toggle").forEach(b=>{
+      if(b.dataset.themeBound==="yes")return;
+      b.dataset.themeBound="yes";
+      b.addEventListener("click",()=>setMode(document.documentElement.dataset.theme==="dark"?"light":"dark"));
+    });
   }
   function addButtonIcons(){
     const rules=[
@@ -63,5 +70,5 @@
       }
     });
   }
-  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>{addUniversalHeader();addThemeControl();addButtonIcons()});else{addUniversalHeader();addThemeControl();addButtonIcons()}
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>{addUniversalHeader();addThemeControl();bindThemeToggles();addButtonIcons()});else{addUniversalHeader();addThemeControl();addButtonIcons()}
 })();
