@@ -225,7 +225,7 @@ function formatAIMessage(text){
  };
  for(let i=0;i<lines.length;i++){
   const line=lines[i],t=line.trim();
-  if(t.startsWith(String.fromCharCode(96).repeat(3))){flushAll();if(code){if(codeLanguage==="mermaid"){blocks.push('<figure class="ai-mermaid-figure"><pre class="ai-mermaid-source" hidden>'+safe(codeLines.join("\\n"))+'</pre><div class="ai-mermaid-render" aria-live="polite">Preparing diagram…</div><figcaption>Study diagram · pinch or scroll to explore</figcaption></figure>');}else{const diagram=chemicalEquationDiagram(codeLines)||rightTriangleDiagram(codeLines);blocks.push(diagram||("<pre><code>"+safe(codeLines.join("\\n"))+"</code></pre>"));}codeLines=[];code=false;codeLanguage="";}else{code=true;codeLanguage=(t.slice(3).trim().split(/\\s+/)[0]||"").toLowerCase();}continue;}
+  if(t.startsWith(String.fromCharCode(96).repeat(3))){flushAll();if(code){if(codeLanguage==="mermaid"){blocks.push('<figure class="ai-mermaid-figure"><pre class="ai-mermaid-source" hidden>'+safe(codeLines.join("\n"))+'</pre><div class="ai-mermaid-render" aria-live="polite">Preparing diagram…</div><figcaption>Study diagram · pinch or scroll to explore</figcaption></figure>');}else{const diagram=chemicalEquationDiagram(codeLines)||rightTriangleDiagram(codeLines);blocks.push(diagram||("<pre><code>"+safe(codeLines.join("\n"))+"</code></pre>"));}codeLines=[];code=false;codeLanguage="";}else{code=true;codeLanguage=(t.slice(3).trim().split(/\s+/)[0]||"").toLowerCase();}continue;}
   if(code){codeLines.push(line);continue;}
   if(t.includes("|")&&i+1<lines.length&&isTableRule(lines[i+1])){
    flushAll();const header=splitTableRow(t),rule=lines[++i],rows=[];
@@ -240,7 +240,7 @@ function formatAIMessage(text){
   if(b||o){flushPara();const typ=o?"ol":"ul";if(listType&&listType!==typ)flushList();listType=typ;listItems.push((b||o)[1]);continue;}
   flushList();para.push(t);
  }
- if(code){if(codeLanguage==="mermaid"){blocks.push('<figure class="ai-mermaid-figure"><pre class="ai-mermaid-source" hidden>'+safe(codeLines.join("\\n"))+'</pre><div class="ai-mermaid-render" aria-live="polite">Preparing diagram…</div><figcaption>Study diagram · pinch or scroll to explore</figcaption></figure>');}else{const diagram=chemicalEquationDiagram(codeLines)||rightTriangleDiagram(codeLines);blocks.push(diagram||("<pre><code>"+safe(codeLines.join("\\n"))+"</code></pre>"));}}
+ if(code){if(codeLanguage==="mermaid"){blocks.push('<figure class="ai-mermaid-figure"><pre class="ai-mermaid-source" hidden>'+safe(codeLines.join("\n"))+'</pre><div class="ai-mermaid-render" aria-live="polite">Preparing diagram…</div><figcaption>Study diagram · pinch or scroll to explore</figcaption></figure>');}else{const diagram=chemicalEquationDiagram(codeLines)||rightTriangleDiagram(codeLines);blocks.push(diagram||("<pre><code>"+safe(codeLines.join("\n"))+"</code></pre>"));}}
  flushAll();return '<div class="ai-answer-content">'+blocks.join("")+"</div>";
 }
 const fmt=t=>{try{return t?.toDate?t.toDate().toLocaleString():t?new Date(t).toLocaleString():"";}catch{return ""}};
@@ -338,12 +338,12 @@ async function renderMermaidDiagrams(root=$("messages")){
  for(const figure of figures){
   const source=figure.querySelector(".ai-mermaid-source")?.textContent?.trim()||"",host=figure.querySelector(".ai-mermaid-render");
   if(!host)continue;
-  if(!ready||!source||source.length>12000||/^%%\\{|\\bclick\\b/i.test(source)){
+  if(!ready||!source||source.length>12000||/^%%\{|\bclick\b/i.test(source)){
    host.innerHTML='<pre class="ai-mermaid-fallback">'+safe(source||"Diagram unavailable.")+'</pre>';figure.dataset.rendered="fallback";continue;
   }
   try{
-   const first=source.split("\\n").find(line=>line.trim()&&!line.trim().startsWith("%%"))||"";
-   if(!/^(flowchart|graph|sequenceDiagram|classDiagram|stateDiagram(?:-v2)?|erDiagram|journey|gantt|pie|mindmap|timeline|quadrantChart|xychart-beta|block-beta|sankey-beta|gitGraph|requirementDiagram)\\b/i.test(first.trim()))throw new Error("Unsupported diagram type");
+   const first=source.split("\n").find(line=>line.trim()&&!line.trim().startsWith("%%"))||"";
+   if(!/^(flowchart|graph|sequenceDiagram|classDiagram|stateDiagram(?:-v2)?|erDiagram|journey|gantt|pie|mindmap|timeline|quadrantChart|xychart-beta|block-beta|sankey-beta|gitGraph|requirementDiagram)\b/i.test(first.trim()))throw new Error("Unsupported diagram type");
    const result=await window.mermaid.render("la2-mermaid-"+(++la2MermaidCounter),source);
    host.innerHTML=result.svg;if(result.bindFunctions)result.bindFunctions(host);
    host.setAttribute("role","img");host.setAttribute("aria-label","Illustrated study diagram");figure.dataset.rendered="true";
