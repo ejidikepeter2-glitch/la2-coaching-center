@@ -159,25 +159,64 @@ service cloud.firestore {
         ((request.resource.data.participantUids.size() == 2 && areFriends(request.resource.data.participantUids[0], request.resource.data.participantUids[1])) ||
          (request.resource.data.participantUids.size() >= 3 && request.resource.data.isGroup == true && request.resource.data.createdBy == request.auth.uid && request.resource.data.adminUids == [request.auth.uid] && request.resource.data.groupName is string && request.resource.data.groupName.size() >= 2 && request.resource.data.groupName.size() <= 60)) &&
         request.resource.data.keys().hasOnly(["participantUids","participantNames","createdAt","updatedAt","lastMessage","lastMessageAt","unreadCounts","groupName","createdBy","adminUids","isGroup"]);
+      function validArchivedBy() {
+        let oldValues = resource.data.get("archivedBy", []);
+        let newValues = request.resource.data.get("archivedBy", []);
+        return !("archivedBy" in request.resource.data) ||
+          (newValues is list &&
+            (newValues == oldValues ||
+             (newValues.hasAll(oldValues) &&
+              newValues.size() == oldValues.size() + 1 &&
+              request.auth.uid in newValues) ||
+             (oldValues.hasAll(newValues) &&
+              oldValues.size() == newValues.size() + 1 &&
+              request.auth.uid in oldValues)));
+      }
+
+      function validHiddenFor() {
+        let oldValues = resource.data.get("hiddenFor", []);
+        let newValues = request.resource.data.get("hiddenFor", []);
+        return !("hiddenFor" in request.resource.data) ||
+          (newValues is list &&
+            (newValues == oldValues ||
+             (newValues.hasAll(oldValues) &&
+              newValues.size() == oldValues.size() + 1 &&
+              request.auth.uid in newValues)));
+      }
+
+      function validDisappearingSetting() {
+        return !("disappearingSeconds" in request.resource.data) ||
+          (request.resource.data.disappearingSeconds in [0, 86400, 604800, 2592000] &&
+           (!("isGroup" in resource.data) ||
+            request.auth.uid in resource.data.adminUids));
+      }
+
       allow update: if member() &&
         request.resource.data.participantUids == resource.data.participantUids &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(["updatedAt","lastMessage","lastMessageAt","unreadCounts","archivedBy","hiddenFor","disappearingSeconds"]) &&
-        (!("archivedBy" in request.resource.data) || (request.resource.data.archivedBy is list && (request.resource.data.archivedBy == resource.data.get("archivedBy", []) || (request.resource.data.archivedBy.hasAll(resource.data.get("archivedBy", [])) && request.resource.data.archivedBy.size() == resource.data.get("archivedBy", []).size() + 1 && request.auth.uid in request.resource.data.archivedBy) || (resource.data.get("archivedBy", []).hasAll(request.resource.data.archivedBy) && resource.data.get("archivedBy", []).size() == request.resource.data.archivedBy.size() + 1 && request.auth.uid in resource.data.get("archivedBy", []))))) &&
-        (!("hiddenFor" in request.resource.data) || (request.resource.data.hiddenFor is list && (request.resource.data.hiddenFor == resource.data.get("hiddenFor", []) || (request.resource.data.hiddenFor.hasAll(resource.data.get("hiddenFor", [])) && request.resource.data.hiddenFor.size() == resource.data.get("hiddenFor", []).size() + 1 && request.auth.uid in request.resource.data.hiddenFor)))) &&
-        (!("disappearingSeconds" in request.resource.data) || (request.resource.data.disappearingSeconds in [0,86400,604800,2592000] && (!("isGroup" in resource.data) || request.auth.uid in resource.data.adminUids)));
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          "updatedAt", "lastMessage", "lastMessageAt", "unreadCounts",
+          "archivedBy", "hiddenFor", "disappearingSeconds"
+        ]) &&
+        validArchivedBy() &&
+        validHiddenFor() &&
+        validDisappearingSetting();
       allow delete: if false;
       match /messages/{messageId} {
         function threadMember() {
           return signedIn() &&
             request.auth.uid in get(/databases/$(database)/documents/inboxThreads/$(threadId)).data.participantUids;
         }
+        function conversationAllowsMessage() {
+          let thread = get(/databases/$(database)/documents/inboxThreads/$(threadId)).data;
+          return thread.get("isGroup", false) == true ||
+            (thread.participantUids.size() == 2 &&
+             areFriends(thread.participantUids[0], thread.participantUids[1]));
+        }
+
         allow read: if threadMember();
         allow create: if threadMember() &&
+          conversationAllowsMessage() &&
           request.resource.data.senderUid == request.auth.uid &&
-          areFriends(
-            get(/databases/$(database)/documents/inboxThreads/$(threadId)).data.participantUids[0],
-            get(/databases/$(database)/documents/inboxThreads/$(threadId)).data.participantUids[1]
-          ) &&
           request.resource.data.text is string &&
           request.resource.data.text.size() > 0 &&
           request.resource.data.text.size() <= 4000 &&
