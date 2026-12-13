@@ -1,94 +1,72 @@
+import { initializeApp, cert, getApps } from "firebase-admin/app";
+import { getAuth } from "firebase-admin/auth";
+import { getStorage } from "firebase-admin/storage";
+
+function getAdmin() {
+  if (getApps().length) return getApps()[0];
+  const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+  if (!raw) throw new Error("FIREBASE_SERVICE_ACCOUNT_JSON is not configured.");
+  return initializeApp({ credential: cert(JSON.parse(raw)) });
+}
+
 export default async function handler(req, res) {
-  if (req.method !== "POST") {
-    return res.status(405).json({ error: "Method not allowed" });
-  }
-
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    return res.status(500).json({
-      error: "GEMINI_API_KEY is missing in Vercel Environment Variables."
-    });
-  }
-
+  if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
   try {
+    const idToken = (req.headers.authorization || "").startsWith("Bearer ") ? req.headers.authorization.slice(7) : "";
+    if (!idToken) return res.status(401).json({ error: "Please sign in before using the AI Tutor." });
+    const app = getAdmin();
+    const decoded = await getAuth(app).verifyIdToken(idToken);
     const { message = "", subject = "General", history = [], image = null } = req.body || {};
     const cleanMessage = String(message || "").trim();
-    const hasImage =
-      image &&
-      typeof image.base64 === "string" &&
-      image.base64.length > 0 &&
-      typeof image.mimeType === "string" &&
-      image.mimeType.startsWith("image/");
-
-    if (!cleanMessage && !hasImage) {
-      return res.status(400).json({ error: "Enter a question or attach an image." });
+    let imagePart = null;
+    if (image) {
+      const storagePath = typeof image.storagePath === "string" ? image.storagePath : "";
+      const mimeType = typeof image.mimeType === "string" ? image.mimeType : "";
+      const prefix = "ai-question-images/" + decoded.uid + "/";
+      const fileName = storagePath.startsWith(prefix) ? storagePath.slice(prefix.length) : "";
+      if (!["image/jpeg", "image/png", "image/webp"].includes(mimeType) || !/^[A-Za-z0-9_-]+\.(jpg|png|webp)$/.test(fileName)) {
+        return res.status(400).json({ error: "Invalid or unauthorized question photo." });
+      }
+      const extension = fileName.split(".").pop();
+      if ((mimeType === "image/jpeg" && extension !== "jpg") || (mimeType === "image/png" && extension !== "png") || (mimeType === "image/webp" && extension !== "webp")) {
+        return res.status(400).json({ error: "Photo type does not match its file extension." });
+      }
+      const file = getStorage(app).bucket().file(storagePath);
+      const [metadata] = await file.getMetadata();
+      if (Number(metadata.size || 0) <= 0 || Number(metadata.size) > 20 * 1024 * 1024 || metadata.contentType !== mimeType) {
+        return res.status(400).json({ error: "The photo must be a valid JPG, PNG or WebP image no larger than 20 MB." });
+      }
+      const [buffer] = await file.download();
+      imagePart = { inlineData: { mimeType, data: buffer.toString("base64") } };
     }
-
+    if (!cleanMessage && !imagePart) return res.status(400).json({ error: "Enter a question or attach an image." });
     const contents = [
-      ...history.slice(-10).map((item) => ({
+      ...(Array.isArray(history) ? history.slice(-10) : []).map(item => ({
         role: item.role === "model" ? "model" : "user",
-        parts: [{ text: String(item.text || "") }]
+        parts: [{ text: String(item.text || "").slice(0, 1800) }]
       }))
     ];
-
-    const currentParts = [];
-    if (hasImage) {
-      currentParts.push({
-        inlineData: {
-          mimeType: image.mimeType,
-          data: image.base64
-        }
-      });
-    }
-    currentParts.push({
-      text: cleanMessage || "Read the question in this image and solve it step-by-step for a JAMB/WAEC candidate."
+    const parts = [];
+    if (imagePart) parts.push(imagePart);
+    parts.push({ text: cleanMessage || "Read the question in this image and solve it step-by-step for a JAMB/WAEC candidate." });
+    contents.push({ role: "user", parts });
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) return res.status(500).json({ error: "GEMINI_API_KEY is missing in Vercel Environment Variables." });
+    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + apiKey, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: `You are the LA2 Coaching Center AI STUDY TUTOR. Help Nigerian learners prepare for JAMB, WAEC and NECO. Stay focused on school subjects, lessons, past questions, revision, exam techniques and study planning. Be patient, encouraging and precise. Explain at a clear secondary-school level. For maths, physics and chemistry calculations, show the formula, identify values, substitute, calculate step by step, include units and clearly state the final answer. For theory questions, use a short definition followed by well-organised points and examples. Inspect uploaded images carefully; do not invent questions. If an image is blurry, cropped or unreadable, say so and ask for a clearer photo. If there are multiple questions, ask which number they want solved unless they request all. Use Markdown headings, readable paragraphs, numbered steps and bullet points. Put equations in KaTeX-compatible LaTeX using \\( ... \\) inline or \\[ ... \\] for display equations. Never output raw HTML. Finish worked questions with **Final Answer:**. SUBJECT: ${subject}. Student memory: ${String(req.body?.memory || "").slice(0, 5000)}` }] },
+        contents
+      })
     });
-
-    contents.push({
-      role: "user",
-      parts: currentParts
-    });
-
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          systemInstruction: {
-            parts: [
-              {
-                text: `You are the LA2 Coaching Center AI STUDY TUTOR. Your main job is to help Nigerian learners prepare for JAMB, WAEC and NECO. Stay focused on school subjects, lessons, past questions, revision, exam techniques and study planning. If a student asks an unrelated casual question, briefly redirect them toward learning while remaining polite. SUBJECT: ${subject}.\n\nTEACHING STYLE: Be patient, encouraging and precise. Explain at a clear secondary-school level. For maths, physics and chemistry calculations, show the formula, identify values, substitute, calculate step by step, include units and clearly state the final answer. For theory questions, use a short definition followed by well-organised points and examples. Do not invent a question from an image. Inspect the uploaded image itself; if it is a phone notification, unrelated picture, blurry, cropped or unreadable, say what you can actually identify and ask the student to upload the correct clear question. If there are multiple questions, ask which number they want solved unless they clearly request all. If information is missing, ask one short clarification instead of guessing.\n\nFORMATTING: Use Markdown headings, readable paragraphs, numbered steps and bullet points. Put equations in KaTeX-compatible LaTeX using \\( ... \\) inline or \\[ ... \\] for display equations. Never output raw HTML. Avoid excessive headings or unnecessarily long answers. Finish worked questions with **Final Answer:**.\n\nStudent memory: ${String(req.body?.memory || "").slice(0, 5000)}`
-              }
-            ]
-          },
-          contents
-        })
-      }
-    );
-
     const data = await response.json();
-
-    if (!response.ok) {
-      return res.status(response.status).json({
-        error: data?.error?.message || "Gemini API error."
-      });
-    }
-
-    const reply =
-      data?.candidates?.[0]?.content?.parts
-        ?.map((part) => part.text || "")
-        .join("")
-        .trim() || "";
-
-    if (!reply) {
-      return res.status(502).json({ error: "No reply returned from AI." });
-    }
-
+    if (!response.ok) return res.status(response.status).json({ error: data?.error?.message || "Gemini API error." });
+    const reply = data?.candidates?.[0]?.content?.parts?.map(part => part.text || "").join("").trim() || "";
+    if (!reply) return res.status(502).json({ error: "No reply returned from AI." });
     return res.status(200).json({ reply });
   } catch (err) {
-    return res.status(500).json({
-      error: err?.message || "Server error while contacting AI Tutor."
-    });
+    console.error("LA2 AI Tutor request failed:", err);
+    return res.status(500).json({ error: err?.message || "Server error while contacting AI Tutor." });
   }
 }
