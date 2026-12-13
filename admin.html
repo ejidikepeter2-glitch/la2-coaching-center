@@ -387,6 +387,11 @@
       <div class="admin-stat"><span>Exam availability</span><strong id="adminExamStat">—</strong><small>Current exam status</small></div>
     </div>
     <!-- EXAM SETUP & MAIN LEADERBOARD CONTROL -->
+    <div class="glass" id="profileReportsPanel" style="margin-bottom:18px">
+      <div class="section-head">Profile reports</div>
+      <p class="muted">Review reports submitted by students about community profiles.</p>
+      <div id="profileReportsList"><p class="muted">Loading reports…</p></div>
+    </div>
     <div class="glass">
       <div class="section-head">
         <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -598,6 +603,25 @@
   const diagramFileInput = document.getElementById("diagramFile");
   const diagramUrlInput = document.getElementById("diagramUrl");
 
+  async function loadProfileReports() {
+    const list = document.getElementById("profileReportsList");
+    if (!list) return;
+    try {
+      const snap = await getDocs(query(collection(db, "profileReports"), where("status", "==", "open")));
+      if (snap.empty) { list.innerHTML = '<p class="muted">No open profile reports. All clear.</p>'; return; }
+      list.innerHTML = snap.docs.map(d => {
+        const x = d.data();
+        const safeText = value => String(value || "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+        return '<article class="glass-inner" style="padding:13px;margin:10px 0"><strong>'+safeText(x.targetName||"LA2 member")+'</strong><p style="margin:6px 0">'+safeText(x.reason)+'</p><small class="muted">Target UID: '+safeText(x.targetUid)+'</small><div style="margin-top:10px"><button class="btn sm resolve-profile-report" data-id="'+d.id+'">Mark reviewed</button></div></article>';
+      }).join("");
+      list.querySelectorAll(".resolve-profile-report").forEach(button => button.addEventListener("click", async () => {
+        button.disabled = true;
+        try { await updateDoc(doc(db, "profileReports", button.dataset.id), { status: "reviewed", reviewedAt: serverTimestamp() }); await loadProfileReports(); }
+        catch (error) { button.disabled = false; alert("Could not update report: " + error.message); }
+      }));
+    } catch (error) { list.textContent = "Could not load reports: " + error.message; }
+  }
+
   // Read-only overview cards mirror the existing admin data; exam logic remains unchanged.
   function syncAdminOverview() {
     const q = document.getElementById("qTotalCount")?.textContent?.trim();
@@ -755,6 +779,7 @@
       panelBox.classList.remove("hidden");
       document.getElementById("userLabel").textContent = "Tutor Account: " + user.email;
       initMainExamAndSync();
+      loadProfileReports();
     } else {
       loginBox.classList.remove("hidden");
       panelBox.classList.add("hidden");
