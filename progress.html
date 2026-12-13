@@ -7,7 +7,7 @@
 <style>
 :root{color-scheme:dark;--bg:#061820;--panel:#0c2730;--panel2:#10343b;--line:rgba(167,243,208,.16);--mint:#34d399;--teal:#0f766e;--gold:#fbbf24;--ink:#f4fffb;--muted:#a7c9c1;--red:#fb7185}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 10% 0%,#12413c 0,transparent 34%),linear-gradient(145deg,#061820,#0a202c 60%,#071b22);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
-.wrap{max-width:1120px;margin:auto;padding:22px 16px 60px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:22px}.brand{font-weight:900;letter-spacing:.3px}.brand span{color:var(--mint)}a{color:var(--mint);text-decoration:none}.btn{border:1px solid var(--line);border-radius:12px;background:#12333b;color:var(--ink);padding:10px 14px;font-weight:750;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}.btn.primary{background:linear-gradient(135deg,#0f766e,#059669);border-color:#34d399;color:white}.btn:disabled{opacity:.55;cursor:not-allowed}.hero{padding:24px;border:1px solid var(--line);border-radius:22px;background:linear-gradient(120deg,rgba(15,118,110,.28),rgba(12,39,48,.94));margin-bottom:18px}.eyebrow{font-size:.74rem;letter-spacing:1.5px;color:var(--mint);font-weight:850}.hero h1{font-size:clamp(1.7rem,5vw,2.5rem);line-height:1.12;margin:8px 0}.muted{color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px}.card{grid-column:span 6;background:rgba(12,39,48,.92);border:1px solid var(--line);border-radius:18px;padding:18px;min-width:0}.card.wide{grid-column:span 12}.card h2{font-size:1.08rem;margin:0 0 6px}.metric{font-size:2.35rem;font-weight:900;line-height:1.1;margin:10px 0 4px}.metric small{font-size:.9rem;color:var(--muted);font-weight:600}.track{height:9px;border-radius:20px;background:#1c3d44;overflow:hidden;margin:9px 0 14px}.track i{display:block;height:100%;background:linear-gradient(90deg,#0f766e,#34d399);border-radius:20px}.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.subject{padding:12px 0;border-bottom:1px solid var(--line)}.subject:last-child{border:0}.tag{display:inline-flex;padding:3px 9px;border-radius:999px;background:rgba(52,211,153,.12);color:#a7f3d0;font-size:.75rem;font-weight:800}.tag.warn{background:rgba(251,191,36,.12);color:#fde68a}.tag.low{background:rgba(251,113,133,.12);color:#fecdd3}label{display:block;font-weight:750;margin:12px 0 5px}input,select{width:100%;background:#061b22;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:12px;font:inherit}input[type=checkbox]{width:auto;accent-color:var(--mint)}.subjects{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:8px}.check{display:flex;align-items:center;gap:8px;padding:9px;border:1px solid var(--line);border-radius:10px;color:var(--muted)}.task{padding:12px 0;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:flex-start}.task:last-child{border:0}.task input{width:auto;margin-top:5px}.notice{padding:12px;border:1px solid var(--line);border-radius:12px;margin:9px 0;background:#102e36}.notice.unread{border-left:3px solid var(--mint)}.empty{padding:18px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:12px}.status{font-size:.9rem;color:var(--muted);min-height:22px}.error{color:#fda4af}.good{color:#86efac}.small{font-size:.82rem}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.tabs a{padding:8px 12px;border:1px solid var(--line);border-radius:10px}.tabs a.active{background:#123c3d;color:#d1fae5}
+.wrap{max-width:1120px;margin:auto;padding:22px 16px 60px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:22px}.brand{font-weight:900;letter-spacing:.3px}.brand span{color:var(--mint)}a{color:var(--mint);text-decoration:none}.btn{border:1px solid var(--line);border-radius:12px;background:#12333b;color:var(--ink);padding:10px 14px;font-weight:750;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}.btn.primary{background:linear-gradient(135deg,#0f766e,#059669);border-color:#34d399;color:white}.btn:disabled{opacity:.55;cursor:not-allowed}.hero{padding:24px;border:1px solid var(--line);border-radius:22px;background:linear-gradient(120deg,rgba(15,118,110,.28),rgba(12,39,48,.94));margin-bottom:18px}.eyebrow{font-size:.74rem;letter-spacing:1.5px;color:var(--mint);font-weight:850}.hero h1{font-size:clamp(1.7rem,5vw,2.5rem);line-height:1.12;margin:8px 0}.muted{color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px}.card{grid-column:span 6;background:rgba(12,39,48,.92);border:1px solid var(--line);border-radius:18px;padding:18px;min-width:0}.card.wide{grid-column:span 12}.card h2{font-size:1.08rem;margin:0 0 6px}.metric{font-size:2.35rem;font-weight:900;line-height:1.1;margin:10px 0 4px}.metric small{font-size:.9rem;color:var(--muted);font-weight:600}.track{height:9px;border-radius:20px;background:#1c3d44;overflow:hidden;margin:9px 0 14px}.track i{display:block;height:100%;background:linear-gradient(90deg,#0f766e,#34d399);border-radius:20px}.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.subject{padding:12px 0;border-bottom:1px solid var(--line)}.subject:last-child{border:0}.tag{display:inline-flex;padding:3px 9px;border-radius:999px;background:rgba(52,211,153,.12);color:#a7f3d0;font-size:.75rem;font-weight:800}.tag.warn{background:rgba(251,191,36,.12);color:#fde68a}.tag.low{background:rgba(251,113,133,.12);color:#fecdd3}label{display:block;font-weight:750;margin:12px 0 5px}input,select{width:100%;background:#061b22;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:12px;font:inherit}input[type=checkbox]{width:auto;accent-color:var(--mint)}.subjects{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:8px}.check{display:flex;align-items:center;gap:8px;padding:9px;border:1px solid var(--line);border-radius:10px;color:var(--muted)}.task{padding:12px 0;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:flex-start}.task:last-child{border:0}.task input{width:auto;margin-top:5px}.notice{padding:12px;border:1px solid var(--line);border-radius:12px;margin:9px 0;background:#102e36}.notice.unread{border-left:3px solid var(--mint)}#reportToast{border-color:rgba(52,211,153,.55);background:linear-gradient(120deg,rgba(15,118,110,.35),#102e36);font-weight:650}#reportToast[hidden]{display:none}.empty{padding:18px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:12px}.status{font-size:.9rem;color:var(--muted);min-height:22px}.error{color:#fda4af}.good{color:#86efac}.small{font-size:.82rem}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.tabs a{padding:8px 12px;border:1px solid var(--line);border-radius:10px}.tabs a.active{background:#123c3d;color:#d1fae5}
 @media(max-width:680px){.card{grid-column:span 12}.wrap{padding:15px 12px 45px}.hero{padding:19px}.metric{font-size:2rem}}
 </style>
   <link rel="stylesheet" href="./theme.css">
@@ -30,15 +30,15 @@
 <div class="actions"><button class="btn primary" id="savePlanBtn">Save my study plan</button><button class="btn" id="notifyPermissionBtn">Enable browser alerts</button></div><div class="status" id="planStatus"></div></article>
 <article class="card"><div class="row"><h2>Your study plan</h2><span class="tag" id="planBadge">Not set</span></div><p class="muted small">A rotating revision schedule built from your selected subjects and performance.</p><div id="planPreview" class="empty">Save your preferences to generate your plan.</div></article>
 </section>
-<section id="notifications" class="grid" style="margin-top:14px"><article class="card wide"><div class="row"><div><h2>Notification centre</h2><p class="muted small">Study reminders and progress alerts for this account.</p></div><button class="btn" id="markReadBtn">Mark all read</button></div><div id="notificationList"><div class="empty">Loading notifications…</div></div><p class="muted small">Browser alerts require your permission. Scheduled alerts can appear while this page is open; reliable background push notifications require a separate Firebase Cloud Messaging setup.</p></article></section>
+<section id="notifications" class="grid" style="margin-top:14px"><article class="card wide"><div class="row"><div><h2>Notification centre</h2><p class="muted small">Study reminders and progress alerts for this account.</p></div><button class="btn" id="markReadBtn">Mark all read</button></div><div id="reportToast" class="notice unread" role="status" hidden></div><div id="notificationList"><div class="empty">Loading notifications…</div></div><p class="muted small">Browser alerts require your permission. Scheduled alerts can appear while this page is open; reliable background push notifications require a separate Firebase Cloud Messaging setup.</p></article></section>
 <footer class="muted small" style="padding:22px 2px">Readiness is an estimate from your completed mock results, not an official JAMB score or guarantee of admission.</footer>
 </main>
 <script type="module">
 import {auth,db} from "./firebase-config.js";
 import {onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import {collection,doc,getDoc,getDocs,query,where,setDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import {collection,doc,getDoc,getDocs,query,where,setDoc,serverTimestamp,onSnapshot,updateDoc} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 const $=id=>document.getElementById(id);
-let user=null,profile={},results=[],subjectStats={},topicStats={},notifications=[],plan={};
+let user=null,profile={},results=[],subjectStats={},topicStats={},notifications=[],serverNotifications=[],notificationUnsubscribe=null,plan={};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const dateValue=t=>{if(t&&typeof t.toDate==="function")return t.toDate();if(t&&t.seconds)return new Date(t.seconds*1000);return t?new Date(t):new Date(0)};
 function buildStats(){
@@ -83,8 +83,23 @@ function defaultNotifications(){
 }
 function renderNotifications(){
  const saved=JSON.parse(localStorage.getItem("la2-notifications-"+user.uid)||"{}");
- notifications=defaultNotifications().map(n=>({...n,read:!!saved[n.id]}));
+ const localItems=defaultNotifications().map(n=>({...n,read:!!saved[n.id],server:false}));
+ notifications=[...serverNotifications,...localItems];
  $("notificationList").innerHTML=notifications.length?notifications.map(n=>'<div class="notice '+(!n.read?'unread':'')+'"><div class="row"><strong>'+esc(n.title)+'</strong><span class="tag">'+(n.read?'Read':'New')+'</span></div><div class="muted small">'+esc(n.body)+'</div></div>').join(""):'<div class="empty">You are all caught up.</div>';
+}
+function watchNotifications(){
+ if(notificationUnsubscribe)notificationUnsubscribe();
+ const feed=query(collection(db,"notifications"),where("uid","==",user.uid));
+ notificationUnsubscribe=onSnapshot(feed,snap=>{
+  const previous=new Set(serverNotifications.map(n=>n.id));
+  const next=snap.docs.map(d=>({id:d.id,...d.data(),server:true})).sort((a,b)=>dateValue(b.createdAt)-dateValue(a.createdAt));
+  const fresh=next.find(n=>!n.read&&!previous.has(n.id)&&n.type==="report_reviewed");
+  serverNotifications=next;renderNotifications();
+  if(fresh){
+   const toast=$("reportToast");toast.hidden=false;toast.textContent=fresh.title+": "+fresh.body;
+   if("Notification"in window&&Notification.permission==="granted"&&document.visibilityState!=="visible"){try{new Notification(fresh.title,{body:fresh.body.slice(0,180)});}catch(_){}}
+  }
+ },error=>{$("pageError").textContent="Could not sync notifications: "+error.message;});
 }
 function selectedSubjects(){return [...document.querySelectorAll("#subjectChoices input:checked")].map(x=>x.value)}
 function renderSubjectChoices(){
@@ -122,7 +137,7 @@ async function load(){
   if(plan.examDate)$("examDate").value=plan.examDate;
   if(plan.dailyMinutes)$("dailyMinutes").value=String(plan.dailyMinutes);
   if(plan.reminderTime)$("reminderTime").value=plan.reminderTime;
-  renderPlan();renderNotifications();
+  renderPlan();renderNotifications();watchNotifications();
  }catch(e){$("pageError").textContent="Could not load your learning data: "+e.message;}
  finally{$("loading").style.display="none";}
 }
@@ -148,7 +163,7 @@ $("planPreview").addEventListener("change",e=>{
  const next=e.target.checked?done.concat([n]):done.filter(x=>x!==n);
  localStorage.setItem(key,JSON.stringify(next));renderPlan();
 });
-$("markReadBtn").addEventListener("click",()=>{const state={};notifications.forEach(n=>state[n.id]=true);localStorage.setItem("la2-notifications-"+user.uid,JSON.stringify(state));renderNotifications();});
+$("markReadBtn").addEventListener("click",async()=>{const state={};notifications.filter(n=>!n.server).forEach(n=>state[n.id]=true);localStorage.setItem("la2-notifications-"+user.uid,JSON.stringify(state));try{await Promise.all(serverNotifications.filter(n=>!n.read).map(n=>updateDoc(doc(db,"notifications",n.id),{read:true})));}catch(e){$("pageError").textContent="Could not mark notifications as read: "+e.message;}renderNotifications();});
 $("logoutBtn").addEventListener("click",()=>signOut(auth));
 function scheduleReminder(){
  if(!("Notification"in window)||Notification.permission!=="granted"||!plan.reminderTime)return;
