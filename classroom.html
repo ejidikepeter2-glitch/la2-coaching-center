@@ -525,7 +525,7 @@ header.glass{background:var(--la2-panel)!important;border-color:var(--la2-line)!
         <span class="class-eyebrow">LA2 DIGITAL LEARNING SPACE</span>
         <h1>Your online classroom</h1>
         <p>Study tutor-led lessons, follow clear explanations, practise what you learn and track your progress — all in one place.</p>
-        <div class="class-hero-actions"><a class="class-primary-link" href="./tutor-class.html">Tutor class studio <span>→</span></a><a class="class-secondary-link" href="./library.html">Open study library</a></div>
+        <div class="class-hero-actions"><a class="class-primary-link" href="#lessonViewer">Start a lesson <span>→</span></a><a class="class-secondary-link" href="./library.html">Open study library</a></div>
       </div>
       <div class="class-hero-art" aria-hidden="true"><div class="class-book-icon">LA2</div><span>LEARN · PRACTISE · IMPROVE</span></div>
     </section>
@@ -811,6 +811,7 @@ header.glass{background:var(--la2-panel)!important;border-color:var(--la2-line)!
         const matchQuery =
           !q ||
           (item.title || "").toLowerCase().includes(q) ||
+          (item.module || "").toLowerCase().includes(q) ||
           (item.notes || "").toLowerCase().includes(q) ||
           (item.objectives || "").toLowerCase().includes(q) ||
           (item.subject || "").toLowerCase().includes(q);
