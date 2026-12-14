@@ -4,7 +4,38 @@ import { getStorage } from "firebase-admin/storage";
 import { v2 as cloudinary } from "cloudinary";
 import { getFirestore } from "firebase-admin/firestore";
 
-function getAdmin() {
+
+function extractQuizReply(reply) {
+  const marker = String(reply || "").match(/LA2_QUIZ\\s*:/i);
+  if (!marker) return null;
+  const source = String(reply).slice(marker.index + marker[0].length).trim();
+  const start = source.indexOf("{");
+  if (start < 0) throw new Error("The AI quiz response was not valid JSON.");
+  let depth = 0, inString = false, escaped = false, end = -1;
+  for (let i = start; i < source.length; i++) {
+    const ch = source[i];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === "\\\\") escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') inString = true;
+    else if (ch === "{") depth++;
+    else if (ch === "}" && --depth === 0) { end = i + 1; break; }
+  }
+  if (end < 0) throw new Error("The AI quiz response was incomplete.");
+  let quiz;
+  try { quiz = JSON.parse(source.slice(start, end)); }
+  catch { throw new Error("The AI quiz response could not be secured. Please ask it to generate the quiz again."); }
+  if (!Array.isArray(quiz.questions) || !quiz.questions.length || quiz.questions.length > 50 ||
+      quiz.questions.some(q => !q || typeof q.question !== "string" || !Array.isArray(q.options) || q.options.length !== 4 ||
+        !Number.isInteger(Number(q.answerIndex)) || Number(q.answerIndex) < 0 || Number(q.answerIndex) > 3)) {
+    throw new Error("The AI returned an invalid quiz. Please ask it to generate the quiz again.");
+  }
+  return quiz;
+}
+\nfunction getAdmin() {
   if (getApps().length) return getApps()[0];
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
   if (!raw) throw new Error("FIREBASE_SERVICE_ACCOUNT_JSON is not configured.");
@@ -166,7 +197,44 @@ xychart-beta
     }
     const reply = data?.candidates?.[0]?.content?.parts?.map(part => part.text || "").join("").trim() || "";
     if (!reply) return res.status(502).json({ error: "No reply returned from AI." });
-    return res.status(200).json({ reply });
+    let clientReply = reply;
+    if (/LA2_QUIZ\\s*:/i.test(reply)) {
+      const quiz = extractQuizReply(reply);
+      const threadId = typeof req.body?.threadId === "string" ? req.body.threadId : "";
+      let participantUids = [decoded.uid], mode = "private";
+      if (threadId) {
+        const threadSnap = await getFirestore(app).collection("inboxThreads").doc(threadId).get();
+        const thread = threadSnap.data();
+        if (!threadSnap.exists || thread?.isGroup === true || !Array.isArray(thread?.participantUids) ||
+            thread.participantUids.length !== 2 || !thread.participantUids.includes(decoded.uid)) {
+          return res.status(403).json({ error: "Shared quizzes are available in one-to-one conversations only." });
+        }
+        participantUids = thread.participantUids;
+        mode = "shared";
+      }
+      const safeQuestions = quiz.questions.map(q => ({
+        question: String(q.question).slice(0, 3000),
+        options: q.options.map(option => String(option).slice(0, 1000)),
+        diagram: typeof q.diagram === "string" ? q.diagram.slice(0, 5000) : ""
+      }));
+      const answerKey = quiz.questions.map(q => ({
+        answerIndex: Number(q.answerIndex),
+        explanation: String(q.explanation || "").slice(0, 2000)
+      }));
+      const sessionRef = getFirestore(app).collection("quizSessions").doc();
+      await sessionRef.create({
+        title: String(quiz.title || "LA2 Practice Quiz").slice(0, 180),
+        description: String(quiz.description || "").slice(0, 600),
+        questions: safeQuestions,
+        answerKey,
+        participantUids,
+        mode,
+        createdBy: decoded.uid,
+        createdAt: new Date()
+      });
+      clientReply = "LA2_SESSION_QUIZ:" + sessionRef.id;
+    }
+    return res.status(200).json({ reply: clientReply });
   } catch (err) {
     console.error("LA2 AI Tutor request failed:", err);
     return res.status(500).json({ error: err?.message || "Server error while contacting AI Tutor." });
