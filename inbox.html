@@ -305,11 +305,14 @@ function parseLa2Quiz(raw){
  if(end<0)return null;
  let jsonText=source.slice(start,end);
  const parseCandidate=value=>{
-  try{return JSON.parse(value);}catch{
-   // Some model responses contain LaTeX backslashes that were not JSON-escaped.
-   const repaired=value.replace(/\\(?!["\\/bfnrtu])/g,"\\\\");
-   try{return JSON.parse(repaired);}catch{return null;}
-  }
+  try{return JSON.parse(value);}catch{}
+  // Gemini sometimes writes LaTeX commands with one backslash inside JSON.
+  // Commands beginning with JSON escape letters (for example \\frac, \\theta,
+  // \\neq and \\begin) can be silently corrupted by JSON.parse instead of
+  // throwing. Escape known LaTeX commands before the generic invalid-escape repair.
+  const latexRepaired=value.replace(/(^|[^\\\\])\\\\(frac|dfrac|tfrac|sqrt|sum|int|lim|begin|end|times|div|cdot|pi|theta|alpha|beta|gamma|delta|neq|leq|geq|rightarrow|left|right|text|mathrm|mathbf|overline|underline|log|sin|cos|tan|infty|pm|approx|cdots|ldots|quad|qquad|cases|matrix|binom|vec|hat|bar|prod|forall|exists|in|notin|subset|cup|cap|to|mapsto)\\b/g,"$1\\\\\\\\$2");
+  const repaired=latexRepaired.replace(/\\\\(?!["\\\\/bfnrtu])/g,"\\\\\\\\");
+  try{return JSON.parse(repaired);}catch{return null;}
  };
  const quiz=parseCandidate(jsonText);
  if(!quiz||!Array.isArray(quiz.questions)||!quiz.questions.length||quiz.questions.length>20)return null;
