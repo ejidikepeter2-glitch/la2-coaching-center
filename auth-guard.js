@@ -74,28 +74,9 @@ function applyRoleVisibility(role) {
   });
 }
 
-onAuthStateChanged(auth, async (user) => {
-  if (!user) {
-    const currentPage = window.location.pathname.split("/").pop() || "index.html";
-    window.location.replace(`login.html?next=${encodeURIComponent(currentPage)}`);
-    return;
-  }
-
-  const role = await getVerifiedRole(user);
-  window.LA2_USER_ROLE = role;
-
-  const pageRequiresTutor =
-    (document.documentElement.dataset.requireRole || "").trim().toLowerCase() === "tutor";
-
-  if (pageRequiresTutor && !isTutorRole(role)) {
-    window.location.replace("index.html");
-    return;
-  }
-
-  applyRoleVisibility(role);
-
-  // Register the signed-in account FIRST; do not make directory creation depend on
-  // the optional students/{uid} profile, which may be missing or unreadable.
+// These profile and presence tasks are useful, but must not hold the page
+// behind a blank screen after the user's role has already been verified.
+async function initializeOptionalProfileAndPresence(user, role) {
   const publicProfileRef = doc(db, "publicProfiles", user.uid);
   const fallbackProfile = {
     uid: user.uid,
@@ -108,6 +89,7 @@ onAuthStateChanged(auth, async (user) => {
     updatedAt: serverTimestamp()
   };
   let isNewPublicProfile = false;
+
   try {
     const existingPublicProfile = await getDoc(publicProfileRef);
     if (!existingPublicProfile.exists()) {
@@ -129,6 +111,7 @@ onAuthStateChanged(auth, async (user) => {
   } catch (directoryError) {
     console.warn("LA2 member directory registration failed:", directoryError.message);
   }
+
   // Enrich only a brand-new directory entry; never overwrite a profile the member edited.
   if (isNewPublicProfile) {
     try {
@@ -146,7 +129,7 @@ onAuthStateChanged(auth, async (user) => {
     }
   }
 
-  // Presence is strictly opt-in.
+  // Presence remains strictly opt-in. Its listeners and update behavior are unchanged.
   let presenceTimer = null;
   let presenceEnabled = false;
   const publishPresence = () => {
@@ -159,27 +142,66 @@ onAuthStateChanged(auth, async (user) => {
     presenceTimer = null;
     setDoc(publicProfileRef, { isOnline: false, lastSeenAt: serverTimestamp(), updatedAt: serverTimestamp() }, { merge: true }).catch(() => {});
   };
+
   try {
     const prefs = await getDoc(publicProfileRef);
     presenceEnabled = prefs.exists() && prefs.data().showOnlineStatus === true;
-  } catch (e) { presenceEnabled = false; }
+  } catch (e) {
+    presenceEnabled = false;
+  }
+
   if (presenceEnabled) {
     publishPresence();
     presenceTimer = window.setInterval(publishPresence, 60000);
     window.addEventListener("pagehide", markAway, { once: true });
-    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { publishPresence(); if (!presenceTimer) presenceTimer = window.setInterval(publishPresence, 60000); } else markAway(); });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        publishPresence();
+        if (!presenceTimer) presenceTimer = window.setInterval(publishPresence, 60000);
+      } else {
+        markAway();
+      }
+    });
   } else {
     await setDoc(publicProfileRef, { isOnline: false }, { merge: true }).catch(() => {});
   }
+}
 
+onAuthStateChanged(auth, async (user) => {
+  if (!user) {
+    const currentPage = window.location.pathname.split("/").pop() || "index.html";
+    window.location.replace(`login.html?next=${encodeURIComponent(currentPage)}`);
+    return;
+  }
+
+  // Keep the role lookup and page-level tutor gate synchronous with page reveal.
+  const role = await getVerifiedRole(user);
+  window.LA2_USER_ROLE = role;
+
+  const pageRequiresTutor =
+    (document.documentElement.dataset.requireRole || "").trim().toLowerCase() === "tutor";
+
+  if (pageRequiresTutor && !isTutorRole(role)) {
+    window.location.replace("index.html");
+    return;
+  }
+
+  // Apply role restrictions before revealing anything, so students never see tutor-only controls.
+  applyRoleVisibility(role);
+  document.documentElement.style.visibility = "visible";
+
+  // Profile creation, profile enrichment and presence are non-blocking.
+  initializeOptionalProfileAndPresence(user, role).catch((err) => {
+    console.warn("Optional LA2 profile/presence initialization failed:", err);
+  });
+
+  // Existing incoming-call alert startup is preserved; no call/listener implementation changed.
   if ((window.location.pathname.split("/").pop() || "").toLowerCase() !== "inbox.html") {
     window.LA2_STOP_CALL_ALERTS?.();
     window.LA2_STOP_CALL_ALERTS = startIncomingCallAlerts({ db, user });
   }
 
-  document.documentElement.style.visibility = "visible";
-
-  // Re-apply after DOM is ready in case dynamic elements load slightly later
+  // Re-apply after DOM is ready in case dynamic elements load slightly later.
   window.addEventListener("DOMContentLoaded", () => applyRoleVisibility(role), { once: true });
 
   const logoutBtn = document.getElementById("logoutBtn");
