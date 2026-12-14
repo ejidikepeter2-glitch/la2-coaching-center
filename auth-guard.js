@@ -81,7 +81,7 @@ async function getVerifiedRole(user, db, firestore) {
         return "student";
       }
 
-      return isTutorRole(dbRole) ? dbRole : "student";
+      return isTutorRole(dbRole) ? "tutor" : "student";
     }
 
     const initialRole = whitelistedTutor ? "tutor" : "student";
