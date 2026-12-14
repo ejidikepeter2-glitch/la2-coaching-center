@@ -82,7 +82,8 @@ async function saveBackgroundAIReply({ db, uid, threadId, requestId, reply }) {
     const preview = /^LA2_SESSION_QUIZ:/.test(reply) ? "✦ AI quiz shared" : "✦ AI: " + String(reply).slice(0, 160);
     const batch = db.batch();
     batch.set(messageRef, { senderUid: uid, senderName: "LA2 AI Tutor", text: reply, createdAt: now, readBy: [uid], deliveredTo: [uid], aiGenerated: true, aiRequestId: requestId || "" });
-    batch.update(threadRef, { lastMessage: preview, lastMessageAt: now, updatedAt: now, unreadCounts });
+    const hiddenFor = Array.isArray(thread.hiddenFor) ? thread.hiddenFor.filter(id => !participants.includes(id)) : [];
+    batch.update(threadRef, { lastMessage: preview, lastMessageAt: now, updatedAt: now, unreadCounts, hiddenFor });
     await batch.commit();
     return { messageId: messageRef.id };
   }
