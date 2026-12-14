@@ -243,8 +243,8 @@ xychart-beta
           (typeof q.diagram?.source === "string" ? q.diagram.source :
           (typeof q.diagram?.mermaid === "string" ? q.diagram.mermaid : ""));
         diagram = String(diagram || "").trim()
-          .replace(/^\`\`\`(?:mermaid)?\\s*/i, "")
-          .replace(/\\s*\`\`\`$/i, "");
+          .replace(/^```(?:mermaid)?\s*/i, "")
+          .replace(/\s*```$/i, "");
         return {
           question: String(q.question).slice(0, 3000),
           options: q.options.map(option => String(option).slice(0, 1000)),
