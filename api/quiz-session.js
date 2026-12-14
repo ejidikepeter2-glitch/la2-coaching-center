@@ -75,7 +75,7 @@ export default async function handler(req, res) {
     attemptSnaps.docs.forEach(doc => { attempts[doc.id] = doc.data(); });
     const complete = session.participantUids.every(uid => attempts[uid]);
     const result = complete ? quizResult(session, attempts, decoded.uid) : null;
-    const payload = { submitted: !!attempts[decoded.uid], submittedAnswers: attempts[decoded.uid]?.answers || null, complete, result, mode: session.mode || "private" };
+    const payload = { submitted: !!attempts[decoded.uid], submittedAnswers: attempts[decoded.uid]?.answers || null, otherSubmitted: session.participantUids.some(uid => uid !== decoded.uid && !!attempts[uid]), complete, result, mode: session.mode || "private" };
     if (action === "get") payload.quiz = publicQuiz(session);
     return res.status(200).json(payload);
   } catch (error) {
