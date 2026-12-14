@@ -62,8 +62,10 @@
     ];
     document.querySelectorAll("button,.btn,.nav-link,.card-link").forEach(el=>{
       if(el.classList.contains("la2-theme-toggle")||el.dataset.la2IconAdded==="yes"||el.querySelector(".la2-icon,svg,i,[data-lucide],[class*=\"icon\"],[class*=\"Icon\"]"))return;
-      const label=(el.getAttribute("aria-label")||el.getAttribute("title")||el.textContent||"").trim();
-      if(!label||/\p{Extended_Pictographic}/u.test(label)||/^[+＋←→⌂♧▤▣▥◉◇ⓘ⚙✦×✕✓]/u.test(label))return;
+      const visibleText=(el.textContent||"").trim();
+      const label=(el.getAttribute("aria-label")||el.getAttribute("title")||visibleText).trim();
+      // Do not add an SVG beside an existing glyph such as ⌕ or ☰.
+      if(!label||/\\p{Extended_Pictographic}/u.test(label)||/^[+＋←→⌂♧▤▣▥◉◇ⓘ⚙✦×✕✓⌕☰☀☾]/u.test(visibleText)||(/^[^\\p{L}\\p{N}]+$/u.test(visibleText)&&[...visibleText].length<=3)||/^[+＋←→⌂♧▤▣▥◉◇ⓘ⚙✦×✕✓⌕☰☀☾]/u.test(label))return;
       const match=rules.find(([re])=>re.test(label));if(!match)return;
       const name=match[1];const icon=document.createElement("span");icon.className="la2-icon";icon.setAttribute("aria-hidden","true");icon.innerHTML=svg(name);el.prepend(icon);el.dataset.la2IconAdded="yes";
       if(/^(sign out|log out|refresh|reload|send|clear chat|remove|delete|photo|attach|upload)$/i.test(label)){
