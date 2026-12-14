@@ -1,5 +1,5 @@
 import {
-  collection, query, where, limit, onSnapshot, doc, updateDoc
+  collection, query, where, onSnapshot, doc, updateDoc
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const RING_WINDOW_MS = 45000;
@@ -10,6 +10,37 @@ export function startIncomingCallAlerts({ db, user, isSuppressed = () => false }
 
   let activeId = "";
   let stopped = false;
+  let ringContext = null;
+  let ringTimer = null;
+  const stopRinging = () => { if (ringTimer) clearInterval(ringTimer); ringTimer = null; try { if (navigator.vibrate) navigator.vibrate(0); } catch {} };
+  const ringOnce = () => {
+    if (document.visibilityState !== "visible" || !activeId || isSuppressed() || remoteExamActive) return;
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!ringContext) ringContext = new AudioCtx();
+      if (ringContext.state === "suspended") ringContext.resume().catch(() => {});
+      const now = ringContext.currentTime;
+      [660, 520].forEach((hz, index) => {
+        const oscillator = ringContext.createOscillator();
+        const gain = ringContext.createGain();
+        const start = now + index * 0.22;
+        oscillator.frequency.value = hz; oscillator.type = "sine";
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(0.075, start + 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.18);
+        oscillator.connect(gain); gain.connect(ringContext.destination);
+        oscillator.start(start); oscillator.stop(start + 0.2);
+      });
+      if (navigator.vibrate) navigator.vibrate([250, 120, 250]);
+    } catch (error) { console.debug("LA2 incoming call tone unavailable:", error); }
+  };
+  const startRinging = () => { stopRinging(); ringOnce(); ringTimer = setInterval(ringOnce, 2200); };
+  const unlockRingAudio = () => { try { const AudioCtx = window.AudioContext || window.webkitAudioContext; if (!AudioCtx) return; if (!ringContext) ringContext = new AudioCtx(); if (ringContext.state === "suspended") ringContext.resume().catch(() => {}); } catch {} };
+  document.addEventListener("pointerdown", unlockRingAudio, { once: true, capture: true });
+  document.addEventListener("touchstart", unlockRingAudio, { once: true, passive: true, capture: true });
+  document.addEventListener("keydown", unlockRingAudio, { once: true, capture: true });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && activeId) startRinging(); else stopRinging(); });
   let remoteExamActive = false;
   const ignored = new Set();
 
@@ -45,7 +76,7 @@ export function startIncomingCallAlerts({ db, user, isSuppressed = () => false }
     </div>`;
   document.body.appendChild(card);
 
-  const hide = () => { card.hidden = true; activeId = ""; };
+  const hide = () => { stopRinging(); card.hidden = true; activeId = ""; };
   const suppressForExam = () => {
     if (!isSuppressed()) return;
     if (activeId) ignored.add(activeId);
@@ -84,6 +115,7 @@ export function startIncomingCallAlerts({ db, user, isSuppressed = () => false }
       card.querySelector("#la2-call-avatar").textContent = caller.slice(0,2).toUpperCase();
       card.querySelector("#la2-call-type").textContent = (call.type === "video" ? "Video call" : "Voice call") + " · LA2 Inbox";
       card.hidden = false;
+      startRinging();
     },
     error => console.warn("LA2 incoming call listener:", error.message)
   );
@@ -108,6 +140,8 @@ export function startIncomingCallAlerts({ db, user, isSuppressed = () => false }
     window.removeEventListener("la2:exam-started", suppressForExam);
     card.remove();
     style.remove();
+    stopRinging();
+    try { ringContext?.close(); } catch {}
   };
   window.addEventListener("pagehide", cleanup, { once: true });
   return cleanup;
