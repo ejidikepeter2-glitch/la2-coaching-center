@@ -6,7 +6,7 @@ import { getFirestore } from "firebase-admin/firestore";
 
 
 function extractQuizReply(reply) {
-  const marker = String(reply || "").match(/LA2_QUIZ\\s*:/i);
+  const marker = String(reply || "").match(/LA2_QUIZ\s*:/i);
   if (!marker) return null;
   const source = String(reply).slice(marker.index + marker[0].length).trim();
   const start = source.indexOf("{");
@@ -198,7 +198,7 @@ xychart-beta
     const reply = data?.candidates?.[0]?.content?.parts?.map(part => part.text || "").join("").trim() || "";
     if (!reply) return res.status(502).json({ error: "No reply returned from AI." });
     let clientReply = reply;
-    if (/LA2_QUIZ\\s*:/i.test(reply)) {
+    if (/LA2_QUIZ\s*:/i.test(reply)) {
       const quiz = extractQuizReply(reply);
       const threadId = typeof req.body?.threadId === "string" ? req.body.threadId : "";
       let participantUids = [decoded.uid], mode = "private";
