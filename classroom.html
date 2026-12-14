@@ -1153,11 +1153,11 @@ function renderRichMath(el, rawText, { allowHtml = false } = {}) {
       viewSubject.textContent = lesson.subject || "General";
       viewDuration.textContent = lesson.duration || "Class Lesson";
       viewTitle.textContent = lesson.title || "Untitled Lesson";
-      viewNotes.textContent = lesson.notes || "";
+      renderRichMath(viewNotes, lesson.notes || "");
 
       if (lesson.keyPoint) {
         keyRuleContainer.classList.remove("hidden");
-        viewKeyPoint.textContent = lesson.keyPoint;
+        renderRichMath(viewKeyPoint, lesson.keyPoint);
       } else {
         keyRuleContainer.classList.add("hidden");
       }

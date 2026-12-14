@@ -71,7 +71,8 @@
       position: relative;
       z-index: 1;
       width: 100%;
-      max-width: 980px;
+      max-width: 1180px;
+      min-height: calc(100vh - 44px);
       display: flex;
       flex-direction: column;
       gap: 18px;
@@ -191,6 +192,11 @@
       font-size: 0.8rem;
       border-radius: 10px;
     }
+
+    .messages { min-height: 48vh; max-height: 62vh; }
+    .msg-actions { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+    .msg-actions button { font-size:.75rem; padding:6px 10px; border-radius:9px; border:1px solid var(--border); background:var(--glass-card); color:var(--text); }
+    @media (max-width: 640px) { body { padding: 8px 6px; } .wrap { min-height: calc(100dvh - 16px); } .chat-shell { padding: 13px; border-radius:16px; } .chat-top { align-items:stretch; } .chat-top > div:last-child { width:100%; flex-wrap:wrap; } .chat-top select { flex:1; min-width:130px; } .messages { min-height: 55vh; max-height: none; } .composer { gap:6px; } .composer textarea { min-width:0; } }
 
     .chat-shell {
       padding: 22px;
@@ -550,6 +556,24 @@ body{padding-left:272px!important}
     const removeImgBtn = document.getElementById("removeImgBtn");
 
     const history = [];
+    const chatStorageKey = "la2_ai_chat_v1";
+    function saveChat() {
+      try { localStorage.setItem(chatStorageKey, JSON.stringify({subject:subjectSelect.value, history})); } catch (e) { console.warn("Could not save chat locally", e); }
+    }
+    function restoreChat() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(chatStorageKey) || "null");
+        if (!saved) return;
+        if (saved.subject) subjectSelect.value = saved.subject;
+        if (Array.isArray(saved.history)) {
+          saved.history.forEach(item => {
+            if (!item || !["user","model"].includes(item.role) || typeof item.text !== "string") return;
+            history.push(item);
+            appendMessage(item.text, item.role === "model" ? "ai" : "user");
+          });
+        }
+      } catch (_) {}
+    }
     let pendingImage = null;
 
     function escapeHtml(str) {
@@ -700,6 +724,15 @@ body{padding-left:272px!important}
         }
       }
 
+      if (role === "ai" && !["Thinking through your question..."].includes(String(text))) {
+        const actions = document.createElement("div");
+        actions.className = "msg-actions";
+        const copy = document.createElement("button"); copy.type = "button"; copy.textContent = "Copy";
+        copy.addEventListener("click", async () => { try { await navigator.clipboard.writeText(String(text)); copy.textContent = "Copied"; } catch (_) { copy.textContent = "Copy unavailable"; } });
+        const speak = document.createElement("button"); speak.type = "button"; speak.textContent = "🔊 Listen";
+        speak.addEventListener("click", () => { if (!("speechSynthesis" in window)) { speak.textContent = "Audio unavailable"; return; } window.speechSynthesis.cancel(); const utterance = new SpeechSynthesisUtterance(String(text).replace(/\\\\\\[[\\s\\S]*?\\\\\\]|\\\\\\([\\s\\S]*?\\\\\\]/g, " math formula ")); utterance.lang = "en-NG"; window.speechSynthesis.speak(utterance); });
+        actions.append(copy, speak); div.appendChild(actions);
+      }
       messagesEl.appendChild(div);
       messagesEl.scrollTop = messagesEl.scrollHeight;
       return div;
@@ -816,6 +849,7 @@ body{padding-left:272px!important}
         }
 
         appendMessage(data.reply, "ai");
+        saveChat();
         history.push({
           role: "user",
           text: clean || "[Uploaded a question image]"
@@ -857,7 +891,10 @@ body{padding-left:272px!important}
       history.length = 0;
       clearAttachment();
       messagesEl.innerHTML = `<div class="msg ai">Chat cleared. What topic or question photo would you like to study next?</div>`;
+      localStorage.removeItem(chatStorageKey);
     });
+
+    restoreChat();
 
     (function consumeAiHandoff() {
       try {
