@@ -560,8 +560,11 @@ function callEventHtml(m){const video=m.callType==="video",incoming=m.senderUid!
 async function syncAIHistory(){
  if(!me)return;
  try{
-  const snapshot=await getDocs(query(collection(db,"aiTutorChats",me.uid,"messages"),orderBy("createdAt","asc"),limit(80)));
-  const remote=snapshot.docs.map(item=>({id:item.id,...item.data(),time:fmt(item.data().createdAt)}));
+  const token=await me.getIdToken();
+  const response=await fetch("/api/ask-ai",{method:"GET",headers:{"Authorization":"Bearer "+token,"Accept":"application/json"}});
+  if(!response.ok)throw new Error("Could not load saved AI Tutor history (HTTP "+response.status+").");
+  const payload=await response.json();
+  const remote=(Array.isArray(payload.messages)?payload.messages:[]).map(item=>({...item,time:item.createdAt?new Date(item.createdAt).toLocaleTimeString():""}));
   const key=item=>String(item.role||"")+"|"+String(item.text||"")+"|"+(item.imageAttached?"1":"0");
   const seen=new Set(remote.map(key));
   const legacy=aiHistory.filter(item=>!seen.has(key(item)));
