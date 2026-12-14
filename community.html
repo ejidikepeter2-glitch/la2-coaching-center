@@ -48,7 +48,7 @@ function renderFriends(){
   const p=profiles.find(x=>x.uid===uid)||{};
   return {f,uid,p};
  }).filter(x=>[x.p.displayName,x.p.username].join(" ").toLowerCase().includes(term));
- const visible=rows.slice(0,friendsVisible);
+ const visible=term?rows:rows.slice(0,friendsVisible);
  $("friendsList").innerHTML=visible.map(({f,uid,p})=>'<div class="request"><div class="person-head">'+avatar(p)+'<div><strong>'+esc(p.displayName||"LA2 friend")+'</strong><div class="tag">@'+esc(p.username||"member")+'</div><div class="tag">'+status(p)+'</div></div></div><div class="request-actions"><a class="btn" href="./inbox.html">Inbox</a><a class="btn" href="./profile.html?uid='+encodeURIComponent(uid)+'">Profile</a><button class="btn" data-unfriend="'+esc(f.id)+'">Remove</button></div></div>').join("")||'<div class="empty">'+(term?'No friends match that search.':'You have no friends yet. Find classmates below and send a request.')+'</div>';
  const remaining=Math.max(0,rows.length-visible.length);
  $("friendsMoreWrap").hidden=rows.length<=8;
