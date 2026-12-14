@@ -9,6 +9,21 @@
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <link rel="preconnect" href="https://download.agora.io" crossorigin />
   <script defer src="https://download.agora.io/sdk/release/AgoraRTC_N.js"></script>
+  <script>
+    window.LA2_AGORA_SDK_READY = new Promise((resolve, reject) => {
+      const sdkScript = document.querySelector('script[src*="AgoraRTC_N.js"]');
+      if (window.AgoraRTC) return resolve(window.AgoraRTC);
+      if (!sdkScript) return reject(new Error("The live-class SDK could not be found."));
+      sdkScript.addEventListener("load", () => {
+        if (window.AgoraRTC) resolve(window.AgoraRTC);
+        else reject(new Error("The live-class SDK did not initialise."));
+      }, { once: true });
+      sdkScript.addEventListener("error", () => {
+        reject(new Error("The live-class video service could not be downloaded. Check your connection and retry."));
+      }, { once: true });
+    });
+    window.LA2_AGORA_SDK_READY.catch(() => {});
+  </script>
   <style>
     :root {
       --bg-top: #e7f3ed;
@@ -881,8 +896,14 @@ function renderRichMath(el, rawText, { allowHtml = false } = {}) {
     }
 
     async function ensureClient() {
+      if (!window.AgoraRTC && window.LA2_AGORA_SDK_READY) {
+        await window.LA2_AGORA_SDK_READY;
+      }
+      if (!window.AgoraRTC) {
+        throw new Error("The live-class tools have not finished loading. Please try again.");
+      }
       if (!agoraClient) {
-        agoraClient = AgoraRTC.createClient({ mode: "rtc", codec: "vp8" });
+        agoraClient = window.AgoraRTC.createClient({ mode: "rtc", codec: "vp8" });
 
         agoraClient.on("user-published", async (user, mediaType) => {
           await agoraClient.subscribe(user, mediaType);
