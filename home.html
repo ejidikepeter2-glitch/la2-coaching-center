@@ -642,86 +642,15 @@
 <body>
 <div class="wrap">
 
-  <!-- 1A. CANDIDATE ACCOUNT SIGN IN / REGISTRATION SCREEN -->
-  <div id="authScreen" class="glass" style="max-width: 490px; margin: 24px auto;">
-    <div style="display: flex; align-items: center; gap: 9px; margin-bottom: 6px;">
-      <svg class="icon" style="color: var(--emerald-dark);" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
-      <h2 style="margin: 0;">Candidate CBT Portal</h2>
+  <!-- LA2 account sign-in is shared across the platform. -->
+  <div id="authScreen" class="glass" style="max-width: 520px; margin: 28px auto; text-align: center;">
+    <div style="width:56px;height:56px;margin:0 auto 14px;border-radius:18px;display:grid;place-items:center;background:var(--emerald-soft);color:var(--emerald-dark);">
+      <svg class="icon" style="width:28px;height:28px;" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
     </div>
-    <p style="font-size: 0.85rem; color: var(--muted); margin: 0 0 12px;">
-      Sign in or create your candidate profile with your photo, age, phone number, and details. You will enter your Exam Number before writing any test.
-    </p>
-
-    <div class="auth-switch">
-      <button type="button" id="showLoginTab" class="tab-pill active">Sign In</button>
-      <button type="button" id="showSignupTab" class="tab-pill">Create Account</button>
-    </div>
-
-    <div id="signupExtraFields" class="hidden">
-      <label>Candidate Passport / Picture</label>
-      <div class="avatar-row">
-        <div id="signupAvatarPreview" class="avatar-box">
-          <svg class="icon" style="width: 24px; height: 24px;" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-        </div>
-        <div style="flex: 1;">
-          <input type="file" id="signupPhotoFile" accept="image/*" style="padding: 7px;" />
-          <small style="color: var(--muted); font-size: 0.75rem;">Auto-resized for fast saving</small>
-        </div>
-      </div>
-
-      <label for="authFullName">Full Name</label>
-      <input type="text" id="authFullName" placeholder="e.g. Adebayo Tunde" />
-
-      <div class="grid-2">
-        <div>
-          <label for="authAge">Age</label>
-          <input type="number" id="authAge" min="10" max="90" placeholder="e.g. 17" />
-        </div>
-        <div>
-          <label for="authPhone">Phone Number</label>
-          <input type="tel" id="authPhone" placeholder="e.g. 08012345678" />
-        </div>
-      </div>
-
-      <div class="grid-2">
-        <div>
-          <label for="authGender">Gender</label>
-          <select id="authGender">
-            <option value="">Select gender</option>
-            <option value="Male">Male</option>
-            <option value="Female">Female</option>
-          </select>
-        </div>
-        <div>
-          <label for="authDefaultCode">Candidate Reg / Code</label>
-          <input type="text" id="authDefaultCode" placeholder="e.g. CBT-1024" />
-        </div>
-      </div>
-
-      <div class="grid-2">
-        <div>
-          <label for="authState">State of Origin / Residence</label>
-          <input type="text" id="authState" placeholder="e.g. Ondo State" />
-        </div>
-        <div>
-          <label for="authSchool">School / Tutorial Center</label>
-          <input type="text" id="authSchool" placeholder="e.g. Excel Academy" />
-        </div>
-      </div>
-    </div>
-
-    <label for="authEmail">Email Address</label>
-    <input type="email" id="authEmail" placeholder="candidate@example.com" autocomplete="email" />
-
-    <label for="authPassword">Password</label>
-    <input type="password" id="authPassword" placeholder="At least 6 characters" autocomplete="current-password" />
-
-    <button id="authSubmitBtn" class="btn" style="width: 100%; margin-top: 16px;">
-      <svg class="icon" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
-      <span id="authBtnLabel">Sign In to Account</span>
-    </button>
-
-    <div id="authMsg" class="msg err"></div>
+    <h2 style="margin:0 0 8px;">LA2 CBT Exam Portal</h2>
+    <p style="color:var(--muted);line-height:1.6;margin:0 auto 18px;max-width:390px;">Use your existing LA2 Coaching Center account to access your candidate profile and enter your Exam Number. You do not need a separate CBT account.</p>
+    <a class="btn" href="login.html?next=home.html" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none;min-width:210px;">Sign in to LA2</a>
+    <div id="authMsg" class="msg err" style="margin-top:12px;"></div>
   </div>
 
   <!-- 1B. LOGGED-IN CANDIDATE PROFILE + EXAM NUMBER GATE -->
@@ -1060,8 +989,6 @@
   import { db, auth } from "./firebase-config.js";
   import { startIncomingCallAlerts } from "./incoming-call.js";
   import {
-    createUserWithEmailAndPassword,
-    signInWithEmailAndPassword,
     signOut,
     onAuthStateChanged,
     updateProfile
@@ -1084,9 +1011,7 @@
   const resultScreen = document.getElementById("resultScreen");
   const bottomMonitor = document.getElementById("bottomMonitor");
 
-  let isSignupMode = false;
   let currentUser = null;
-  let signupPhotoData = "";
   let editPhotoData = "";
 
   let studentProfile = {
@@ -1183,23 +1108,6 @@
     });
   }
 
-  document.getElementById("signupPhotoFile").addEventListener("change", async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    try {
-      const compressed = await compressPhotoFile(file);
-      if (compressed.length > 500000) {
-        showAuthMsg("Photo is still large. Pick a smaller picture.");
-        return;
-      }
-      signupPhotoData = compressed;
-      setAvatarBox(document.getElementById("signupAvatarPreview"), signupPhotoData);
-      showAuthMsg("Picture attached.", true);
-    } catch (err) {
-      showAuthMsg("Photo error: " + err.message);
-    }
-  });
-
   document.getElementById("editPhotoFile").addEventListener("change", async (e) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -1253,88 +1161,6 @@
     }
   }
 
-  document.getElementById("showLoginTab").addEventListener("click", () => {
-    isSignupMode = false;
-    document.getElementById("showLoginTab").classList.add("active");
-    document.getElementById("showSignupTab").classList.remove("active");
-    document.getElementById("signupExtraFields").classList.add("hidden");
-    document.getElementById("authBtnLabel").textContent = "Sign In to Account";
-    showAuthMsg("");
-  });
-
-  document.getElementById("showSignupTab").addEventListener("click", () => {
-    isSignupMode = true;
-    document.getElementById("showSignupTab").classList.add("active");
-    document.getElementById("showLoginTab").classList.remove("active");
-    document.getElementById("signupExtraFields").classList.remove("hidden");
-    document.getElementById("authBtnLabel").textContent = "Create Candidate Account";
-    showAuthMsg("");
-  });
-
-  document.getElementById("authSubmitBtn").addEventListener("click", async () => {
-    const email = document.getElementById("authEmail").value.trim();
-    const password = document.getElementById("authPassword").value;
-    const fullName = document.getElementById("authFullName").value.trim().replace(/\s+/g, " ");
-    const age = document.getElementById("authAge").value.trim();
-    const phone = document.getElementById("authPhone").value.trim();
-    const gender = document.getElementById("authGender").value;
-    const state = document.getElementById("authState").value.trim();
-    const school = document.getElementById("authSchool").value.trim();
-    const defaultCode = document.getElementById("authDefaultCode").value.trim().toUpperCase();
-
-    if (!email || !password) {
-      showAuthMsg("Enter your email address and password.");
-      return;
-    }
-
-    if (isSignupMode) {
-      if (fullName.length < 3) {
-        showAuthMsg("Enter your full name (at least 3 characters).");
-        return;
-      }
-      if (!age || Number(age) < 10 || Number(age) > 90) {
-        showAuthMsg("Enter a valid age (10–90).");
-        return;
-      }
-      if (phone.length < 7) {
-        showAuthMsg("Enter a valid phone number.");
-        return;
-      }
-      if (defaultCode && !/^[A-Z0-9_-]{3,20}$/.test(defaultCode)) {
-        showAuthMsg("Candidate code must be 3–20 letters/numbers.");
-        return;
-      }
-    }
-
-    showAuthMsg(isSignupMode ? "Saving candidate profile..." : "Signing in...", true);
-
-    try {
-      if (isSignupMode) {
-        const cred = await createUserWithEmailAndPassword(auth, email, password);
-        const codeToUse = defaultCode || `CBT-${cred.user.uid.slice(0, 6).toUpperCase()}`;
-        await updateProfile(cred.user, { displayName: fullName });
-        await setDoc(doc(db, "students", cred.user.uid), {
-          uid: cred.user.uid,
-          email,
-          fullName,
-          age: Number(age),
-          phone,
-          gender,
-          state,
-          school,
-          candidateCode: codeToUse,
-          photoUrl: signupPhotoData || "",
-          createdAt: serverTimestamp()
-        });
-      } else {
-        await signInWithEmailAndPassword(auth, email, password);
-      }
-      showAuthMsg("");
-    } catch (err) {
-      showAuthMsg(err.message);
-    }
-  });
-
   onAuthStateChanged(auth, async (user) => {
     currentUser = user || null;
     if (stopCallAlerts) { stopCallAlerts(); stopCallAlerts = null; }
@@ -1379,7 +1205,7 @@
     } else {
       isExamActive = false;
       clearInterval(timerInterval);
-      setActiveScreen(authScreen);
+      window.location.replace("login.html?next=home.html");
     }
   });
 
@@ -1464,7 +1290,7 @@
 
   document.getElementById("startExamBtn").addEventListener("click", async () => {
     if (!currentUser) {
-      setActiveScreen(authScreen);
+      window.location.replace("login.html?next=home.html");
       return;
     }
 
@@ -2007,7 +1833,7 @@
     if (currentUser) {
       setActiveScreen(entryScreen);
     } else {
-      setActiveScreen(authScreen);
+      window.location.replace("login.html?next=home.html");
     }
   }
 
