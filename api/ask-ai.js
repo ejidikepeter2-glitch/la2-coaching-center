@@ -245,11 +245,16 @@ xychart-beta
       if (threadId) {
         const threadSnap = await getFirestore(app).collection("inboxThreads").doc(threadId).get();
         const thread = threadSnap.data();
-        if (!threadSnap.exists || thread?.isGroup === true || !Array.isArray(thread?.participantUids) ||
-            thread.participantUids.length !== 2 || !thread.participantUids.includes(decoded.uid)) {
-          return res.status(403).json({ error: "Shared quizzes are available in one-to-one conversations only." });
+        const participants = Array.isArray(thread?.participantUids)
+          ? [...new Set(thread.participantUids.filter(uid => typeof uid === "string" && uid.trim()).map(uid => uid.trim()))]
+          : [];
+        // @AI quizzes are shared in both one-to-one and group chats. Each current
+        // conversation member gets one attempt; quiz-session.js withholds results
+        // until every participant has submitted.
+        if (!threadSnap.exists || participants.length < 2 || participants.length > 50 || !participants.includes(decoded.uid)) {
+          return res.status(403).json({ error: "Shared quizzes require an active conversation with 2 to 50 participants." });
         }
-        participantUids = thread.participantUids;
+        participantUids = participants;
         mode = "shared";
       }
       const safeQuestions = quiz.questions.map(q => {
