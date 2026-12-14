@@ -389,7 +389,7 @@ function renderInteractiveQuiz(raw){
  const source=String(raw||"");
  const session=source.match(/LA2_SESSION_QUIZ:([A-Za-z0-9_-]{10,80})/);
  if(session)return '<div class="la2-quiz" data-session-quiz="'+session[1]+'"><div class="la2-quiz-heading"><span class="la2-quiz-kicker">LA2 QUIZ</span><h3>Loading your quiz…</h3><p>Securely loading your questions and attempt status.</p></div></div>';
- const hasQuizMarker=/LA2_QUIZ\\s*:/i.test(source);
+ const hasQuizMarker=/LA2_QUIZ\s*:/i.test(source);
  const quiz=parseLa2Quiz(source);
  if(!quiz)return hasQuizMarker?'<div class="la2-quiz la2-quiz-error"><strong>Quiz format needs a refresh.</strong><p>LA2 received the quiz, but could not read its question data. Please ask LA2 to generate the quiz again.</p></div>':"";
  const id="la2quiz-"+Date.now()+"-"+Math.random().toString(36).slice(2,8);
