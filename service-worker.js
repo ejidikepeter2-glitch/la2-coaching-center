@@ -78,7 +78,7 @@ self.addEventListener("fetch", (event) => {
   if (!isNavigation && !isStaticAsset) return;
 
   const cacheKey = isNavigation
-    ? new Request(url.origin + (url.pathname || "/"))
+    ? new Request(url.origin + (url.pathname || "/") + url.search)
     : request;
   const cachePromise = caches.open(CACHE_NAME);
   const cachedPromise = cachePromise.then(async (cache) =>
