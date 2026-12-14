@@ -28,7 +28,7 @@ messaging.onBackgroundMessage((payload) => {
 });
 
 // Bump this when the static shell changes so clients install a fresh cache.
-const CACHE_NAME = "la2-coaching-v16";
+const CACHE_NAME = "la2-coaching-v18";
 const STATIC_ASSETS = [
   "/",
   "/index.html",
@@ -63,9 +63,8 @@ self.addEventListener("activate", (event) => {
   self.clients.claim();
 });
 
-// Serve the app shell and its own static files from cache immediately, then
-// refresh the cache quietly. This prevents repeat visits from waiting on a
-// slow mobile connection just to download unchanged HTML/CSS/JS again.
+// Return cached pages immediately, while refreshing them in the background.
+// API requests and Firebase data listeners are deliberately never cached.
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
@@ -78,29 +77,36 @@ self.addEventListener("fetch", (event) => {
   const isStaticAsset = /\.(?:html|js|css|svg|json|webmanifest|png|jpe?g|webp|ico|woff2?)$/i.test(url.pathname);
   if (!isNavigation && !isStaticAsset) return;
 
-  event.respondWith((async () => {
-    const cache = await caches.open(CACHE_NAME);
-    const cacheKey = isNavigation
-      ? new Request(url.origin + (url.pathname || "/"))
-      : request;
+  const cacheKey = isNavigation
+    ? new Request(url.origin + (url.pathname || "/") + url.search)
+    : request;
+  const cachePromise = caches.open(CACHE_NAME);
+  const cachedPromise = cachePromise.then(async (cache) =>
+    (await cache.match(cacheKey)) || (await cache.match(request))
+  );
 
-    // Cache-first: previously visited pages and static files do not wait on
-    // the network. New files are fetched once and saved for the next visit.
-    const cached = await cache.match(cacheKey) || await cache.match(request);
+  // Start refreshing immediately. waitUntil keeps the refresh alive after a
+  // cached response has already been returned to the page.
+  const networkPromise = fetch(request).then(async (response) => {
+    if (response && response.ok && response.type === "basic") {
+      const cache = await cachePromise;
+      await cache.put(cacheKey, response.clone());
+    }
+    return response;
+  }).catch(() => null);
+
+  event.waitUntil(networkPromise.then(() => undefined));
+  event.respondWith((async () => {
+    const cached = await cachedPromise;
     if (cached) return cached;
 
-    try {
-      const response = await fetch(request);
-      if (response && response.ok && response.type === "basic") {
-        cache.put(cacheKey, response.clone()).catch(() => {});
-      }
-      return response;
-    } catch (error) {
-      return new Response("You appear to be offline. Reconnect and reload LA2.", {
-        status: 503,
-        headers: { "Content-Type": "text/plain; charset=utf-8" }
-      });
-    }
+    const networkResponse = await networkPromise;
+    if (networkResponse) return networkResponse;
+
+    return new Response("You appear to be offline. Reconnect and reload LA2.", {
+      status: 503,
+      headers: { "Content-Type": "text/plain; charset=utf-8" }
+    });
   })());
 });
 

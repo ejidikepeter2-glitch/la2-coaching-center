@@ -96,8 +96,9 @@ export default async function handler(req, res) {
       const upstream = await fetch(geminiUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json", "Accept": "application/json" },
-        signal: AbortSignal.timeout(7000),
+        signal: AbortSignal.timeout(25000),
         body: JSON.stringify({
+        generationConfig: { maxOutputTokens: 2048, temperature: 0.35 },
         systemInstruction: { parts: [{ text: `You are the LA2 Coaching Center AI STUDY TUTOR. Help Nigerian learners prepare for JAMB, WAEC and NECO. Stay focused on school subjects, lessons, past questions, revision, exam techniques and study planning. Be patient, encouraging and precise. Explain at a clear secondary-school level. For maths, physics and chemistry calculations, show the formula, identify values, substitute, calculate step by step, include units and clearly state the final answer. For theory questions, use a short definition followed by well-organised points and examples. Inspect uploaded images carefully; do not invent questions. If an image is blurry, cropped or unreadable, say so and ask for a clearer photo. If there are multiple questions, ask which number they want solved unless they request all. Use Markdown headings, readable paragraphs, numbered steps and bullet points. When a diagram materially improves learning, include a real labelled visual diagram rather than ASCII art. Use a fenced Mermaid code block for processes, cycles, classifications, systems, relationships, food webs, data flow, timelines, circuits at a conceptual level, anatomy overviews, geography, economics, and other topics that Mermaid can represent clearly. Choose the best Mermaid type: flowchart TD for processes and labelled structures, mindmap for classifications, sequenceDiagram for interactions, graph TD or graph LR for networks, timeline for historical sequences, and xychart-beta for plotted data. For coordinate/function graphs or numerical trends, ALWAYS create a rendered chart using a fenced mermaid block beginning with xychart-beta, then define x-axis, y-axis and bar/line data with valid Mermaid syntax; never leave graph equations, chart data, or graph instructions as plain prose or an unlabeled code block. For example: \`\`\`mermaid
 xychart-beta
  x-axis [A, B, C]
@@ -114,14 +115,38 @@ xychart-beta
       return { response: upstream, data: parsed, parseFailed: false };
     };
     let result;
+    let primaryError = null;
     try {
       result = await requestGemini(primaryModel);
-      if (!result.response.ok && [429, 500, 502, 503, 504].includes(result.response.status) && fallbackModel !== primaryModel) {
-        console.warn("Primary Gemini model temporarily unavailable; trying fallback model.", { status: result.response.status, primaryModel, fallbackModel });
+    } catch (error) {
+      primaryError = error;
+    }
+
+    const transientStatuses = [408, 429, 500, 502, 503, 504];
+    const shouldTryFallback = Boolean(primaryError) ||
+      Boolean(result?.parseFailed) ||
+      Boolean(result && !result.response.ok && transientStatuses.includes(result.response.status));
+
+    if (shouldTryFallback && fallbackModel && fallbackModel !== primaryModel) {
+      console.warn("Primary Gemini attempt failed or was temporarily unavailable; trying fallback model.", {
+        status: result?.response?.status || null,
+        timedOutOrNetworkError: Boolean(primaryError),
+        primaryModel,
+        fallbackModel
+      });
+      await new Promise(resolve => setTimeout(resolve, 700));
+      try {
         result = await requestGemini(fallbackModel);
+        primaryError = null;
+      } catch (fallbackError) {
+        console.error("Both Gemini model attempts failed:", {
+          primaryError: primaryError?.message || null,
+          fallbackError: fallbackError?.message || fallbackError
+        });
+        return res.status(502).json({ error: "LA2 AI could not get a response from Google AI just now. Please try again shortly." });
       }
-    } catch (networkError) {
-      console.error("Gemini network request failed:", networkError?.message || networkError);
+    } else if (primaryError) {
+      console.error("Gemini network request failed:", primaryError?.message || primaryError);
       return res.status(502).json({ error: "LA2 AI could not reach Google AI. Please try again in a moment." });
     }
     const { response, data } = result;

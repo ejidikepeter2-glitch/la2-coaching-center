@@ -1,7 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getFirestore } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 import { getAuth } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import { getStorage } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
 
 export const firebaseConfig = {
   apiKey: "AIzaSyCMPBRt92wEbU1DBo_-G256urDmKxugvx0",
@@ -13,10 +12,9 @@ export const firebaseConfig = {
   measurementId: "G-F2RS355KL4"
 };
 
-// Firebase Cloud Messaging Web Push certificate public key.
-export const fcmVapidKey = "BHLh0kXCNaQuOHSf9gJahMZu0I2YlUnq7AchXTJ70pa1ZNNVoiOGJMd__3gwjhKbsZ6BqnPd5Q2bz9745YsNGzk";
-
+// Firebase Storage is not used by the current LA2 pages. Library PDFs use the
+// server-authorised Supabase flow and Inbox media uses Cloudinary, so avoid
+// loading and initialising the Firebase Storage SDK on every page.
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app);
 export const auth = getAuth(app);
-export const storage = getStorage(app);
