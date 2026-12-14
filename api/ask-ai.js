@@ -88,14 +88,16 @@ export default async function handler(req, res) {
     contents.push({ role: "user", parts });
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) return res.status(500).json({ error: "GEMINI_API_KEY is missing in Vercel Environment Variables." });
-    const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
-    const geminiUrl = new URL("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent");
-    geminiUrl.searchParams.set("key", apiKey);
-    const response = await fetch(geminiUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "Accept": "application/json" },
-      signal: AbortSignal.timeout(45000),
-      body: JSON.stringify({
+    const primaryModel = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+    const fallbackModel = process.env.GEMINI_FALLBACK_MODEL || "gemini-3.1-flash-lite";
+    const requestGemini = async (model) => {
+      const geminiUrl = new URL("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent");
+      geminiUrl.searchParams.set("key", apiKey);
+      const upstream = await fetch(geminiUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        signal: AbortSignal.timeout(7000),
+        body: JSON.stringify({
         systemInstruction: { parts: [{ text: `You are the LA2 Coaching Center AI STUDY TUTOR. Help Nigerian learners prepare for JAMB, WAEC and NECO. Stay focused on school subjects, lessons, past questions, revision, exam techniques and study planning. Be patient, encouraging and precise. Explain at a clear secondary-school level. For maths, physics and chemistry calculations, show the formula, identify values, substitute, calculate step by step, include units and clearly state the final answer. For theory questions, use a short definition followed by well-organised points and examples. Inspect uploaded images carefully; do not invent questions. If an image is blurry, cropped or unreadable, say so and ask for a clearer photo. If there are multiple questions, ask which number they want solved unless they request all. Use Markdown headings, readable paragraphs, numbered steps and bullet points. When a diagram materially improves learning, include a real labelled visual diagram rather than ASCII art. Use a fenced Mermaid code block for processes, cycles, classifications, systems, relationships, food webs, data flow, timelines, circuits at a conceptual level, anatomy overviews, geography, economics, and other topics that Mermaid can represent clearly. Choose the best Mermaid type: flowchart TD for processes and labelled structures, mindmap for classifications, sequenceDiagram for interactions, graph TD or graph LR for networks, timeline for historical sequences, and xychart-beta for plotted data. For coordinate/function graphs or numerical trends, ALWAYS create a rendered chart using a fenced mermaid block beginning with xychart-beta, then define x-axis, y-axis and bar/line data with valid Mermaid syntax; never leave graph equations, chart data, or graph instructions as plain prose or an unlabeled code block. For example: \`\`\`mermaid
 xychart-beta
  x-axis [A, B, C]
@@ -104,22 +106,35 @@ xychart-beta
 \`\`\`. Keep diagrams readable on phones, use short quoted labels, and aim for 4–14 nodes. Never use Mermaid click directives, HTML, external links, init directives, or styling that could make a diagram unsafe or unreadable. For exact geometry, use a labelled mathematical explanation with KaTeX and a clear geometric sketch; for right triangles, put a compact ASCII triangle in a fenced plain-text code block and label Opposite, Adjacent, Hypotenuse and the 90-degree corner (the website converts this recognised sketch into a visual SVG). For chemical reactions, put REACTANTS and PRODUCTS labels on separate lines, the complete balanced equation with an arrow on one line, and state symbols on a separate line in matching order inside a fenced plain-text code block; the website converts this into a reaction figure. Explain coefficients, formulas and physical states. For physics apparatus, biological structures, and other diagrams that need exact shapes or labels, provide a clear Mermaid structure diagram when appropriate and describe any limitations instead of inventing details. Do not force a diagram when it adds no value. Use KaTeX-compatible LaTeX for equations. Put equations in KaTeX-compatible LaTeX using \\( ... \\) inline or \\[ ... \\] for display equations. Never output raw HTML. Finish worked questions with **Final Answer:**. SUBJECT: ${subject}. Student memory: ${String(req.body?.memory || "").slice(0, 5000)}` }] },
         contents
       })
-    });
-    const upstreamText = await response.text();
-    const upstreamType = response.headers.get("content-type") || "unknown";
-    let data;
-    try {
-      data = upstreamText ? JSON.parse(upstreamText) : {};
-    } catch (parseError) {
-      console.error("Gemini returned a non-JSON response:", { status: response.status, contentType: upstreamType });
-      return res.status(502).json({
-        error: "Google AI returned an unexpected non-JSON response (HTTP " + response.status + ", " + upstreamType + "). Check that GEMINI_API_KEY is a valid Gemini Developer API key and that the Google AI service is reachable."
       });
+      const text = await upstream.text();
+      let parsed = {};
+      try { parsed = text ? JSON.parse(text) : {}; }
+      catch { return { response: upstream, data: {}, parseFailed: true, contentType: upstream.headers.get("content-type") || "unknown" }; }
+      return { response: upstream, data: parsed, parseFailed: false };
+    };
+    let result;
+    try {
+      result = await requestGemini(primaryModel);
+      if (!result.response.ok && [429, 500, 502, 503, 504].includes(result.response.status) && fallbackModel !== primaryModel) {
+        console.warn("Primary Gemini model temporarily unavailable; trying fallback model.", { status: result.response.status, primaryModel, fallbackModel });
+        result = await requestGemini(fallbackModel);
+      }
+    } catch (networkError) {
+      console.error("Gemini network request failed:", networkError?.message || networkError);
+      return res.status(502).json({ error: "LA2 AI could not reach Google AI. Please try again in a moment." });
+    }
+    const { response, data } = result;
+    if (result.parseFailed) {
+      console.error("Gemini returned a non-JSON response:", { status: response.status, contentType: result.contentType });
+      return res.status(502).json({ error: "Google AI returned an unexpected response. Please try again shortly." });
     }
     if (!response.ok) {
       const upstreamMessage = data?.error?.message || data?.message;
       console.error("Gemini API request failed:", { status: response.status, message: upstreamMessage || "No error message returned." });
-      return res.status(response.status).json({ error: upstreamMessage || ("Gemini API request failed (HTTP " + response.status + ").") });
+      return res.status(response.status).json({ error: [429, 500, 502, 503, 504].includes(response.status)
+        ? "Google AI is temporarily busy. Please try again in a moment."
+        : (upstreamMessage || ("Gemini API request failed (HTTP " + response.status + ").")) });
     }
     const reply = data?.candidates?.[0]?.content?.parts?.map(part => part.text || "").join("").trim() || "";
     if (!reply) return res.status(502).json({ error: "No reply returned from AI." });
