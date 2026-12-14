@@ -609,7 +609,7 @@ function renderNativeStudyDiagram(host,source){
  list.forEach((n,i)=>positions.set(n.id,{x:horizontal?35+i*190:w/2-75,y:horizontal?55:25+i*105}));
  let body='<defs><marker id="la2-arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#16845b"/></marker></defs>';
  edges.forEach(e=>{const a=positions.get(e.from.id),b=positions.get(e.to.id),x1=a.x+75,y1=a.y+40,x2=b.x+75,y2=b.y+40;body+='<path d="M'+x1+' '+y1+' L'+x2+' '+y2+'" stroke="#16845b" stroke-width="2" fill="none" marker-end="url(#la2-arrow)"/>';});
- list.forEach(n=>{const p=positions.get(n.id),label=String(n.label).slice(0,58),lines=label.match(/.{1,19}(?:\s|$)/g)||[label];body+='<rect x="'+p.x+'" y="'+p.y+'" width="150" height="80" rx="12" fill="#e7f5ee" stroke="#16845b" stroke-width="2"/>';lines.slice(0,3).forEach((line,i)=>body+='<text x="'+(p.x+75)+'" y="'+(p.y+34+i*17)+'" text-anchor="middle" font-size="13" fill="#173b2a">'+svgText(line.trim())+'</text>';});
+ list.forEach(n=>{const p=positions.get(n.id),label=String(n.label).slice(0,58),lines=label.match(/.{1,19}(?:\s|$)/g)||[label];body+='<rect x="'+p.x+'" y="'+p.y+'" width="150" height="80" rx="12" fill="#e7f5ee" stroke="#16845b" stroke-width="2"/>';lines.slice(0,3).forEach((line,i)=>{body+='<text x="'+(p.x+75)+'" y="'+(p.y+34+i*17)+'" text-anchor="middle" font-size="13" fill="#173b2a">'+svgText(line.trim())+'</text>';});
  host.innerHTML=svg(w,h,body);return true;
 }
 async function renderMermaidDiagrams(root=$("messages")){
