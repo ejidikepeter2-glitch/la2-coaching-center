@@ -22,7 +22,7 @@ LA2 is a static, root-level HTML/CSS/JavaScript application with Firebase client
 
 The repository currently contains only four Netlify function adapters (AI, Cloudinary media, RTC config, and call push). Those adapters are not Cloudflare Pages Functions and cannot simply be copied into Cloudflare.
 
-Several server handlers depend on Node-oriented packages and services, including Firebase Admin, Cloudinary SDK, Agora token generation, and Firebase Cloud Messaging. These need explicit Cloudflare Workers-compatible implementations and secret bindings. A static-only Pages deployment would load some pages but break server-backed features; it must not be presented as a complete LA2 alternative.
+Several server handlers depend on Node-oriented packages and services, including Firebase Admin, Cloudinary SDK, Agora token generation, and Firebase Cloud Messaging. Cloudflare now provides Node.js compatibility for Workers/Pages Functions, but it is a subset with some APIs implemented as stubs; each dependency must be tested in the actual Workers runtime rather than assumed compatible. See [Cloudflare Node.js compatibility](https://developers.cloudflare.com/workers/runtime-apis/nodejs/) and [Pages Functions](https://developers.cloudflare.com/pages/functions/). A static-only Pages deployment would load some pages but break server-backed features; it must not be presented as a complete LA2 alternative.
 
 ## Required migration work
 
@@ -38,7 +38,7 @@ Several server handlers depend on Node-oriented packages and services, including
 
 ## Deployment configuration status
 
-No Cloudflare Pages configuration is added yet. This is intentional: enabling static hosting before the API ports exist would create a misleading partial copy with broken features.
+No Cloudflare Pages configuration is added yet. This is intentional: enabling static hosting before the API ports exist would create a misleading partial copy with broken features. Cloudflare's current Git integration supports automatic branch previews, and its build settings allow a static site with no build command; see [Git integration](https://developers.cloudflare.com/pages/get-started/git-integration/) and [build configuration](https://developers.cloudflare.com/pages/configuration/build-configuration/). Cloudflare currently recommends Workers with Static Assets for new full-stack applications, while Pages Functions remain available for Pages projects; see [Pages Functions overview](https://developers.cloudflare.com/pages/functions/).
 
 ## Required Cloudflare account action
 
