@@ -28,7 +28,7 @@ messaging.onBackgroundMessage((payload) => {
 });
 
 // Bump this when the static shell changes so clients install a fresh cache.
-const CACHE_NAME = "la2-coaching-v18";
+const CACHE_NAME = "la2-coaching-v19";
 const STATIC_ASSETS = [
   "/",
   "/index.html",
@@ -77,33 +77,46 @@ self.addEventListener("fetch", (event) => {
   const isStaticAsset = /\.(?:html|js|css|svg|json|webmanifest|png|jpe?g|webp|ico|woff2?)$/i.test(url.pathname);
   if (!isNavigation && !isStaticAsset) return;
 
+  // Keep navigation cache keys independent of query strings so links such as
+  // page.html?tab=... can still use the cached page shell.
   const cacheKey = isNavigation
-    ? new Request(url.origin + (url.pathname || "/") + url.search)
+    ? new Request(url.origin + (url.pathname || "/"))
     : request;
   const cachePromise = caches.open(CACHE_NAME);
   const cachedPromise = cachePromise.then(async (cache) =>
     (await cache.match(cacheKey)) || (await cache.match(request))
   );
 
-  // Start refreshing immediately. waitUntil keeps the refresh alive after a
-  // cached response has already been returned to the page.
+  // A cache-write/quota error must never turn a successful page response into
+  // an apparent offline failure. Return the network response even if caching
+  // it is unavailable.
   const networkPromise = fetch(request).then(async (response) => {
     if (response && response.ok && response.type === "basic") {
-      const cache = await cachePromise;
-      await cache.put(cacheKey, response.clone());
+      try {
+        const cache = await cachePromise;
+        await cache.put(cacheKey, response.clone());
+      } catch (cacheError) {
+        console.warn("LA2 could not cache this response; using network response:", cacheError);
+      }
     }
     return response;
-  }).catch(() => null);
+  }).catch(async () => {
+    // Retry once for brief mobile-network interruptions before using cache.
+    try {
+      return await fetch(request);
+    } catch {
+      return null;
+    }
+  });
 
   event.waitUntil(networkPromise.then(() => undefined));
   event.respondWith((async () => {
-    const cached = await cachedPromise;
-    if (cached) return cached;
-
+    const cached = await cachedPromise.catch(() => null);
     const networkResponse = await networkPromise;
     if (networkResponse) return networkResponse;
+    if (cached) return cached;
 
-    return new Response("You appear to be offline. Reconnect and reload LA2.", {
+    return new Response("LA2 could not load this page because the connection request failed. Check your connection and try again.", {
       status: 503,
       headers: { "Content-Type": "text/plain; charset=utf-8" }
     });
