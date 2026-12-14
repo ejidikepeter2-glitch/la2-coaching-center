@@ -45,45 +45,6 @@ export default async function handler(req, res) {
     const db = getFirestore(app);
     const body = req.body || {};
     const action = String(body.action || "");
-    if (action === "create") {
-      const quiz = body.quiz;
-      if (!quiz || !Array.isArray(quiz.questions) || !quiz.questions.length || quiz.questions.length > 50 ||
-          quiz.questions.some(q => !q || typeof q.question !== "string" || !Array.isArray(q.options) || q.options.length !== 4 ||
-            !Number.isInteger(Number(q.answerIndex)) || Number(q.answerIndex) < 0 || Number(q.answerIndex) > 3)) {
-        return res.status(400).json({ error: "The quiz must contain 1–50 valid questions." });
-      }
-      let participantUids = [decoded.uid], mode = "private";
-      if (body.threadId) {
-        const threadSnap = await db.collection("inboxThreads").doc(String(body.threadId)).get();
-        const thread = threadSnap.data();
-        if (!threadSnap.exists || thread?.isGroup === true || !Array.isArray(thread?.participantUids) ||
-            thread.participantUids.length !== 2 || !thread.participantUids.includes(decoded.uid)) {
-          return res.status(403).json({ error: "Shared quizzes are available in one-to-one conversations only." });
-        }
-        participantUids = thread.participantUids;
-        mode = "shared";
-      }
-      const ref = db.collection("quizSessions").doc();
-      const safeQuestions = quiz.questions.map(q => ({
-        question: String(q.question).slice(0, 3000),
-        options: q.options.map(option => String(option).slice(0, 1000))
-      }));
-      const answerKey = quiz.questions.map(q => ({
-        answerIndex: Number(q.answerIndex),
-        explanation: String(q.explanation || "").slice(0, 2000)
-      }));
-      await ref.create({
-        title: String(quiz.title || "LA2 Practice Quiz").slice(0, 180),
-        description: String(quiz.description || "").slice(0, 600),
-        questions: safeQuestions,
-        answerKey,
-        participantUids,
-        mode,
-        createdBy: decoded.uid,
-        createdAt: FieldValue.serverTimestamp()
-      });
-      return res.status(200).json({ sessionId: ref.id, quiz: publicQuiz({ ...quiz, questions: safeQuestions }), mode });
-    }
     const sessionId = String(body.sessionId || "");
     if (!/^[A-Za-z0-9_-]{10,80}$/.test(sessionId)) return res.status(400).json({ error: "Invalid quiz session." });
     const sessionRef = db.collection("quizSessions").doc(sessionId);
