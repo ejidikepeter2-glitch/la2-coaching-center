@@ -45,3 +45,55 @@ $("friendsList").addEventListener("click",async e=>{const b=e.target.closest("[d
 $("requests").addEventListener("click",async e=>{const accept=e.target.closest("[data-accept]"),remove=e.target.closest("[data-delete-request]");const id=accept?.dataset.accept||remove?.dataset.deleteRequest;if(!id)return;const req=incoming.find(x=>x.id===id);if(!req)return;const buttons=[...$("requests").querySelectorAll("[data-accept],[data-delete-request]")];buttons.forEach(button=>button.disabled=true);try{const requestRef=doc(db,"friendRequests",id);if(accept){const members=[req.fromUid,req.toUid].sort(),friendshipRef=doc(db,"friendships",friendId(...members));await runTransaction(db,async tx=>{const requestSnap=await tx.get(requestRef);if(!requestSnap.exists())throw new Error("This friend request no longer exists.");const current=requestSnap.data();if(current.toUid!==me.uid||current.status!=="pending")throw new Error("This request is no longer pending for your account.");tx.update(requestRef,{status:"accepted",respondedAt:serverTimestamp()});if(!friends.some(friend=>friend.id===friendshipRef.id))tx.set(friendshipRef,{memberUids:members,friendRequestId:id,createdAt:serverTimestamp()});});}else{if(!confirm("Delete this friend request?")){buttons.forEach(button=>button.disabled=false);return;}await deleteDoc(requestRef);}await loadAll();$("requests").scrollIntoView({behavior:"smooth",block:"nearest"});}catch(err){buttons.forEach(button=>button.disabled=false);alert((accept?"Could not accept friend request: ":"Could not delete friend request: ")+err.message)}});
 onAuthStateChanged(auth,async user=>{if(!user)return;me=user;try{await loadAll()}catch(e){$("people").innerHTML='<div class="empty" style="grid-column:1/-1">Could not load community: '+esc(e.message)+'</div>'}});
 </script><script defer src="./theme.js"></script></body></html>
+<style>
+/* Community page: aligned, touch-friendly and theme-aware */
+.community-intro{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:4px 0 18px}
+.community-intro .eyebrow{display:inline-flex;padding:6px 10px;border-radius:99px;background:color-mix(in srgb,var(--la2-accent) 12%,var(--la2-panel));color:var(--la2-accent);font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.community-intro h1{margin:8px 0 5px;font-size:clamp(28px,5vw,40px);letter-spacing:-1px}
+.community-intro p{margin:0;max-width:620px;line-height:1.55;color:var(--la2-muted)}
+.community-intro .intro-mark{width:54px;height:54px;flex:0 0 54px;display:grid;place-items:center;border-radius:18px;background:color-mix(in srgb,var(--la2-accent) 13%,var(--la2-panel));color:var(--la2-accent);font-size:25px}
+.community-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+.community-tabs a{display:inline-flex;align-items:center;gap:7px;padding:9px 13px;border:1px solid var(--la2-line);border-radius:99px;background:var(--la2-panel);color:var(--la2-text);text-decoration:none;font-size:12px;font-weight:750}
+.community-tabs a:hover{background:var(--la2-panel-soft);border-color:var(--la2-accent)}
+.hero{padding:clamp(17px,3vw,25px);background:linear-gradient(130deg,color-mix(in srgb,var(--la2-accent) 12%,var(--la2-panel)),var(--la2-panel))}
+.hero h2{font-size:clamp(19px,3vw,24px);letter-spacing:-.4px}
+.stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.stat{border:1px solid var(--la2-line);background:var(--la2-panel-soft);min-width:0}
+.stat strong{color:var(--la2-text);font-size:clamp(20px,3vw,27px)}
+.stat span{display:block;color:var(--la2-muted);font-weight:650}
+.panel{padding:clamp(15px,2.5vw,22px);border-radius:20px}
+.section-title{align-items:flex-start}
+.section-title h2{font-size:17px;letter-spacing:-.2px}
+.section-title .tag{padding:5px 9px;border:1px solid var(--la2-line);border-radius:99px;background:var(--la2-panel-soft);text-align:right}
+.search{margin:4px 0 15px;background:var(--la2-panel-soft);border-color:var(--la2-line);outline:none}
+.search:focus{border-color:var(--la2-accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--la2-accent) 15%,transparent)}
+.grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:14px}
+.person{display:flex;flex-direction:column;gap:13px;padding:16px;background:var(--la2-panel);border-color:var(--la2-line);box-shadow:0 6px 20px #00000008;transition:transform .18s,border-color .18s}
+.person:hover{transform:translateY(-2px);border-color:var(--la2-accent)}
+.person-head{min-width:0;align-items:center}
+.avatar{width:50px;height:50px;border:1px solid var(--la2-line);background:color-mix(in srgb,var(--la2-accent) 13%,var(--la2-panel));color:var(--la2-accent)}
+.name{font-size:14px;color:var(--la2-text)}
+.person p{margin:0;min-height:0;flex:1;color:var(--la2-muted)}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto}
+.actions .btn{min-height:40px;justify-content:center;text-align:center}
+.request{padding:13px 0;border-color:var(--la2-line)}
+.request>div:first-child{min-width:0}
+.request strong{color:var(--la2-text)}
+.request-actions{flex-wrap:wrap;justify-content:flex-end}
+.empty{border:1px dashed var(--la2-line);background:var(--la2-panel-soft);line-height:1.55}
+@media(max-width:620px){
+ .wrap{padding:12px 12px 48px}
+ .community-intro{align-items:flex-start}
+ .community-intro .intro-mark{width:46px;height:46px;flex-basis:46px}
+ .social-header{grid-template-columns:minmax(0,1fr) auto}
+ .social-header .links{grid-column:1/-1;grid-row:2;display:flex;justify-content:space-around;width:100%;border-top:1px solid var(--la2-line);padding-top:7px}
+ .social-header .links a{width:40px;height:40px;min-width:40px;flex-basis:40px}
+ .social-header .la2-theme-toggle{grid-column:2;grid-row:1}
+ .stats{gap:7px}.stat{padding:10px 8px}.stat span{font-size:11px}
+ .request{align-items:flex-start;flex-direction:column}
+ .request-actions{width:100%;justify-content:flex-start}
+ .request-actions .btn{flex:1}
+ .actions{grid-template-columns:1fr 1fr}
+}
+@media(max-width:380px){.community-intro h1{font-size:26px}.stats{grid-template-columns:1fr}.community-tabs a{flex:1;justify-content:center}}
+</style>
