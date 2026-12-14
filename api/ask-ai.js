@@ -35,7 +35,7 @@ function extractQuizReply(reply) {
   }
   return quiz;
 }
-\nfunction getAdmin() {
+function getAdmin() {
   if (getApps().length) return getApps()[0];
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
   if (!raw) throw new Error("FIREBASE_SERVICE_ACCOUNT_JSON is not configured.");
