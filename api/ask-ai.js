@@ -28,22 +28,21 @@ function extractQuizReply(reply) {
   let quiz;
   const rawJson = source.slice(start, end);
   const parseRepairedQuizJson = value => {
-    // Gemini may place LaTeX commands inside JSON strings. JSON.parse treats
-    // sequences such as \\frac and \\theta as JSON escapes, corrupting them.
-    const latexRepaired = value.replace(/(^|[^\\\\])\\\\(frac|dfrac|tfrac|sqrt|sum|int|lim|begin|end|times|div|cdot|pi|theta|alpha|beta|gamma|delta|neq|leq|geq|rightarrow|left|right|text|mathrm|mathbf|overline|underline|log|sin|cos|tan|infty|pm|approx|cdots|ldots|quad|qquad|cases|matrix|binom|vec|hat|bar|prod|forall|exists|in|notin|subset|cup|cap|to|mapsto)\\b/g, "$1\\\\\\\\$2");
+    // Preserve LaTeX commands that overlap with JSON escape letters (for example \frac and \theta).
+    const latexRepaired = value.replace(/(^|[^\\])\\(frac|dfrac|tfrac|sqrt|sum|int|lim|begin|end|times|div|cdot|pi|theta|alpha|beta|gamma|delta|neq|leq|geq|rightarrow|left|right|text|mathrm|mathbf|overline|underline|log|sin|cos|tan|infty|pm|approx|cdots|ldots|quad|qquad|cases|matrix|binom|vec|hat|bar|prod|forall|exists|in|notin|subset|cup|cap|to|mapsto)\b/g, "$1\\\\$2");
     let repaired = "", inString = false, escaped = false;
     for (let i = 0; i < latexRepaired.length; i++) {
       const ch = latexRepaired[i];
       if (inString) {
         if (escaped) {
-          if (!/["\\\\/bfnrtu]/.test(ch)) repaired += "\\\\";
+          if (!/["\\/bfnrtu]/.test(ch)) repaired += "\\";
           repaired += ch; escaped = false; continue;
         }
-        if (ch === "\\\\") { repaired += ch; escaped = true; continue; }
+        if (ch === "\\") { repaired += ch; escaped = true; continue; }
         if (ch === '"') { repaired += ch; inString = false; continue; }
-        if (ch === "\\n") { repaired += "\\\\n"; continue; }
-        if (ch === "\\r") { repaired += "\\\\r"; continue; }
-        if (ch === "\\t") { repaired += "\\\\t"; continue; }
+        if (ch === "\n") { repaired += "\\n"; continue; }
+        if (ch === "\r") { repaired += "\\r"; continue; }
+        if (ch === "\t") { repaired += "\\t"; continue; }
         if (ch.charCodeAt(0) < 32) { repaired += " "; continue; }
       } else if (ch === '"') inString = true;
       repaired += ch;
