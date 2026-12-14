@@ -600,7 +600,7 @@ function renderNativeStudyDiagram(host,source){
  const direction=(first.match(/\b(TD|TB|LR|RL|BT)\b/i)||[])[1]?.toUpperCase()||"TD",edges=[];
  for(const line of clean.slice(1)){
   const pieces=line.split(/\s*(?:-->|---|==>|-\.->)\s*/);if(pieces.length<2)continue;
-  const parseNode=part=>{part=part.replace(/^\\|[^|]*\\|\\s*/,"").trim();const match=part.trim().match(/^([A-Za-z0-9_-]+)\s*(?:\[([^\]]*)\]|\(\((.*?)\)\)|\((.*?)\)|\{([^}]*)\})?/);if(!match)return null;return {id:match[1],label:match[2]??match[3]??match[4]??match[5]??match[1]};};
+  const parseNode=part=>{part=part.replace(/^\|[^|]*\|\s*/,"").trim();const match=part.trim().match(/^([A-Za-z0-9_-]+)\s*(?:\[([^\]]*)\]|\(\((.*?)\)\)|\((.*?)\)|\{([^}]*)\})?/);if(!match)return null;return {id:match[1],label:match[2]??match[3]??match[4]??match[5]??match[1]};};
   for(let i=0;i<pieces.length-1;i++){const from=parseNode(pieces[i]),to=parseNode(pieces[i+1]);if(from&&to)edges.push({from,to});}
  }
  if(!edges.length)return false;
