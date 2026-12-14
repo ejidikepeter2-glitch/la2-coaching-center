@@ -299,16 +299,27 @@ function parseLa2Quiz(raw){
   const ch=source[i];
   if(inString){if(escaped)escaped=false;else if(ch==="\\")escaped=true;else if(ch==='"')inString=false;continue;}
   if(ch==='"'){inString=true;continue;}
-  if(ch==="{")depth++;else if(ch==="}"&&--depth===0){end=i+1;break;}
+  if(ch==="{")depth++;
+  else if(ch==="}"){depth--;if(depth===0){end=i+1;break;}}
  }
  if(end<0)return null;
- try{
-  const quiz=JSON.parse(source.slice(start,end));
-  if(!quiz||!Array.isArray(quiz.questions)||!quiz.questions.length||quiz.questions.length>20)return null;
-  const questions=quiz.questions.map(q=>({...q,answerIndex:Number(q?.answerIndex)}));
-  if(questions.some(q=>!q||typeof q.question!=="string"||!q.question.trim()||!Array.isArray(q.options)||q.options.length!==4||q.options.some(v=>typeof v!=="string")||!Number.isInteger(q.answerIndex)||q.answerIndex<0||q.answerIndex>3))return null;
-  return {...quiz,questions};
- }catch{return null;}
+ let jsonText=source.slice(start,end);
+ const parseCandidate=value=>{
+  try{return JSON.parse(value);}catch{
+   // Some model responses contain LaTeX backslashes that were not JSON-escaped.
+   const repaired=value.replace(/\\(?!["\\/bfnrtu])/g,"\\\\");
+   try{return JSON.parse(repaired);}catch{return null;}
+  }
+ };
+ const quiz=parseCandidate(jsonText);
+ if(!quiz||!Array.isArray(quiz.questions)||!quiz.questions.length||quiz.questions.length>20)return null;
+ const questions=quiz.questions.map(q=>q&&typeof q==="object"?{...q,answerIndex:Number(q.answerIndex)}:q);
+ if(questions.some(q=>!q||typeof q.question!=="string"||!q.question.trim()||!Array.isArray(q.options)||q.options.length!==4||q.options.some(v=>typeof v!=="string")||!Number.isInteger(q.answerIndex)||q.answerIndex<0||q.answerIndex>3))return null;
+ return {...quiz,questions};
+}
+function quizPlainText(quiz){
+ const letters=["A","B","C","D"];
+ return [quiz.title||"LA2 Practice Quiz",quiz.description||"",...quiz.questions.flatMap((q,i)=>["", "Question "+(i+1)+": "+q.question,...q.options.map((option,j)=>letters[j]+". "+option),q.explanation?"Explanation: "+q.explanation:""])].filter(Boolean).join("\n");
 }
 function renderInteractiveQuiz(raw){
  const source=String(raw||"");
@@ -618,7 +629,7 @@ async function send(){
 }
 $("askAI").onclick=()=>{const box=$("messageInput");if(active==="__ai__"){if(!/^@AI\b/i.test(box.value.trim()))box.value="@AI "+box.value.trim();box.focus();return;}box.value=(box.value.trim()?"@AI "+box.value.trim():"@AI ");box.focus();};function aiSpeechText(raw){
  let text=String(raw||"");
- if(text.trim().startsWith("LA2_QUIZ:")){try{const quiz=JSON.parse(text.trim().slice("LA2_QUIZ:".length));text=[quiz.title||"Practice quiz",...(quiz.questions||[]).map((q,i)=>"Question "+(i+1)+": "+q.question+". Options: "+(q.options||[]).join(". "))].join(". ");}catch{} }
+ const quiz=parseLa2Quiz(text);if(quiz)text=[quiz.title||"Practice quiz",...(quiz.questions||[]).map((q,i)=>"Question "+(i+1)+": "+q.question+". Options: "+(q.options||[]).join(". "))].join(". ");
  const map=[[/\\frac\s*\{/g," fraction "],[/\}\s*\{/g," divided by "],[/\sqrt\s*\{/g," square root of "],[/\\pm/g," plus or minus "],[/\\times|\\cdot/g," times "],[/\\div/g," divided by "],[/\\neq/g," not equal to "],[/\\leq?/g," less than or equal to "],[/\\geq?/g," greater than or equal to "],[/\\pi/g," pi "],[/\\theta/g," theta "],[/\\alpha/g," alpha "],[/\beta/g," beta "],[/\\Delta/g," delta "],[/\\infty/g," infinity "],[/\sum/g," sum "],[/\\int/g," integral "],[/\\left|\\right/g," "],[/\\text\s*\{/g," "]];
  for(const [re,value] of map)text=text.replace(re,value);
  text=text.replace(/\\[a-zA-Z]+/g," ").replace(/\\[\[\]\(\)]/g," ");
@@ -703,7 +714,7 @@ $("messages").addEventListener("click",async e=>{
  const aiDelete=e.target.closest("[data-ai-delete-index]");if(aiDelete&&active==="__ai__"){const index=Number(aiDelete.dataset.aiDeleteIndex);if(Number.isInteger(index)&&index>=0&&index<aiHistory.length){aiHistory.splice(index,1);activeMessages=aiHistory.slice();try{localStorage.setItem(aiStorageKey,JSON.stringify(aiHistory));}catch(storageError){console.warn("AI history update unavailable",storageError);}renderAIHistory();$("status").textContent="Message deleted from your AI chat."; }return;}
  const deleteMenu=e.target.closest("[data-message-delete-menu]");if(deleteMenu){const m=activeMessages.find(x=>x.id===deleteMenu.dataset.messageDeleteMenu);if(!m||m.deletedForEveryone)return;pendingMessageDeleteId=m.id;const created=messageMillis(m.createdAt),age=Date.now()-created,canDeleteEveryone=m.senderUid===me.uid&&!m.aiGenerated&&!m.systemMessage&&created>0&&age>=0&&age<=48*60*60*1000;$("deleteForEveryoneBtn").hidden=!canDeleteEveryone;$("messageDeleteHint").textContent=canDeleteEveryone?"Delete this message for everyone. It will be replaced with “This message was deleted” on both sides, even if it has already been read. Available for up to 2 days after sending.":"Delete this message from your own chat only. Delete for everyone is available only for your own messages sent within the last 2 days.";$("messageDeleteBackdrop").classList.add("open");$("messageDeleteBackdrop").setAttribute("aria-hidden","false");return;}
  const share=e.target.closest("[data-share-message]");if(share){const m=activeMessages.find(x=>x.id===share.dataset.shareMessage);if(!m)return;try{if(navigator.share)await navigator.share({text:m.text||"LA2 message"});else{await navigator.clipboard.writeText(m.text||"");$("status").textContent="Message copied. Paste it where you want to share it.";}}catch(err){if(err.name!=="AbortError")$("status").textContent="Share unavailable: "+err.message;}return;}const b=e.target.closest("[data-ai-action]");if(!b)return;const raw=b.getAttribute("data-ai-text")||"";
- if(b.dataset.aiAction==="copy"){try{await navigator.clipboard.writeText(raw);b.textContent="✓ Copied";}catch(err){$("status").textContent="Clipboard unavailable; select the answer to copy it.";}}else speakAIAnswer(raw,b);
+ if(b.dataset.aiAction==="copy"){try{const quiz=parseLa2Quiz(raw);const copyText=quiz?quizPlainText(quiz):raw.replace(/^\\s*LA2_QUIZ\\s*:\\s*/i,"");await navigator.clipboard.writeText(copyText);b.textContent="✓ Copied";}catch(err){$("status").textContent="Clipboard unavailable; select the answer to copy it.";}}else speakAIAnswer(raw,b);
 });
 // Voice notes are staged in the composer; the normal Send button sends them.
 function renderVoicePreview(){let host=$("voicePreview");if(!host)return;if(!pendingVoiceNote){host.hidden=true;host.innerHTML="";return;}host.hidden=false;host.innerHTML='<div class="voice-preview-card"><div class="voice-preview-main"><strong>Voice note ready · '+formatVoiceTime(pendingVoiceNote.durationSeconds)+'</strong>'+audioMessageHtml({audioBase64:pendingVoiceNote.base64,audioMime:pendingVoiceNote.mimeType,durationSeconds:pendingVoiceNote.durationSeconds})+'</div><button type="button" id="discardVoice" aria-label="Delete voice note">×</button></div>';wireVoicePlayers(host);host.querySelector("[data-voice-play]").addEventListener("click",voicePlayerClick);$("discardVoice").onclick=()=>{pendingVoiceNote=null;renderVoicePreview();$("status").textContent="Voice note removed.";};}
