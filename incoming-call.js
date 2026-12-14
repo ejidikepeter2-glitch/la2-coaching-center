@@ -1,5 +1,5 @@
 import {
-  collection, query, where, onSnapshot, doc, updateDoc
+  collection, query, where, onSnapshot, doc, updateDoc, limit
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const RING_WINDOW_MS = 45000;
