@@ -705,6 +705,7 @@ $("messages").addEventListener("click",async e=>{
    section.querySelectorAll("input").forEach(input=>{input.disabled=true;const label=input.closest(".la2-quiz-option");if(Number(input.value)===Number(answer.answerIndex))label.classList.add("is-correct");else if(input.checked)label.classList.add("is-wrong");});
    const feedback=section.querySelector(".la2-quiz-feedback");feedback.hidden=false;feedback.textContent=(chosen<0?"Not answered. ":"")+(correct?"Correct. ":"")+(answer.explanation||"Review the correct option above.");
   });
+  renderMathInMessages();
   quiz.dataset.submitted="1";quizSubmit.hidden=true;quiz.querySelector("[data-quiz-reset]").hidden=false;quiz.querySelector(".la2-quiz-result").textContent="Your score: "+score+" / "+answers.length;return;
  }
  const quizReset=e.target.closest("[data-quiz-reset]");
