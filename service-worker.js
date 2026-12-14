@@ -91,32 +91,32 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/__/")) return;
 
   const isNavigation = request.mode === "navigate";
-  const isStaticAsset = /\.(?:html|js|css|svg|json|webmanifest|png|jpe?g|webp|ico|woff2?)$/i.test(url.pathname);
+  const isStaticAsset = /\\.(?:html|js|css|svg|json|webmanifest|png|jpe?g|webp|ico|woff2?)$/i.test(url.pathname);
   if (!isNavigation && !isStaticAsset) return;
 
-  event.respondWith((async () => {
-    const cache = await caches.open(CACHE_NAME);
-    const cacheKey = isNavigation
-      ? new Request(url.origin + (url.pathname || "/"))
-      : request;
-    const cached = await cache.match(cacheKey) || await cache.match(request);
-
-    const refresh = fetch(request).then((response) => {
+  const cacheKey = isNavigation
+    ? new Request(url.origin + (url.pathname || "/"))
+    : request;
+  const cachePromise = caches.open(CACHE_NAME);
+  const refreshPromise = cachePromise.then((cache) =>
+    fetch(request).then((response) => {
       if (response && response.ok && response.type === "basic") {
         cache.put(cacheKey, response.clone()).catch(() => {});
       }
       return response;
-    });
+    })
+  );
 
-    // Cached pages render without waiting for the network. On a first visit,
-    // wait for the network because no saved copy exists yet.
-    if (cached) {
-      event.waitUntil(refresh.catch(() => {}));
-      return cached;
-    }
+  // Register background refresh while the fetch event is still being dispatched.
+  event.waitUntil(refreshPromise.catch(() => {}));
 
+  event.respondWith((async () => {
     try {
-      return await refresh;
+      const cache = await cachePromise;
+      const cached = await cache.match(cacheKey) || await cache.match(request);
+      // Return a saved copy immediately; the network refresh updates the next visit.
+      if (cached) return cached;
+      return await refreshPromise;
     } catch (error) {
       return new Response("You appear to be offline. Reconnect and reload LA2.", {
         status: 503,
