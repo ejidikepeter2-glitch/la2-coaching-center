@@ -2,6 +2,15 @@
   "use strict";
   const pageName=(location.pathname.split("/").pop()||"").toLowerCase();
   const isAuthPage=pageName==="login.html"||pageName==="signup.html"||pageName==="register.html";
+  // LA2 uses app-style mobile navigation; prevent accidental pinch zoom on site pages.
+  // Keep normal browser scrolling and text selection available.
+  let viewportMeta=document.querySelector('meta[name="viewport"]');
+  if(!viewportMeta){
+    viewportMeta=document.createElement("meta");
+    viewportMeta.name="viewport";
+    document.head.appendChild(viewportMeta);
+  }
+  viewportMeta.setAttribute("content","width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no");
   const key="la2-color-mode";
   // Load shared theme tokens on pages that previously omitted the stylesheet.
   if(!document.querySelector('link[href*="theme.css"]')){
