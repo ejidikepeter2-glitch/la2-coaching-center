@@ -1,152 +1,206 @@
-import { auth, db } from "./firebase-config.js";
-import { startIncomingCallAlerts } from "./incoming-call.js";
-import {
-  onAuthStateChanged,
-  signOut
-} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import {
-  doc,
-  getDoc,
-  setDoc,
-  updateDoc,
-  deleteField,
-  serverTimestamp
-} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+// LA2 page guard: render the public page shell immediately, then verify the
+// Firebase session and role in the background. Firestore rules and API
+// endpoints remain the authority for access to protected data and actions.
 
-// ONLY put tutor/admin emails here. Anyone else is forced to "student".
-const TUTOR_EMAILS = [
-  "peterejidike53@gmail.com"
-];
+const pageRequiresTutor =
+  (document.documentElement.dataset.requireRole || "").trim().toLowerCase() === "tutor";
+const isInboxPage =
+  (window.location.pathname.split("/").pop() || "").toLowerCase() === "inbox.html";
 
-document.documentElement.style.visibility = "hidden";
+// Tutor-only controls stay hidden until the verified role is known.
+const roleGuardStyle = document.createElement("style");
+roleGuardStyle.id = "la2-role-guard";
+roleGuardStyle.textContent =
+  'html:not([data-la2-auth-role="tutor"]):not([data-la2-auth-role="admin"]) [data-tutor-only="true"]{display:none!important}';
+document.head.appendChild(roleGuardStyle);
 
-function isTutorRole(role) {
-  const r = String(role || "").trim().toLowerCase();
-  return r === "tutor" || r === "admin";
+// Ordinary signed-in pages must not wait for Firebase's network modules or
+// the role document before showing their page shell. Tutor-only pages remain
+// hidden until the account and tutor role have both been verified.
+if (pageRequiresTutor) {
+  document.documentElement.style.visibility = "hidden";
+} else {
+  document.documentElement.style.visibility = "visible";
 }
 
-async function getVerifiedRole(user) {
+const firebaseRuntimePromise = Promise.all([
+  import("./firebase-config.js"),
+  import("https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js"),
+  import("https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js")
+]);
+
+// Load call-alert code in parallel with authentication, but do not make page
+// rendering wait for it. Inbox owns its own incoming-call listener.
+const incomingCallModulePromise = isInboxPage
+  ? Promise.resolve(null)
+  : import("./incoming-call.js");
+
+const TUTOR_EMAILS = ["peterejidike53@gmail.com"];
+
+function isTutorRole(role) {
+  const value = String(role || "").trim().toLowerCase();
+  return value === "tutor" || value === "admin";
+}
+
+function applyRoleVisibility(role) {
+  const normalized = String(role || "student").trim().toLowerCase();
+  const tutorAllowed = isTutorRole(normalized);
+  document.documentElement.dataset.la2AuthRole = tutorAllowed
+    ? normalized
+    : "student";
+
+  document.querySelectorAll('[data-tutor-only="true"]').forEach((element) => {
+    element.style.display = tutorAllowed ? "" : "none";
+  });
+}
+
+async function getVerifiedRole(user, db, firestore) {
   const email = String(user.email || "").trim().toLowerCase();
-  const whitelistedTutor = TUTOR_EMAILS.map((e) => e.toLowerCase()).includes(email);
-  const userRef = doc(db, "users", user.uid);
+  const whitelistedTutor = TUTOR_EMAILS.some(
+    (candidate) => candidate.toLowerCase() === email
+  );
+  const userRef = firestore.doc(db, "users", user.uid);
 
   try {
-    const snap = await getDoc(userRef);
+    const snapshot = await firestore.getDoc(userRef);
 
-    if (snap.exists()) {
-      const data = snap.data() || {};
+    if (snapshot.exists()) {
+      const data = snapshot.data() || {};
       const dbRole = String(data.role || "student").trim().toLowerCase();
 
-      // If whitelisted email isn't marked tutor yet, promote it; otherwise trust DB role if tutor/admin
       if (whitelistedTutor && !isTutorRole(dbRole)) {
-        await setDoc(userRef, { role: "tutor", email: user.email || "" }, { merge: true });
+        await firestore.setDoc(
+          userRef,
+          { role: "tutor", email: user.email || "" },
+          { merge: true }
+        );
         return "tutor";
       }
 
-      // If NOT whitelisted and DB isn't explicitly tutor/admin, force "student"
       if (!whitelistedTutor && !isTutorRole(dbRole)) {
         return "student";
       }
 
-      return isTutorRole(dbRole) ? "tutor" : "student";
+      return isTutorRole(dbRole) ? dbRole : "student";
     }
 
-    // First-time user: always create as "student" unless in TUTOR_EMAILS
     const initialRole = whitelistedTutor ? "tutor" : "student";
-    await setDoc(userRef, {
+    await firestore.setDoc(userRef, {
       uid: user.uid,
       email: user.email || "",
       displayName: user.displayName || "",
       role: initialRole,
-      createdAt: serverTimestamp()
+      createdAt: firestore.serverTimestamp()
     });
     return initialRole;
-  } catch (err) {
-    console.error("Role check error:", err);
+  } catch (error) {
+    console.error("LA2 role verification failed:", error);
     return whitelistedTutor ? "tutor" : "student";
   }
 }
 
-function applyRoleVisibility(role) {
-  const tutorAllowed = isTutorRole(role);
-  document.querySelectorAll('[data-tutor-only="true"]').forEach((el) => {
-    el.style.display = tutorAllowed ? "" : "none";
-  });
-}
-
-// These profile and presence tasks are useful, but must not hold the page
-// behind a blank screen after the user's role has already been verified.
-async function initializeOptionalProfileAndPresence(user, role) {
-  const publicProfileRef = doc(db, "publicProfiles", user.uid);
+// Profile creation and opt-in presence are deliberately non-blocking. They
+// run after the page is visible and never delay navigation.
+async function initializeOptionalProfileAndPresence(user, role, db, firestore) {
+  const publicProfileRef = firestore.doc(db, "publicProfiles", user.uid);
   const fallbackProfile = {
     uid: user.uid,
-    displayName: user.displayName || (user.email || "LA2 member").split("@")[0],
+    displayName: user.displayName ||
+      (user.email || "LA2 member").split("@")[0],
     role,
     photoURL: user.photoURL || "",
     profileVisible: true,
     showOnlineStatus: false,
     allowFriendRequests: true,
-    updatedAt: serverTimestamp()
+    updatedAt: firestore.serverTimestamp()
   };
-  let isNewPublicProfile = false;
 
+  let isNewPublicProfile = false;
   try {
-    const existingPublicProfile = await getDoc(publicProfileRef);
+    const existingPublicProfile = await firestore.getDoc(publicProfileRef);
     if (!existingPublicProfile.exists()) {
-      await setDoc(publicProfileRef, fallbackProfile, { merge: true });
+      await firestore.setDoc(publicProfileRef, fallbackProfile, { merge: true });
       isNewPublicProfile = true;
     } else {
-      // Backfill defaults only when a preference has never been set; preserve user choices.
       const existingData = existingPublicProfile.data() || {};
-      // Public directory documents must never expose login email addresses.
       if (Object.prototype.hasOwnProperty.call(existingData, "email")) {
-        await updateDoc(publicProfileRef, { email: deleteField() });
+        await firestore.updateDoc(publicProfileRef, {
+          email: firestore.deleteField()
+        });
       }
       const defaults = {};
-      if (typeof existingData.profileVisible !== "boolean") defaults.profileVisible = true;
-      if (typeof existingData.showOnlineStatus !== "boolean") defaults.showOnlineStatus = false;
-      if (typeof existingData.allowFriendRequests !== "boolean") defaults.allowFriendRequests = true;
-      if (Object.keys(defaults).length) await setDoc(publicProfileRef, defaults, { merge: true });
+      if (typeof existingData.profileVisible !== "boolean") {
+        defaults.profileVisible = true;
+      }
+      if (typeof existingData.showOnlineStatus !== "boolean") {
+        defaults.showOnlineStatus = false;
+      }
+      if (typeof existingData.allowFriendRequests !== "boolean") {
+        defaults.allowFriendRequests = true;
+      }
+      if (Object.keys(defaults).length) {
+        await firestore.setDoc(publicProfileRef, defaults, { merge: true });
+      }
     }
   } catch (directoryError) {
-    console.warn("LA2 member directory registration failed:", directoryError.message);
+    console.warn(
+      "LA2 member directory registration failed:",
+      directoryError?.message || directoryError
+    );
   }
 
-  // Enrich only a brand-new directory entry; never overwrite a profile the member edited.
   if (isNewPublicProfile) {
     try {
-      const studentSnap = await getDoc(doc(db, "students", user.uid));
-      if (studentSnap.exists()) {
-        const studentData = studentSnap.data() || {};
-        await setDoc(publicProfileRef, {
+      const studentSnapshot = await firestore.getDoc(
+        firestore.doc(db, "students", user.uid)
+      );
+      if (studentSnapshot.exists()) {
+        const studentData = studentSnapshot.data() || {};
+        await firestore.setDoc(publicProfileRef, {
           displayName: studentData.fullName || fallbackProfile.displayName,
           photoURL: studentData.photoUrl || fallbackProfile.photoURL,
-          updatedAt: serverTimestamp()
+          updatedAt: firestore.serverTimestamp()
         }, { merge: true });
       }
     } catch (profileError) {
-      console.warn("Optional student profile enrichment skipped:", profileError.message);
+      console.warn(
+        "Optional LA2 student profile enrichment skipped:",
+        profileError?.message || profileError
+      );
     }
   }
 
-  // Presence remains strictly opt-in. Its listeners and update behavior are unchanged.
   let presenceTimer = null;
   let presenceEnabled = false;
+
   const publishPresence = () => {
     if (!presenceEnabled || document.visibilityState === "hidden") return;
-    setDoc(publicProfileRef, { isOnline: true, lastSeenAt: serverTimestamp(), updatedAt: serverTimestamp() }, { merge: true }).catch(err => console.warn("Presence update skipped:", err.message));
+    firestore.setDoc(publicProfileRef, {
+      isOnline: true,
+      lastSeenAt: firestore.serverTimestamp(),
+      updatedAt: firestore.serverTimestamp()
+    }, { merge: true }).catch((error) => {
+      console.warn("LA2 presence update skipped:", error?.message || error);
+    });
   };
+
   const markAway = () => {
     if (!presenceEnabled) return;
     window.clearInterval(presenceTimer);
     presenceTimer = null;
-    setDoc(publicProfileRef, { isOnline: false, lastSeenAt: serverTimestamp(), updatedAt: serverTimestamp() }, { merge: true }).catch(() => {});
+    firestore.setDoc(publicProfileRef, {
+      isOnline: false,
+      lastSeenAt: firestore.serverTimestamp(),
+      updatedAt: firestore.serverTimestamp()
+    }, { merge: true }).catch(() => {});
   };
 
   try {
-    const prefs = await getDoc(publicProfileRef);
-    presenceEnabled = prefs.exists() && prefs.data().showOnlineStatus === true;
-  } catch (e) {
+    const preferences = await firestore.getDoc(publicProfileRef);
+    presenceEnabled =
+      preferences.exists() &&
+      preferences.data().showOnlineStatus === true;
+  } catch {
     presenceEnabled = false;
   }
 
@@ -157,65 +211,101 @@ async function initializeOptionalProfileAndPresence(user, role) {
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") {
         publishPresence();
-        if (!presenceTimer) presenceTimer = window.setInterval(publishPresence, 60000);
+        if (!presenceTimer) {
+          presenceTimer = window.setInterval(publishPresence, 60000);
+        }
       } else {
         markAway();
       }
     });
   } else {
-    await setDoc(publicProfileRef, { isOnline: false }, { merge: true }).catch(() => {});
+    await firestore.setDoc(
+      publicProfileRef,
+      { isOnline: false },
+      { merge: true }
+    ).catch(() => {});
   }
 }
 
-onAuthStateChanged(auth, async (user) => {
-  if (!user) {
-    const currentPage = window.location.pathname.split("/").pop() || "index.html";
-    window.location.replace(`login.html?next=${encodeURIComponent(currentPage)}`);
-    return;
-  }
+async function startLA2PageGuard() {
+  try {
+    const [firebaseConfig, authApi, firestore] = await firebaseRuntimePromise;
+    const { auth, db } = firebaseConfig;
+    const { onAuthStateChanged, signOut } = authApi;
 
-  const pageRequiresTutor =
-    (document.documentElement.dataset.requireRole || "").trim().toLowerCase() === "tutor";
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        const currentPage =
+          window.location.pathname.split("/").pop() || "index.html";
+        window.location.replace(
+          `login.html?next=${encodeURIComponent(currentPage)}`
+        );
+        return;
+      }
 
-  // Ordinary student pages can render as soon as Firebase confirms the signed-in
-  // user. Keep tutor-only controls hidden until the Firestore role check finishes.
-  // Firestore rules and the API continue to enforce all actual permissions.
-  if (!pageRequiresTutor) {
-    applyRoleVisibility("student");
-    document.documentElement.style.visibility = "visible";
-  }
+      const role = await getVerifiedRole(user, db, firestore);
+      window.LA2_USER_ROLE = role;
 
-  const role = await getVerifiedRole(user);
-  window.LA2_USER_ROLE = role;
+      if (pageRequiresTutor && !isTutorRole(role)) {
+        window.location.replace("index.html");
+        return;
+      }
 
-  if (pageRequiresTutor && !isTutorRole(role)) {
-    window.location.replace("index.html");
-    return;
-  }
+      applyRoleVisibility(role);
+      document.documentElement.style.visibility = "visible";
 
-  // Reveal tutor controls only after the verified role is known.
-  applyRoleVisibility(role);
-  document.documentElement.style.visibility = "visible";
+      initializeOptionalProfileAndPresence(
+        user,
+        role,
+        db,
+        firestore
+      ).catch((error) => {
+        console.warn(
+          "Optional LA2 profile/presence initialization failed:",
+          error?.message || error
+        );
+      });
 
-  // Profile creation, profile enrichment and presence are non-blocking.
-  initializeOptionalProfileAndPresence(user, role).catch((err) => {
-    console.warn("Optional LA2 profile/presence initialization failed:", err);
-  });
+      if (!isInboxPage) {
+        incomingCallModulePromise.then((module) => {
+          if (!module?.startIncomingCallAlerts) return;
+          window.LA2_STOP_CALL_ALERTS?.();
+          window.LA2_STOP_CALL_ALERTS =
+            module.startIncomingCallAlerts({ db, user });
+        }).catch((error) => {
+          console.warn(
+            "LA2 incoming-call alerts could not start:",
+            error?.message || error
+          );
+        });
+      }
 
-  // Existing incoming-call alert startup is preserved; no call/listener implementation changed.
-  if ((window.location.pathname.split("/").pop() || "").toLowerCase() !== "inbox.html") {
-    window.LA2_STOP_CALL_ALERTS?.();
-    window.LA2_STOP_CALL_ALERTS = startIncomingCallAlerts({ db, user });
-  }
-
-  // Re-apply after DOM is ready in case dynamic elements load slightly later.
-  window.addEventListener("DOMContentLoaded", () => applyRoleVisibility(role), { once: true });
-
-  const logoutBtn = document.getElementById("logoutBtn");
-  if (logoutBtn) {
-    logoutBtn.addEventListener("click", async () => {
-      await signOut(auth);
-      window.location.replace("login.html");
+      const logoutButton = document.getElementById("logoutBtn");
+      if (logoutButton && !logoutButton.dataset.la2LogoutBound) {
+        logoutButton.dataset.la2LogoutBound = "true";
+        logoutButton.addEventListener("click", async () => {
+          try {
+            await signOut(auth);
+            window.location.replace("login.html");
+          } catch (error) {
+            console.error("LA2 sign-out failed:", error);
+          }
+        });
+      }
+    }, (error) => {
+      console.error("LA2 authentication state listener failed:", error);
+      if (pageRequiresTutor) {
+        window.location.replace("login.html");
+      }
     });
+  } catch (error) {
+    console.error("LA2 page authentication could not initialise:", error);
+    applyRoleVisibility("student");
+    if (pageRequiresTutor) {
+      document.documentElement.style.visibility = "visible";
+      window.location.replace("login.html");
+    }
   }
-});
+}
+
+startLA2PageGuard();
