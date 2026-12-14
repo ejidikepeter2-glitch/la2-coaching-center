@@ -33,27 +33,11 @@ const STATIC_ASSETS = [
   "/",
   "/index.html",
   "/login.html",
-  "/classroom.html",
-  "/ai.html",
-  "/ai-cloud.js",
-  "/push.js",
   "/theme.css",
   "/theme.js",
   "/auth-guard.js",
   "/firebase-config.js",
   "/incoming-call.js",
-  "/home.html",
-  "/progress.html",
-  "/inbox.html",
-  "/community.html",
-  "/profile.html",
-  "/library.html",
-  "/reader.html",
-  "/announcements.html",
-  "/about.html",
-  "/admin.html",
-  "/tutor-class.html",
-  "/study-room.html",
   "/manifest.json",
   "/icon.svg"
 ];
@@ -94,29 +78,23 @@ self.addEventListener("fetch", (event) => {
   const isStaticAsset = /\.(?:html|js|css|svg|json|webmanifest|png|jpe?g|webp|ico|woff2?)$/i.test(url.pathname);
   if (!isNavigation && !isStaticAsset) return;
 
-  const cacheKey = isNavigation
-    ? new Request(url.origin + (url.pathname || "/"))
-    : request;
-  const cachePromise = caches.open(CACHE_NAME);
-  const refreshPromise = cachePromise.then((cache) =>
-    fetch(request).then((response) => {
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    const cacheKey = isNavigation
+      ? new Request(url.origin + (url.pathname || "/"))
+      : request;
+
+    // Cache-first: previously visited pages and static files do not wait on
+    // the network. New files are fetched once and saved for the next visit.
+    const cached = await cache.match(cacheKey) || await cache.match(request);
+    if (cached) return cached;
+
+    try {
+      const response = await fetch(request);
       if (response && response.ok && response.type === "basic") {
         cache.put(cacheKey, response.clone()).catch(() => {});
       }
       return response;
-    })
-  );
-
-  // Register background refresh while the fetch event is still being dispatched.
-  event.waitUntil(refreshPromise.catch(() => {}));
-
-  event.respondWith((async () => {
-    try {
-      const cache = await cachePromise;
-      const cached = await cache.match(cacheKey) || await cache.match(request);
-      // Return a saved copy immediately; the network refresh updates the next visit.
-      if (cached) return cached;
-      return await refreshPromise;
     } catch (error) {
       return new Response("You appear to be offline. Reconnect and reload LA2.", {
         status: 503,
