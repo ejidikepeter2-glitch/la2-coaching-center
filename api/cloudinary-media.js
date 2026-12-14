@@ -19,15 +19,17 @@ export default async function handler(req, res) {
     const token = (req.headers.authorization || "").startsWith("Bearer ") ? req.headers.authorization.slice(7) : "";
     if (!token) return res.status(401).json({ error: "Please sign in before uploading media." });
     const app = getAdmin(), user = await getAuth(app).verifyIdToken(token);
-    const { action, threadId = "", mediaType = "image", publicId = "", format = "" } = req.body || {};
+    const { action, threadId = "", mediaType = "image", publicId = "", format = "", purpose = "" } = req.body || {};
     const isVideo = mediaType === "video";
+    if (purpose && purpose !== "profile") return res.status(400).json({ error: "Unsupported media purpose." });
     if (!["image", "video"].includes(mediaType)) return res.status(400).json({ error: "Unsupported media type." });
     if (threadId) {
       const thread = await getFirestore(app).collection("inboxThreads").doc(threadId).get();
       if (!thread.exists || !Array.isArray(thread.data()?.participantUids) || !thread.data().participantUids.includes(user.uid))
         return res.status(403).json({ error: "You must belong to this conversation to upload media." });
     }
-    const folder = threadId ? `la2/inbox/${threadId}/${user.uid}` : `la2/ai/${user.uid}`;
+    if (purpose === "profile" && threadId) return res.status(400).json({ error: "Profile pictures cannot be uploaded to a conversation." });
+    const folder = purpose === "profile" ? `la2/profiles/${user.uid}` : (threadId ? `la2/inbox/${threadId}/${user.uid}` : `la2/ai/${user.uid}`);
     getCloudinary();
     if (action === "sign") {
       const timestamp = Math.floor(Date.now() / 1000);
