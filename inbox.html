@@ -311,7 +311,7 @@ function parseLa2Quiz(raw){
   // \\neq and \\begin) can be silently corrupted by JSON.parse instead of
   // throwing. Escape known LaTeX commands before the generic invalid-escape repair.
   const latexRepaired=value.replace(/(^|[^\\])\\(frac|dfrac|tfrac|sqrt|sum|int|lim|begin|end|times|div|cdot|pi|theta|alpha|beta|gamma|delta|neq|leq|geq|rightarrow|left|right|text|mathrm|mathbf|overline|underline|log|sin|cos|tan|infty|pm|approx|cdots|ldots|quad|qquad|cases|matrix|binom|vec|hat|bar|prod|forall|exists|in|notin|subset|cup|cap|to|mapsto)\b/g,"$1\\\\$2");
-  const repaired=latexRepaired.replace(/\\(?!["\\/bfnrtu])/g,"\\\\");
+  const repaired=latexRepaired.replace(/(^|[^\\])\\(?!["\\/bfnrtu])/g,"$1\\\\");
   try{return JSON.parse(repaired);}catch{return null;}
  };
  const quiz=parseCandidate(jsonText);
