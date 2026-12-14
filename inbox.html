@@ -712,7 +712,10 @@ async function postText(text,aiGenerated=false,threadId=active){const name=aiGen
 function buildQuizFollowupContext(question){
  const request=String(question||"");
  if(!/\b(diagram|draw|illustrat|visual|graph|circuit|structure|show me)\b/i.test(request))return null;
- const card=$("messages")?.querySelector(".la2-quiz[data-session-quiz],.la2-quiz[data-quiz-id]");
+ const root=$("messages");
+ const cards=root?[...root.querySelectorAll(".la2-quiz[data-session-quiz],.la2-quiz[data-quiz-id]")]:[];
+ // Use the most recent quiz in this chat, not an older quiz higher in the history.
+ const card=cards[cards.length-1];
  if(!card)return null;
  const all=[...card.querySelectorAll(".la2-quiz-question")].map((section,index)=>({number:index+1,question:String(section.querySelector(".la2-quiz-question-text")?.textContent||section.querySelector("h4")?.textContent||"").trim().slice(0,900)})).filter(item=>item.question);
  if(!all.length)return null;
