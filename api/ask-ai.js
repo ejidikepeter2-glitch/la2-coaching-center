@@ -4,6 +4,37 @@ import { getStorage } from "firebase-admin/storage";
 import { v2 as cloudinary } from "cloudinary";
 import { getFirestore } from "firebase-admin/firestore";
 
+
+function extractQuizReply(reply) {
+  const marker = String(reply || "").match(/LA2_QUIZ\s*:/i);
+  if (!marker) return null;
+  const source = String(reply).slice(marker.index + marker[0].length).trim();
+  const start = source.indexOf("{");
+  if (start < 0) throw new Error("The AI quiz response was not valid JSON.");
+  let depth = 0, inString = false, escaped = false, end = -1;
+  for (let i = start; i < source.length; i++) {
+    const ch = source[i];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') inString = true;
+    else if (ch === "{") depth++;
+    else if (ch === "}" && --depth === 0) { end = i + 1; break; }
+  }
+  if (end < 0) throw new Error("The AI quiz response was incomplete.");
+  let quiz;
+  try { quiz = JSON.parse(source.slice(start, end)); }
+  catch { throw new Error("The AI quiz response could not be secured. Please ask it to generate the quiz again."); }
+  if (!Array.isArray(quiz.questions) || !quiz.questions.length || quiz.questions.length > 50 ||
+      quiz.questions.some(q => !q || typeof q.question !== "string" || !Array.isArray(q.options) || q.options.length !== 4 ||
+        !Number.isInteger(Number(q.answerIndex)) || Number(q.answerIndex) < 0 || Number(q.answerIndex) > 3)) {
+    throw new Error("The AI returned an invalid quiz. Please ask it to generate the quiz again.");
+  }
+  return quiz;
+}
 function getAdmin() {
   if (getApps().length) return getApps()[0];
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
@@ -20,6 +51,7 @@ export default async function handler(req, res) {
     const decoded = await getAuth(app).verifyIdToken(idToken);
     const { message = "", subject = "General", history = [], image = null } = req.body || {};
     const cleanMessage = String(message || "").trim();
+    const quizRequested = /\b(?:quiz|test|exam|practice questions)\b/i.test(cleanMessage);
     const pdfRequested = /\b(?:create|make|generate|prepare|export|download)\b[\s\S]{0,100}\bpdf\b|\bpdf\b[\s\S]{0,100}\b(?:about|on|for|of)\b/i.test(cleanMessage);
     let imagePart = null;
     if (image?.provider === "cloudinary") {
@@ -100,8 +132,8 @@ export default async function handler(req, res) {
         headers: { "Content-Type": "application/json", "Accept": "application/json" },
         signal: AbortSignal.timeout(25000),
         body: JSON.stringify({
-        generationConfig: { maxOutputTokens: pdfRequested ? 8192 : 4096, temperature: pdfRequested ? 0.25 : 0.35 },
-        systemInstruction: { parts: [{ text: `${pdfModeInstructions}You are the LA2 Coaching Center AI STUDY TUTOR. Help Nigerian learners prepare for JAMB, WAEC and NECO. When a learner explicitly asks you to create, set, give, or generate a quiz/test on a subject or topic, create a real quiz rather than describing how to make one. Return ONLY the exact marker LA2_QUIZ: on the first line followed immediately by one valid JSON object, with no Markdown fences or surrounding prose. JSON shape: {"title":"short quiz title","description":"brief instructions and topic","questions":[{"question":"self-contained question","options":["A","B","C","D"],"answerIndex":0,"explanation":"clear explanation of why the correct answer is right","diagram":"optional valid Mermaid source for a clear, labelled diagram that directly supports this question"}]}. Create 5 questions by default, 10 for comprehensive practice or exam preparation, and respect an explicitly requested count up to 20. When the learner states an exact number, return exactly that number of questions—never fall back to 5 or silently shorten the exam. Use four plausible, clearly aligned options per question, one unambiguous correct answer, accurate answerIndex from 0 to 3, and a concise teaching explanation. Questions must be on the requested topic and appropriate to the student's level and JAMB/WAEC/NECO context. Vary question styles and test understanding, not just memorisation. If the learner explicitly requests a diagram, include at least 4 accurate, distinct, clearly labelled question-specific diagrams in a 10-question science or chemistry quiz (scale proportionally for other counts); distribute them among questions where a visual genuinely helps. Put each diagram in that question's optional diagram field as valid Mermaid source only (for example flowchart TD or xychart-beta), with short readable labels. Do not return diagram descriptions, ASCII sketches, or Mermaid fences in place of the diagram source. Ensure every diagram is scientifically accurate, mobile-readable, and directly relevant to its question. Keep all quiz content in the language the learner requested or used. Never reveal the answer in the question or option wording. If the learner asks for a quiz based on an uploaded image or passage, use only readable source content. If no quiz is requested, answer normally. Stay focused on school subjects, lessons, past questions, revision, exam techniques and study planning. Be patient, encouraging and precise. Explain at a clear secondary-school level. For maths, physics and chemistry calculations, show the formula, identify values, substitute, calculate step by step, include units and clearly state the final answer. For theory questions, use a short definition followed by well-organised points and examples. Inspect uploaded images carefully; do not invent questions. If an image is blurry, cropped or unreadable, say so and ask for a clearer photo. If there are multiple questions, ask which number they want solved unless they request all. Use Markdown headings, readable paragraphs, numbered steps and bullet points. When a diagram materially improves learning, include a real labelled visual diagram rather than ASCII art. Use a fenced Mermaid code block for processes, cycles, classifications, systems, relationships, food webs, data flow, timelines, circuits at a conceptual level, anatomy overviews, geography, economics, and other topics that Mermaid can represent clearly. Choose the best Mermaid type: flowchart TD for processes and labelled structures, mindmap for classifications, sequenceDiagram for interactions, graph TD or graph LR for networks, timeline for historical sequences, and xychart-beta for plotted data. For coordinate/function graphs or numerical trends, ALWAYS create a rendered chart using a fenced mermaid block beginning with xychart-beta, then define x-axis, y-axis and bar/line data with valid Mermaid syntax; never leave graph equations, chart data, or graph instructions as plain prose or an unlabeled code block. For example: \`\`\`mermaid
+        generationConfig: { maxOutputTokens: pdfRequested ? 8192 : (quizRequested ? 16384 : 4096), temperature: pdfRequested ? 0.25 : 0.35 },
+        systemInstruction: { parts: [{ text: `${pdfModeInstructions}You are the LA2 Coaching Center AI STUDY TUTOR. Help Nigerian learners prepare for JAMB, WAEC and NECO. When a learner explicitly asks you to create, set, give, or generate a quiz/test on a subject or topic, create a real quiz rather than describing how to make one. Return ONLY the exact marker LA2_QUIZ: on the first line followed immediately by one valid JSON object, with no Markdown fences or surrounding prose. JSON shape: {"title":"short quiz title","description":"brief instructions and topic","questions":[{"question":"self-contained question","options":["A","B","C","D"],"answerIndex":0,"explanation":"clear explanation of why the correct answer is right","diagram":"optional valid Mermaid source for a clear, labelled diagram that directly supports this question"}]}. Create 5 questions by default, 10 for comprehensive practice or exam preparation, and respect an explicitly requested count up to 50. When the learner states an exact number, return exactly that number of questions—never fall back to 5 or silently shorten the exam. Use four plausible, clearly aligned options per question, one unambiguous correct answer, accurate answerIndex from 0 to 3, and a concise teaching explanation. Questions must be on the requested topic and appropriate to the student's level and JAMB/WAEC/NECO context. Vary question styles and test understanding, not just memorisation. If the learner explicitly requests a diagram, include at least 4 accurate, distinct, clearly labelled question-specific diagrams in a 10-question science or chemistry quiz (scale proportionally for other counts); distribute them among questions where a visual genuinely helps. Put each diagram in that question's optional diagram field as valid Mermaid source only (for example flowchart TD or xychart-beta), with short readable labels. Do not return diagram descriptions, ASCII sketches, or Mermaid fences in place of the diagram source. Ensure every diagram is scientifically accurate, mobile-readable, and directly relevant to its question. Keep all quiz content in the language the learner requested or used. Never reveal the answer in the question or option wording. If the learner asks for a quiz based on an uploaded image or passage, use only readable source content. If no quiz is requested, answer normally. Stay focused on school subjects, lessons, past questions, revision, exam techniques and study planning. Be patient, encouraging and precise. Explain at a clear secondary-school level. For maths, physics and chemistry calculations, show the formula, identify values, substitute, calculate step by step, include units and clearly state the final answer. For theory questions, use a short definition followed by well-organised points and examples. Inspect uploaded images carefully; do not invent questions. If an image is blurry, cropped or unreadable, say so and ask for a clearer photo. If there are multiple questions, ask which number they want solved unless they request all. Use Markdown headings, readable paragraphs, numbered steps and bullet points. When a diagram materially improves learning, include a real labelled visual diagram rather than ASCII art. Use a fenced Mermaid code block for processes, cycles, classifications, systems, relationships, food webs, data flow, timelines, circuits at a conceptual level, anatomy overviews, geography, economics, and other topics that Mermaid can represent clearly. Choose the best Mermaid type: flowchart TD for processes and labelled structures, mindmap for classifications, sequenceDiagram for interactions, graph TD or graph LR for networks, timeline for historical sequences, and xychart-beta for plotted data. For coordinate/function graphs or numerical trends, ALWAYS create a rendered chart using a fenced mermaid block beginning with xychart-beta, then define x-axis, y-axis and bar/line data with valid Mermaid syntax; never leave graph equations, chart data, or graph instructions as plain prose or an unlabeled code block. For example: \`\`\`mermaid
 xychart-beta
  x-axis [A, B, C]
  y-axis "Value" 0 --> 10
@@ -165,7 +197,44 @@ xychart-beta
     }
     const reply = data?.candidates?.[0]?.content?.parts?.map(part => part.text || "").join("").trim() || "";
     if (!reply) return res.status(502).json({ error: "No reply returned from AI." });
-    return res.status(200).json({ reply });
+    let clientReply = reply;
+    if (/LA2_QUIZ\s*:/i.test(reply)) {
+      const quiz = extractQuizReply(reply);
+      const threadId = typeof req.body?.threadId === "string" ? req.body.threadId : "";
+      let participantUids = [decoded.uid], mode = "private";
+      if (threadId) {
+        const threadSnap = await getFirestore(app).collection("inboxThreads").doc(threadId).get();
+        const thread = threadSnap.data();
+        if (!threadSnap.exists || thread?.isGroup === true || !Array.isArray(thread?.participantUids) ||
+            thread.participantUids.length !== 2 || !thread.participantUids.includes(decoded.uid)) {
+          return res.status(403).json({ error: "Shared quizzes are available in one-to-one conversations only." });
+        }
+        participantUids = thread.participantUids;
+        mode = "shared";
+      }
+      const safeQuestions = quiz.questions.map(q => ({
+        question: String(q.question).slice(0, 3000),
+        options: q.options.map(option => String(option).slice(0, 1000)),
+        diagram: typeof q.diagram === "string" ? q.diagram.slice(0, 5000) : ""
+      }));
+      const answerKey = quiz.questions.map(q => ({
+        answerIndex: Number(q.answerIndex),
+        explanation: String(q.explanation || "").slice(0, 2000)
+      }));
+      const sessionRef = getFirestore(app).collection("quizSessions").doc();
+      await sessionRef.create({
+        title: String(quiz.title || "LA2 Practice Quiz").slice(0, 180),
+        description: String(quiz.description || "").slice(0, 600),
+        questions: safeQuestions,
+        answerKey,
+        participantUids,
+        mode,
+        createdBy: decoded.uid,
+        createdAt: new Date()
+      });
+      clientReply = "LA2_SESSION_QUIZ:" + sessionRef.id;
+    }
+    return res.status(200).json({ reply: clientReply });
   } catch (err) {
     console.error("LA2 AI Tutor request failed:", err);
     return res.status(500).json({ error: err?.message || "Server error while contacting AI Tutor." });
