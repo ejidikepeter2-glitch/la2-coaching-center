@@ -3,6 +3,19 @@
 html[data-theme="light"]{color-scheme:light;--la2-bg:#f3f6f4;--la2-panel:#ffffff;--la2-panel-soft:#f8faf9;--la2-text:#17231e;--la2-muted:#617168;--la2-line:#dce6e0;--la2-accent:#16845b;--la2-shadow:0 12px 34px rgba(25,55,40,.08)}
 html[data-theme="dark"]{color-scheme:dark;--la2-bg:#101715;--la2-panel:#1a2420;--la2-panel-soft:#202c27;--la2-text:#edf5f0;--la2-muted:#a8b9af;--la2-line:#34443b;--la2-accent:#45c58b;--la2-shadow:0 14px 38px rgba(0,0,0,.25)}
 html[data-theme] body{background:var(--la2-bg)!important;color:var(--la2-text)!important}
+/* Shared semantic aliases for older pages and embedded components. */
+html[data-theme="light"]{
+  --la2-card:var(--la2-panel);
+  --la2-surface:var(--la2-panel-soft);
+  --la2-border:var(--la2-line);
+  --la2-soft:color-mix(in srgb,var(--la2-accent) 10%,var(--la2-panel));
+}
+html[data-theme="dark"]{
+  --la2-card:var(--la2-panel);
+  --la2-surface:var(--la2-panel-soft);
+  --la2-border:var(--la2-line);
+  --la2-soft:color-mix(in srgb,var(--la2-accent) 16%,var(--la2-panel));
+}
 html[data-theme] body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;background:radial-gradient(circle at 8% 0%,color-mix(in srgb,var(--la2-accent) 9%,transparent),transparent 34%)}
 html[data-theme] .glass,html[data-theme] .glass-soft,html[data-theme] .card,html[data-theme] .panel,html[data-theme] .chat-shell,html[data-theme] .chat-top,html[data-theme] .messages,html[data-theme] .composer,html[data-theme] .hero,html[data-theme] .stat-box,html[data-theme] .lesson-card,html[data-theme] .class-item,html[data-theme] .viewer-panel,html[data-theme] .lessons-panel,html[data-theme] .tutor-panel,html[data-theme] .top-panel,html[data-theme] .review-card,html[data-theme] .module-drawer,html[data-theme] .feature-card{background:var(--la2-panel)!important;color:var(--la2-text)!important;border-color:var(--la2-line)!important;box-shadow:var(--la2-shadow)}
 html[data-theme] header.glass,html[data-theme] .top{background:var(--la2-panel)!important;border-color:var(--la2-line)!important}
