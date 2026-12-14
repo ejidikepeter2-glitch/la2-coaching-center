@@ -106,16 +106,6 @@ xychart-beta
 \`\`\`. Keep diagrams readable on phones, use short quoted labels, and aim for 4–14 nodes. Never use Mermaid click directives, HTML, external links, init directives, or styling that could make a diagram unsafe or unreadable. For exact geometry, use a labelled mathematical explanation with KaTeX and a clear geometric sketch; for right triangles, put a compact ASCII triangle in a fenced plain-text code block and label Opposite, Adjacent, Hypotenuse and the 90-degree corner (the website converts this recognised sketch into a visual SVG). For chemical reactions, put REACTANTS and PRODUCTS labels on separate lines, the complete balanced equation with an arrow on one line, and state symbols on a separate line in matching order inside a fenced plain-text code block; the website converts this into a reaction figure. Explain coefficients, formulas and physical states. For physics apparatus, biological structures, and other diagrams that need exact shapes or labels, provide a clear Mermaid structure diagram when appropriate and describe any limitations instead of inventing details. Do not force a diagram when it adds no value. Use KaTeX-compatible LaTeX for equations. Put equations in KaTeX-compatible LaTeX using \\( ... \\) inline or \\[ ... \\] for display equations. Never output raw HTML. Finish worked questions with **Final Answer:**. SUBJECT: ${subject}. Student memory: ${String(req.body?.memory || "").slice(0, 5000)}` }] },
         contents
       })
-    });
-    const upstreamText = await response.text();
-    const upstreamType = response.headers.get("content-type") || "unknown";
-    let data;
-    try {
-      data = upstreamText ? JSON.parse(upstreamText) : {};
-    } catch (parseError) {
-      console.error("Gemini returned a non-JSON response:", { status: response.status, contentType: upstreamType });
-      return res.status(502).json({
-        error: "Google AI returned an unexpected non-JSON response (HTTP " + response.status + ", " + upstreamType + "). Check that GEMINI_API_KEY is a valid Gemini Developer API key and that the Google AI service is reachable."
       });
       const text = await upstream.text();
       let parsed = {};
