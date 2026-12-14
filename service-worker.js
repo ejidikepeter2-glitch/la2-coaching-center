@@ -91,7 +91,7 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/__/")) return;
 
   const isNavigation = request.mode === "navigate";
-  const isStaticAsset = /\\.(?:html|js|css|svg|json|webmanifest|png|jpe?g|webp|ico|woff2?)$/i.test(url.pathname);
+  const isStaticAsset = /\.(?:html|js|css|svg|json|webmanifest|png|jpe?g|webp|ico|woff2?)$/i.test(url.pathname);
   if (!isNavigation && !isStaticAsset) return;
 
   const cacheKey = isNavigation
