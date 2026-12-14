@@ -14,7 +14,8 @@ function publicQuiz(data) {
     description: String(data.description || "Answer once. Your result appears when the quiz is complete."),
     questions: (data.questions || []).map(q => ({
       question: String(q.question || ""),
-      options: q.options.map(option => String(option))
+      options: q.options.map(option => String(option)),
+      diagram: typeof q.diagram === "string" ? q.diagram.slice(0, 5000) : ""
     }))
   };
 }
@@ -113,7 +114,7 @@ export default async function handler(req, res) {
     attemptSnaps.docs.forEach(doc => { attempts[doc.id] = doc.data(); });
     const complete = session.participantUids.every(uid => attempts[uid]);
     const result = complete ? quizResult(session, attempts, decoded.uid) : null;
-    const payload = { submitted: !!attempts[decoded.uid], complete, result };
+    const payload = { submitted: !!attempts[decoded.uid], complete, result, mode: session.mode || "private" };
     if (action === "get") payload.quiz = publicQuiz(session);
     return res.status(200).json(payload);
   } catch (error) {
