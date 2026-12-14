@@ -3,6 +3,12 @@
   const pageName=(location.pathname.split("/").pop()||"").toLowerCase();
   const isAuthPage=pageName==="login.html"||pageName==="signup.html"||pageName==="register.html";
   const key="la2-color-mode";
+  // Load shared theme tokens on pages that previously omitted the stylesheet.
+  if(!document.querySelector('link[href*="theme.css"]')){
+    const themeLink=document.createElement("link");
+    themeLink.rel="stylesheet";themeLink.href="./theme.css";
+    (document.head||document.documentElement).appendChild(themeLink);
+  }
   const icons={
     sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>',
     moon:'<path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/>',
