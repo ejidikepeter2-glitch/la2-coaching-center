@@ -147,12 +147,6 @@ service cloud.firestore {
       allow update: if false;
     }
 
-    match /aiTutorChats/{userId}/messages/{messageId} {
-      allow read: if signedIn() && request.auth.uid == userId;
-      // AI history is written only by the authenticated server endpoint (Admin SDK).
-      allow create, update, delete: if false;
-    }
-
     match /inboxThreads/{threadId} {
       function member() {
         return signedIn() && request.auth.uid in resource.data.participantUids;
