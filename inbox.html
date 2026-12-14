@@ -284,7 +284,7 @@ function normalizeMermaidSource(language,lines){
  return source;
 }
 function renderInteractiveQuiz(raw){
- const match=String(raw||"").match(/^\\s*LA2_QUIZ:\\s*([\\s\\S]*)$/);
+ const match=String(raw||"").match(/^\s*LA2_QUIZ:\s*([\s\S]*)$/);
  if(!match)return "";
  let quiz;try{quiz=JSON.parse(match[1]);}catch{return "";}
  if(!quiz||!Array.isArray(quiz.questions)||!quiz.questions.length||quiz.questions.length>20)return "";
