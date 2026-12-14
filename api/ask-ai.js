@@ -20,7 +20,8 @@ export default async function handler(req, res) {
     const decoded = await getAuth(app).verifyIdToken(idToken);
     const { message = "", subject = "General", history = [], image = null } = req.body || {};
     const cleanMessage = String(message || "").trim();
-    const quizRequested = /\\b(?:quiz|test|exam|practice questions)\\b/i.test(cleanMessage);\n    const pdfRequested = /\b(?:create|make|generate|prepare|export|download)\b[\s\S]{0,100}\bpdf\b|\bpdf\b[\s\S]{0,100}\b(?:about|on|for|of)\b/i.test(cleanMessage);
+    const quizRequested = /\b(?:quiz|test|exam|practice questions)\b/i.test(cleanMessage);
+    const pdfRequested = /\b(?:create|make|generate|prepare|export|download)\b[\s\S]{0,100}\bpdf\b|\bpdf\b[\s\S]{0,100}\b(?:about|on|for|of)\b/i.test(cleanMessage);
     let imagePart = null;
     if (image?.provider === "cloudinary") {
       const publicId = typeof image.publicId === "string" ? image.publicId : "";
