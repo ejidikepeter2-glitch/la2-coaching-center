@@ -68,6 +68,32 @@ function getAdmin() {
   return initializeApp({ credential: cert(JSON.parse(raw)), storageBucket: "jamb-cbt-mock.firebasestorage.app" });
 }
 
+async function saveBackgroundAIReply({ db, uid, threadId, requestId, reply }) {
+  const now = new Date();
+  if (threadId) {
+    const threadRef = db.collection("inboxThreads").doc(threadId);
+    const threadSnap = await threadRef.get();
+    const thread = threadSnap.data();
+    const participants = Array.isArray(thread?.participantUids) ? thread.participantUids : [];
+    if (!threadSnap.exists || !participants.includes(uid)) throw new Error("You are no longer a member of this conversation.");
+    const messageRef = threadRef.collection("messages").doc();
+    const unreadCounts = { ...(thread.unreadCounts || {}) };
+    participants.forEach(id => { unreadCounts[id] = id === uid ? 0 : Number(unreadCounts[id] || 0) + 1; });
+    const preview = /^LA2_SESSION_QUIZ:/.test(reply) ? "✦ AI quiz shared" : "✦ AI: " + String(reply).slice(0, 160);
+    const batch = db.batch();
+    batch.set(messageRef, { senderUid: uid, senderName: "LA2 AI Tutor", text: reply, createdAt: now, readBy: [uid], deliveredTo: [uid], aiGenerated: true, aiRequestId: requestId || "" });
+    batch.update(threadRef, { lastMessage: preview, lastMessageAt: now, updatedAt: now, unreadCounts });
+    await batch.commit();
+    return { messageId: messageRef.id };
+  }
+  const chatRef = db.collection("aiTutorChats").doc(uid).collection("messages");
+  const safeId = String(requestId || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 100);
+  if (!safeId || safeId.length < 8) throw new Error("Invalid AI Tutor request identifier.");
+  const replyRef = chatRef.doc(safeId + "_reply");
+  await replyRef.set({ role: "assistant", text: reply, createdAt: new Date(now.getTime() + 1), requestId: safeId }, { merge: true });
+  return { messageId: replyRef.id };
+}
+
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
   try {
@@ -77,6 +103,9 @@ export default async function handler(req, res) {
     const decoded = await getAuth(app).verifyIdToken(idToken);
     const { message = "", subject = "General", history = [], image = null } = req.body || {};
     const cleanMessage = String(message || "").trim();
+    const background = req.body?.background === true;
+    const requestedThreadId = typeof req.body?.threadId === "string" ? req.body.threadId : "";
+    const aiRequestId = typeof req.body?.aiRequestId === "string" ? req.body.aiRequestId.slice(0, 100) : "";
     const quizRequested = /\b(?:quiz|test|exam|practice questions)\b/i.test(cleanMessage);
     // Apply the same hard limit to private AI Tutor and @AI because both use
     // this authenticated endpoint. Reject over-limit requests before calling Gemini.
@@ -154,6 +183,15 @@ export default async function handler(req, res) {
       imagePart = { inlineData: { mimeType, data: buffer.toString("base64") } };
     }
     if (!cleanMessage && !imagePart) return res.status(400).json({ error: "Enter a question or attach an image." });
+    const db = getFirestore(app);
+    if (background && !requestedThreadId) {
+      const safeId = aiRequestId.replace(/[^A-Za-z0-9_-]/g, "");
+      if (safeId.length < 8) return res.status(400).json({ error: "Invalid AI request identifier. Please send your question again." });
+      await db.collection("aiTutorChats").doc(decoded.uid).collection("messages").doc(safeId).set({
+        role: "user", text: cleanMessage || "Please read and solve the question in the attached photo.",
+        imageAttached: !!imagePart, createdAt: new Date(), requestId: safeId
+      }, { merge: true });
+    }
     const contents = [
       ...(Array.isArray(history) ? history.slice(-10) : []).map(item => ({
         role: item.role === "model" ? "model" : "user",
@@ -305,6 +343,10 @@ xychart-beta
         createdAt: new Date()
       });
       clientReply = "LA2_SESSION_QUIZ:" + sessionRef.id;
+    }
+    if (background) {
+      const saved = await saveBackgroundAIReply({ db, uid: decoded.uid, threadId: requestedThreadId, requestId: aiRequestId, reply: clientReply });
+      return res.status(200).json({ reply: clientReply, backgroundSaved: true, messageId: saved.messageId });
     }
     return res.status(200).json({ reply: clientReply });
   } catch (err) {
