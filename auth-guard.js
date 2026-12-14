@@ -174,19 +174,26 @@ onAuthStateChanged(auth, async (user) => {
     return;
   }
 
-  // Keep the role lookup and page-level tutor gate synchronous with page reveal.
-  const role = await getVerifiedRole(user);
-  window.LA2_USER_ROLE = role;
-
   const pageRequiresTutor =
     (document.documentElement.dataset.requireRole || "").trim().toLowerCase() === "tutor";
+
+  // Ordinary student pages can render as soon as Firebase confirms the signed-in
+  // user. Keep tutor-only controls hidden until the Firestore role check finishes.
+  // Firestore rules and the API continue to enforce all actual permissions.
+  if (!pageRequiresTutor) {
+    applyRoleVisibility("student");
+    document.documentElement.style.visibility = "visible";
+  }
+
+  const role = await getVerifiedRole(user);
+  window.LA2_USER_ROLE = role;
 
   if (pageRequiresTutor && !isTutorRole(role)) {
     window.location.replace("index.html");
     return;
   }
 
-  // Apply role restrictions before revealing anything, so students never see tutor-only controls.
+  // Reveal tutor controls only after the verified role is known.
   applyRoleVisibility(role);
   document.documentElement.style.visibility = "visible";
 
