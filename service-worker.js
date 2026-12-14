@@ -28,7 +28,7 @@ messaging.onBackgroundMessage((payload) => {
 });
 
 // Bump this when the static shell changes so clients install a fresh cache.
-const CACHE_NAME = "la2-coaching-v21";
+const CACHE_NAME = "la2-coaching-v22";
 const STATIC_ASSETS = [
   "/",
   "/index.html",
@@ -81,38 +81,66 @@ self.addEventListener("fetch", (event) => {
   const cacheKey = isNavigation
     ? new Request(url.origin + (url.pathname || "/") + url.search)
     : request;
+
   const cachePromise = caches.open(CACHE_NAME);
   const cachedPromise = cachePromise.then(async (cache) =>
     (await cache.match(cacheKey)) || (await cache.match(request))
   );
 
-  // Start refreshing immediately. waitUntil keeps the refresh alive after a
-  // cached response has already been returned to the page.
-  const networkPromise = fetch(request).then(async (response) => {
-    if (response && response.ok && response.type === "basic") {
-      const cache = await cachePromise;
-      await cache.put(cacheKey, response.clone());
-    }
-    return response;
-  }).catch(() => null);
+  // Navigations get a short network window. If the route hangs (a common
+  // symptom of carrier/DNS routing trouble), show the cached help page rather
+  // than leaving the user on a spinner or a blank/offline error.
+  if (isNavigation) {
+    event.respondWith((async () => {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 8000);
+      try {
+        const response = await fetch(request, { signal: controller.signal });
+        clearTimeout(timeout);
+        if (response && response.ok && response.type === "basic") {
+          cachePromise.then((cache) => cache.put(cacheKey, response.clone())).catch(() => {});
+        }
+        if (response && response.ok) return response;
+        const cached = await cachedPromise;
+        if (cached) return cached;
+        return response;
+      } catch (error) {
+        clearTimeout(timeout);
+        if (url.pathname !== "/network-help.html") {
+          const helpPage = await cachePromise.then((cache) => cache.match("/network-help.html")).catch(() => null);
+          if (helpPage) return helpPage;
+        }
+        const cached = await cachedPromise;
+        if (cached) return cached;
+        return new Response("Connection is taking too long. Open LA2 Connection Help when you reconnect.", {
+          status: 503,
+          headers: { "Content-Type": "text/plain; charset=utf-8" }
+        });
+      }
+    })());
+    return;
+  }
 
-  event.waitUntil(networkPromise.then(() => undefined));
+  // Static assets remain cache-first so normal page startup stays fast.
   event.respondWith((async () => {
     const cached = await cachedPromise;
-    if (cached) return cached;
-
-    const networkResponse = await networkPromise;
-    if (networkResponse) return networkResponse;
-
-    if (isNavigation && url.pathname !== "/network-help.html") {
-      const helpPage = await cachePromise.then((cache) => cache.match("/network-help.html")).catch(() => null);
-      if (helpPage) return helpPage;
+    if (cached) {
+      fetch(request).then((response) => {
+        if (response && response.ok && response.type === "basic") {
+          cachePromise.then((cache) => cache.put(request, response.clone())).catch(() => {});
+        }
+      }).catch(() => {});
+      return cached;
     }
-
-    return new Response("You appear to be offline. Reconnect and reload LA2.", {
-      status: 503,
-      headers: { "Content-Type": "text/plain; charset=utf-8" }
-    });
+    try {
+      const response = await fetch(request);
+      if (response && response.ok && response.type === "basic") {
+        cachePromise.then((cache) => cache.put(request, response.clone())).catch(() => {});
+      }
+      return response;
+    } catch (error) {
+      return new Response("", { status: 504, statusText: "Network unavailable" });
+    }
   })());
 });
 
