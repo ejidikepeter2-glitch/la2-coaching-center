@@ -28,7 +28,7 @@ messaging.onBackgroundMessage((payload) => {
 });
 
 // Bump this when the static shell changes so clients install a fresh cache.
-const CACHE_NAME = "la2-coaching-v20";
+const CACHE_NAME = "la2-coaching-v21";
 const STATIC_ASSETS = [
   "/",
   "/index.html",
