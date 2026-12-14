@@ -505,6 +505,7 @@ function compactMessageContent(html,rawText){
 }
 function renderConversationMessages(arr,keepPosition=false,skipProfileLoad=false){
  const host=$("messages"),wasNearBottom=host.scrollHeight-host.scrollTop-host.clientHeight<140,oldHeight=host.scrollHeight,oldTop=host.scrollTop,thread=threads.find(t=>t.id===active),isGroup=!!thread?.groupName;
+ const shouldStickToBottom=!keepPosition&&(wasNearBottom||forceChatBottom||keepLatestView);
  $("messages").innerHTML=arr.map(m=>{
   if(m.systemMessage)return '<div class="system-message" role="note">'+safe(m.text||"Conversation setting changed")+'<span>'+safe(fmt(m.createdAt))+'</span></div>';
   const deleted=!!m.deletedForEveryone;
@@ -517,7 +518,12 @@ function renderConversationMessages(arr,keepPosition=false,skipProfileLoad=false
   return bubble;
  }).join("")||'<div class="empty">Say hello to start this conversation.</div>';
  arr.filter(m=>m.aiGenerated).forEach(m=>{const bubble=[...$("messages").querySelectorAll(".ai-bubble")].find(el=>!el.querySelector(".ai-tools"));if(bubble)bubble.insertAdjacentHTML("beforeend",aiToolsHtml(m.text||""));});
- wireVoicePlayers($("messages"));renderMathInMessages();hydrateSessionQuizzes($("messages"));if(keepPosition){$("messages").scrollTop=oldTop+($("messages").scrollHeight-oldHeight);}else if(wasNearBottom||forceChatBottom){$("messages").scrollTop=$("messages").scrollHeight;}forceChatBottom=false;
+ wireVoicePlayers($("messages"));renderMathInMessages();hydrateSessionQuizzes($("messages"));if(keepPosition){$("messages").scrollTop=oldTop+($("messages").scrollHeight-oldHeight);}else if(shouldStickToBottom){
+  const stickToLatest=()=>{if(keepLatestView){host.scrollTop=host.scrollHeight;}};
+  host.scrollTop=host.scrollHeight;
+  requestAnimationFrame(()=>{stickToLatest();requestAnimationFrame(stickToLatest);});
+  host.querySelectorAll("img").forEach(img=>{if(!img.complete)img.addEventListener("load",stickToLatest,{once:true});});
+ }forceChatBottom=false;
  if(isGroup&&!skipProfileLoad)loadGroupMessageProfiles(arr,active);
 }
 function scheduleMessageExpiry(arr,threadId){
@@ -644,7 +650,7 @@ function studentMessageHtml(raw){
  return safe(text);
 }
 function renderAIHistory(){$("messages").innerHTML=aiHistory.map((m,i)=>{const content=m.audioBase64?audioMessageHtml(m):(m.role==="assistant"?formatAIMessage(m.text):safe(m.text));const compactable=!m.audioBase64&&!m.imageAttached&&!String(m.text||"").startsWith("LA2_QUIZ:")&&!String(m.text||"").startsWith("LA2_PDF:");return '<div class="bubble '+(m.role==="user"?"mine":"ai-bubble")+'">'+(m.role==="assistant"?'<div class="ai-tag">✦ LA2 AI TUTOR</div>':'')+(m.imageAttached?'<div class="ai-question-tag">📷 Question image sent to LA2 AI</div>':'')+(compactable?compactMessageContent(content,m.text||""):content)+(m.role==="assistant"?aiToolsHtml(m.text):'')+'<div class="message-actions"><button type="button" data-ai-delete-index="'+i+'">Delete for me</button></div><div class="stamp">'+(m.role==="user"?"You":"LA2 AI")+' · '+safe(m.time||"")+'</div></div>';}).join("")||'<div class="empty">Welcome to LA2 AI Tutor. Let’s study together. Ask a JAMB, WAEC or NECO question, or attach a clear photo of it.</div>';wireVoicePlayers($("messages"));renderMathInMessages();hydrateSessionQuizzes($("messages"));$("messages").scrollTop=$("messages").scrollHeight;}
-let olderMessageCursor=null,loadingOlderMessages=false,hasOlderMessages=false,forceChatBottom=true;
+let olderMessageCursor=null,loadingOlderMessages=false,hasOlderMessages=false,forceChatBottom=true,keepLatestView=true;
 async function loadOlderMessages(){
  if(active==="__ai__"||!active||!olderMessageCursor||loadingOlderMessages||!hasOlderMessages)return;
  loadingOlderMessages=true;const threadId=active,host=$("messages");$("status").textContent="Loading older messages…";
@@ -653,7 +659,7 @@ async function loadOlderMessages(){
   $("status").textContent="Messages loaded."; 
  }catch(e){$("status").textContent="Could not load older messages: "+e.message;}finally{loadingOlderMessages=false;}
 }
-$("messages").addEventListener("scroll",()=>{if($("messages").scrollTop<65)loadOlderMessages();},{passive:true});
+$("messages").addEventListener("scroll",()=>{const host=$("messages");keepLatestView=host.scrollHeight-host.scrollTop-host.clientHeight<140;if(host.scrollTop<65)loadOlderMessages();},{passive:true});
 const groupProfileCache={};
 function openThread(id){
  active=id;const t=threads.find(x=>x.id===id);if(!t)return;
@@ -663,7 +669,7 @@ function openThread(id){
  $("chatStatus").textContent=t.groupName?((t.participantUids||[]).length+" members · Admin: "+(t.participantNames?.[t.createdBy]||"Group owner")):"Checking activity…";
  if(!t.groupName)updatePresenceHeader(otherUid(t));$("voiceCall").disabled=!!t.groupName;$("videoCall").disabled=!!t.groupName;
  $("messageInput").disabled=false;$("sendBtn").disabled=false;$("recordVoice").disabled=false;$("messageInput").placeholder="Message or @AI ask a question…";renderThreads();
- if(unsubMessages)unsubMessages();clearTimeout(messageExpiryTimer);olderMessageCursor=null;loadingOlderMessages=false;hasOlderMessages=false;forceChatBottom=true;activeMessages=[];$("messages").innerHTML='<div class="empty">Loading messages…</div>';
+ if(unsubMessages)unsubMessages();clearTimeout(messageExpiryTimer);olderMessageCursor=null;loadingOlderMessages=false;hasOlderMessages=false;forceChatBottom=true;keepLatestView=true;activeMessages=[];$("messages").innerHTML='<div class="empty">Loading messages…</div>';
  unsubMessages=onSnapshot(query(collection(db,"inboxThreads",id,"messages"),orderBy("createdAt","desc"),limit(40)),snap=>{
   const latest=threads.find(x=>x.id===id)||t,cutoff=messageMillis(latest.clearAtByUid?.[me.uid]);
   const newestDocs=snap.docs;if(!olderMessageCursor)olderMessageCursor=newestDocs.length?newestDocs[newestDocs.length-1]:null;if(!activeMessages.length)hasOlderMessages=newestDocs.length===40;
