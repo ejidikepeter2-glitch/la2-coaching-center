@@ -96,12 +96,20 @@ async function saveBackgroundAIReply({ db, uid, threadId, requestId, reply }) {
 }
 
 export default async function handler(req, res) {
-  if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
+  if (req.method !== "POST" && req.method !== "GET") return res.status(405).json({ error: "Method not allowed" });
   try {
     const idToken = (req.headers.authorization || "").startsWith("Bearer ") ? req.headers.authorization.slice(7) : "";
     if (!idToken) return res.status(401).json({ error: "Please sign in before using the AI Tutor." });
     const app = getAdmin();
     const decoded = await getAuth(app).verifyIdToken(idToken);
+    if (req.method === "GET") {
+      const snapshot = await getFirestore(app).collection("aiTutorChats").doc(decoded.uid).collection("messages").orderBy("createdAt", "asc").limit(80).get();
+      const messages = snapshot.docs.map(item => {
+        const value = item.data();
+        return { id: item.id, role: value.role, text: value.text || "", imageAttached: value.imageAttached === true, requestId: value.requestId || "", createdAt: value.createdAt?.toDate?.().toISOString?.() || null };
+      });
+      return res.status(200).json({ messages });
+    }
     const { message = "", subject = "General", history = [], image = null } = req.body || {};
     const cleanMessage = String(message || "").trim();
     const background = req.body?.background === true;
