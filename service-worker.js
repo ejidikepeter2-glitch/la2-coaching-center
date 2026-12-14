@@ -27,32 +27,26 @@ messaging.onBackgroundMessage((payload) => {
   return self.registration.showNotification(title, options);
 });
 
-const CACHE_NAME = "la2-coaching-v15";
+// Bump this when the static shell changes so clients install a fresh cache.
+const CACHE_NAME = "la2-coaching-v16";
 const STATIC_ASSETS = [
   "/",
   "/index.html",
   "/login.html",
-  "/classroom.html",
-  "/ai.html",
-  "/ai.html",
-  "/ai-cloud.js",
-  "/push.js",
   "/theme.css",
   "/theme.js",
-  "/home.html",
-  "/progress.html",
-  "/inbox.html",
-  "/community.html",
-  "/profile.html",
-  "/library.html",
-  "/announcements.html",
-  "/about.html",
-  "/manifest.json"
+  "/auth-guard.js",
+  "/firebase-config.js",
+  "/incoming-call.js",
+  "/manifest.json",
+  "/icon.svg"
 ];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS)).catch(() => {})
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS)).catch((error) => {
+      console.warn("LA2 static pre-cache was incomplete:", error);
+    })
   );
   self.skipWaiting();
 });
@@ -61,11 +55,53 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
       Promise.all(
-        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+        keys.filter((key) => key.startsWith("la2-coaching-v") && key !== CACHE_NAME)
+          .map((key) => caches.delete(key))
       )
     )
   );
   self.clients.claim();
+});
+
+// Serve the app shell and its own static files from cache immediately, then
+// refresh the cache quietly. This prevents repeat visits from waiting on a
+// slow mobile connection just to download unchanged HTML/CSS/JS again.
+self.addEventListener("fetch", (event) => {
+  const { request } = event;
+  if (request.method !== "GET") return;
+
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/__/")) return;
+
+  const isNavigation = request.mode === "navigate";
+  const isStaticAsset = /\.(?:html|js|css|svg|json|webmanifest|png|jpe?g|webp|ico|woff2?)$/i.test(url.pathname);
+  if (!isNavigation && !isStaticAsset) return;
+
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    const cacheKey = isNavigation
+      ? new Request(url.origin + (url.pathname || "/"))
+      : request;
+
+    // Cache-first: previously visited pages and static files do not wait on
+    // the network. New files are fetched once and saved for the next visit.
+    const cached = await cache.match(cacheKey) || await cache.match(request);
+    if (cached) return cached;
+
+    try {
+      const response = await fetch(request);
+      if (response && response.ok && response.type === "basic") {
+        cache.put(cacheKey, response.clone()).catch(() => {});
+      }
+      return response;
+    } catch (error) {
+      return new Response("You appear to be offline. Reconnect and reload LA2.", {
+        status: 503,
+        headers: { "Content-Type": "text/plain; charset=utf-8" }
+      });
+    }
+  })());
 });
 
 self.addEventListener("notificationclick", (event) => {
@@ -79,22 +115,4 @@ self.addEventListener("notificationclick", (event) => {
     }
     return self.clients.openWindow(target);
   }));
-});
-
-self.addEventListener("fetch", (event) => {
-  const { request } = event;
-  if (request.method !== "GET") return;
-
-  const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
-
-  event.respondWith(
-    fetch(request)
-      .then((networkResponse) => {
-        const copy = networkResponse.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
-        return networkResponse;
-      })
-      .catch(() => caches.match(request))
-  );
 });

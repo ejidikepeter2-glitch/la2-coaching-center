@@ -1448,7 +1448,10 @@
       const firstName = (user.displayName || user.email || "Student").split(/[\s@]/)[0];
       if (greetingEl) greetingEl.textContent = `Hi, ${firstName}`;
 
-      isTutor = await checkTutorRole(user);
+      const verifiedRole = String(window.LA2_USER_ROLE || "").trim().toLowerCase();
+      // auth-guard.js already verifies the role; reuse it instead of making a
+      // second Firestore read on the dashboard's critical loading path.
+      isTutor = verifiedRole ? verifiedRole === "tutor" : await checkTutorRole(user);
       if (isTutor) {
         if (accessBadgeEl) {
           accessBadgeEl.textContent = "Tutor Access";
