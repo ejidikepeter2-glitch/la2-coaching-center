@@ -604,7 +604,7 @@ function renderNativeStudyDiagram(host,source){
   for(let i=0;i<pieces.length-1;i++){const from=parseNode(pieces[i]),to=parseNode(pieces[i+1]);if(from&&to)edges.push({from,to});}
  }
  if(!edges.length)return false;
- const nodes=new Map();edges.forEach(e=>{nodes.set(e.from.id,e.from);nodes.set(e.to.id,e.to);});
+ const nodes=new Map();edges.forEach(e=>{if(!nodes.has(e.from.id)||e.from.label!==e.from.id)nodes.set(e.from.id,e.from);if(!nodes.has(e.to.id)||e.to.label!==e.to.id)nodes.set(e.to.id,e.to);});
  const list=[...nodes.values()],horizontal=direction==="LR"||direction==="RL",cols=horizontal?list.length:1,rows=horizontal?1:list.length,w=Math.max(360,cols*190+50),h=Math.max(180,rows*105+55),positions=new Map();
  list.forEach((n,i)=>positions.set(n.id,{x:horizontal?35+i*190:w/2-75,y:horizontal?55:25+i*105}));
  let body='<defs><marker id="la2-arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#16845b"/></marker></defs>';
