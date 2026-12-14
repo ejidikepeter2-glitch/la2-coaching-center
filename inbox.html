@@ -187,26 +187,31 @@ body{background:var(--la2-bg,#f4f6f8)!important}.wrap{max-width:1200px;padding:0
 .call-stage{z-index:0;}
 @media(max-width:720px){.call-screen{padding:16px 14px 0;}.call-top{padding-top:max(10px,env(safe-area-inset-top));}.call-controls{padding-bottom:max(24px,env(safe-area-inset-bottom));}.call-info .avatar{width:112px;height:112px;}}
 
-.la2-quiz{margin:14px 0;padding:16px;border:1px solid var(--la2-border,#d8e1e8);border-radius:18px;background:var(--la2-card,#fff);color:var(--la2-text,#17212b);width:100%;box-sizing:border-box;overflow:hidden}
+.la2-quiz{margin:14px 0;padding:clamp(13px,3vw,20px);border:1px solid var(--la2-border,#d8e1e8);border-radius:18px;background:var(--la2-card,#fff);color:var(--la2-text,#17212b);width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow:hidden}
 .la2-quiz-heading{padding:4px 2px 14px;border-bottom:1px solid var(--la2-border,#d8e1e8);margin-bottom:12px}
 .la2-quiz-kicker{font-size:11px;font-weight:800;letter-spacing:.1em;color:var(--la2-accent,#16845b)}
-.la2-quiz-heading h3{font-size:20px;line-height:1.3;margin:7px 0}
-.la2-quiz-heading p{font-size:13px;line-height:1.55;margin:0;color:var(--la2-muted,#66727d)}
+.la2-quiz-heading h3{font-size:clamp(18px,4vw,21px);line-height:1.3;margin:7px 0;overflow-wrap:anywhere}
+.la2-quiz-heading p{font-size:13px;line-height:1.6;margin:0;color:var(--la2-muted,#66727d);overflow-wrap:anywhere}
 .la2-quiz-count{display:inline-block;margin-top:10px;font-size:12px;font-weight:700;color:var(--la2-muted,#66727d)}
-.la2-quiz-question{padding:14px 2px;border-bottom:1px solid var(--la2-border,#e3e9ee)}
-.la2-quiz-question h4{display:flex;align-items:flex-start;gap:10px;font-size:15px;line-height:1.5;margin:0 0 12px}
-.la2-quiz-number{flex:0 0 26px;height:26px;border-radius:9px;display:grid;place-items:center;background:var(--la2-soft,#e9f4ef);color:var(--la2-accent,#16845b);font-size:12px}
-.la2-quiz-options{display:grid;gap:8px}
-.la2-quiz-option{display:flex;align-items:flex-start;gap:10px;padding:11px 12px;border:1px solid var(--la2-border,#d8e1e8);border-radius:12px;background:var(--la2-surface,#f8fafb);font-size:14px;line-height:1.45;cursor:pointer}
-.la2-quiz-option input{margin:3px 0 0;accent-color:var(--la2-accent,#16845b);flex:0 0 auto}
+.la2-quiz-question{padding:16px 2px;border-bottom:1px solid var(--la2-border,#e3e9ee);min-width:0}
+.la2-quiz-question h4{display:grid;grid-template-columns:28px minmax(0,1fr);align-items:start;gap:10px;font-size:15px;line-height:1.55;margin:0 0 13px;min-width:0}
+.la2-quiz-question-text{min-width:0;overflow-wrap:anywhere}
+.la2-quiz-number{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:var(--la2-soft,#e9f4ef);color:var(--la2-accent,#16845b);font-size:12px}
+.la2-quiz-options{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;min-width:0}
+.la2-quiz-option{display:grid;grid-template-columns:18px minmax(0,1fr);align-items:start;gap:10px;width:100%;min-width:0;padding:12px;border:1px solid var(--la2-border,#d8e1e8);border-radius:12px;background:var(--la2-surface,#f8fafb);font-size:14px;line-height:1.5;cursor:pointer;overflow-wrap:anywhere}
+.la2-quiz-option input{width:16px;height:16px;margin:2px 0 0;accent-color:var(--la2-accent,#16845b)}
+.la2-quiz-option span{min-width:0;overflow-wrap:anywhere}
 .la2-quiz-option.is-correct{border-color:#16845b;background:#eaf7ef}
 .la2-quiz-option.is-wrong{border-color:#c64c4c;background:#fff0f0}
-.la2-quiz-feedback{margin-top:9px;padding:10px 12px;border-radius:10px;background:var(--la2-soft,#eef4f1);font-size:13px;line-height:1.55}
-.la2-quiz-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding-top:14px}
-.la2-quiz-actions button{border:0;border-radius:11px;padding:11px 15px;font-weight:750;cursor:pointer}
+.la2-quiz-feedback{margin-top:10px;padding:11px 12px;border-radius:10px;background:var(--la2-soft,#eef4f1);font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+.la2-quiz-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding-top:15px}
+.la2-quiz-actions button{min-height:42px;border:0;border-radius:11px;padding:11px 16px;font-weight:750;cursor:pointer}
 .la2-quiz-submit{background:var(--la2-accent,#16845b);color:white}
 .la2-quiz-reset{background:var(--la2-soft,#e9f4ef);color:var(--la2-text,#17212b)}
 .la2-quiz-result{font-size:14px;font-weight:800}
+.la2-quiz-error{border-color:#d6a64c;background:var(--la2-card,#fff)}
+.la2-quiz-error p{margin:8px 0 0;line-height:1.55}
+@media(min-width:640px){.la2-quiz{padding:22px}.la2-quiz-options{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
   <script type="module" src="./auth-guard.js"></script>
 </head>
@@ -283,15 +288,36 @@ function normalizeMermaidSource(language,lines){
  if(lang==="graph"&&!/^(graph|flowchart|xychart-beta)\b/i.test(source))source="flowchart TD\n"+source;
  return source;
 }
+function parseLa2Quiz(raw){
+ let source=String(raw||"").replace(/^\uFEFF/,"").trim();
+ const marker=source.match(/LA2_QUIZ\s*:/i);
+ if(marker)source=source.slice(marker.index+marker[0].length).trim();
+ source=source.replace(/^\x60{3}(?:json)?\s*/i,"").replace(/\s*\x60{3}\s*$/,"").trim();
+ const start=source.indexOf("{");if(start<0)return null;
+ let depth=0,inString=false,escaped=false,end=-1;
+ for(let i=start;i<source.length;i++){
+  const ch=source[i];
+  if(inString){if(escaped)escaped=false;else if(ch==="\\")escaped=true;else if(ch==='"')inString=false;continue;}
+  if(ch==='"'){inString=true;continue;}
+  if(ch==="{")depth++;else if(ch==="}"&&--depth===0){end=i+1;break;}
+ }
+ if(end<0)return null;
+ try{
+  const quiz=JSON.parse(source.slice(start,end));
+  if(!quiz||!Array.isArray(quiz.questions)||!quiz.questions.length||quiz.questions.length>20)return null;
+  const questions=quiz.questions.map(q=>({...q,answerIndex:Number(q?.answerIndex)}));
+  if(questions.some(q=>!q||typeof q.question!=="string"||!q.question.trim()||!Array.isArray(q.options)||q.options.length!==4||q.options.some(v=>typeof v!=="string")||!Number.isInteger(q.answerIndex)||q.answerIndex<0||q.answerIndex>3))return null;
+  return {...quiz,questions};
+ }catch{return null;}
+}
 function renderInteractiveQuiz(raw){
- const match=String(raw||"").match(/^\s*LA2_QUIZ:\s*([\s\S]*)$/);
- if(!match)return "";
- let quiz;try{quiz=JSON.parse(match[1]);}catch{return "";}
- if(!quiz||!Array.isArray(quiz.questions)||!quiz.questions.length||quiz.questions.length>20)return "";
- if(quiz.questions.some(q=>!q||typeof q.question!=="string"||!Array.isArray(q.options)||q.options.length!==4||!Number.isInteger(q.answerIndex)||q.answerIndex<0||q.answerIndex>3))return "";
+ const source=String(raw||"");
+ const hasQuizMarker=/LA2_QUIZ\s*:/i.test(source);
+ const quiz=parseLa2Quiz(source);
+ if(!quiz)return hasQuizMarker?'<div class="la2-quiz la2-quiz-error"><strong>Quiz format needs a refresh.</strong><p>LA2 received the quiz, but could not read its question data. Please ask LA2 to generate the quiz again.</p></div>':"";
  const id="la2quiz-"+Date.now()+"-"+Math.random().toString(36).slice(2,8);
- const questions=quiz.questions.map((q,i)=>'<section class="la2-quiz-question" data-question-index="'+i+'"><h4><span class="la2-quiz-number">'+(i+1)+'</span>'+safe(q.question)+'</h4><div class="la2-quiz-options">'+q.options.map((option,j)=>'<label class="la2-quiz-option" data-option-index="'+j+'"><input type="radio" name="'+id+'-q'+i+'" value="'+j+'"><span>'+safe(option)+'</span></label>').join("")+'</div><div class="la2-quiz-feedback" hidden></div></section>').join("");
- return '<div class="la2-quiz" data-quiz-id="'+id+'" data-quiz-answers="'+safe(JSON.stringify(quiz.questions.map(q=>({answerIndex:q.answerIndex,explanation:String(q.explanation||"").slice(0,1000)}))))+'"><div class="la2-quiz-heading"><span class="la2-quiz-kicker">LA2 PRACTICE QUIZ</span><h3>'+safe(quiz.title||"Topic practice quiz")+'</h3><p>'+safe(quiz.description||"Choose the best answer for each question, then submit to see your score and explanations.")+'</p><span class="la2-quiz-count">'+quiz.questions.length+' questions</span></div>'+questions+'<div class="la2-quiz-actions"><button type="button" class="la2-quiz-submit" data-quiz-submit>Submit answers</button><button type="button" class="la2-quiz-reset" data-quiz-reset hidden>Try again</button><span class="la2-quiz-result" aria-live="polite"></span></div></div>';
+ const questions=quiz.questions.map((q,i)=>'<section class="la2-quiz-question" data-question-index="'+i+'"><h4><span class="la2-quiz-number">'+(i+1)+'</span><span class="la2-quiz-question-text">'+safe(q.question)+'</span></h4><div class="la2-quiz-options">'+q.options.map((option,j)=>'<label class="la2-quiz-option" data-option-index="'+j+'"><input type="radio" name="'+id+'-q'+i+'" value="'+j+'"><span>'+safe(option)+'</span></label>').join("")+'</div><div class="la2-quiz-feedback" hidden></div></section>').join("");
+ return '<div class="la2-quiz" data-quiz-id="'+id+'" data-quiz-answers="'+safe(JSON.stringify(quiz.questions.map(q=>({answerIndex:q.answerIndex,explanation:String(q.explanation||"").slice(0,1000)}))))+'"><div class="la2-quiz-heading"><span class="la2-quiz-kicker">LA2 PRACTICE QUIZ</span><h3>'+safe(quiz.title||"Topic practice quiz")+'</h3><p>'+safe(quiz.description||"Choose one answer for each question, then submit to see your score and explanations.")+'</p><span class="la2-quiz-count">'+quiz.questions.length+' questions</span></div>'+questions+'<div class="la2-quiz-actions"><button type="button" class="la2-quiz-submit" data-quiz-submit>Submit answers</button><button type="button" class="la2-quiz-reset" data-quiz-reset hidden>Try again</button><span class="la2-quiz-result" aria-live="polite"></span></div></div>';
 }
 function formatAIMessage(text){
  const interactiveQuiz=renderInteractiveQuiz(text);if(interactiveQuiz)return interactiveQuiz;
@@ -610,16 +636,50 @@ function detectSpeechLanguage(text){
  let best="",score=0;for(const [lang,re] of clues){const n=(t.match(re)||[]).length;if(n>score){score=n;best=lang;}}if(score>=2)return best;
  return (document.documentElement.lang||navigator.language||"en").split("-")[0].toLowerCase();
 }
-function chooseLanguageVoice(lang){
- const voices=window.speechSynthesis?.getVoices?.()||[],exact=voices.filter(v=>(v.lang||"").toLowerCase()===lang.toLowerCase()),same=voices.filter(v=>(v.lang||"").toLowerCase().split("-")[0]===lang.toLowerCase().split("-")[0]),pool=exact.length?exact:same;
- return pool.find(v=>/natural|neural|premium|google/i.test(v.name))||pool[0]||null;
+function chooseLanguageVoice(lang,voices){
+ const list=voices||window.speechSynthesis?.getVoices?.()||[],base=String(lang||"en").toLowerCase().split("-")[0];
+ const exact=list.filter(v=>(v.lang||"").toLowerCase()===String(lang||"").toLowerCase());
+ const same=list.filter(v=>(v.lang||"").toLowerCase().split("-")[0]===base);
+ const pool=exact.length?exact:same;
+ return pool.sort((a,b)=>{
+  const rank=v=>(/natural|neural|premium|enhanced/i.test(v.name||"")?4:0)+(/google/i.test(v.name||"")?3:0)+(v.default?2:0)+(v.localService?1:0);
+  return rank(b)-rank(a);
+ })[0]||null;
 }
-function speakAIAnswer(raw,button){
+function waitForSpeechVoices(){
+ return new Promise(resolve=>{
+  const synth=window.speechSynthesis,existing=synth.getVoices();if(existing.length){resolve(existing);return;}
+  let finished=false;const done=()=>{if(finished)return;finished=true;try{synth.removeEventListener?.("voiceschanged",done);}catch{}resolve(synth.getVoices()||[]);};
+  try{synth.addEventListener?.("voiceschanged",done,{once:true});}catch{}
+  setTimeout(done,900);
+ });
+}
+function speechChunks(text){
+ const chunks=[];
+ for(const paragraph of String(text||"").split(/\n+/).map(x=>x.trim()).filter(Boolean)){
+  const sentences=paragraph.match(/[^.!?。！？؟]+[.!?。！？؟]*/gu)||[paragraph];let part="";
+  for(const sentence of sentences){
+   const next=(part+" "+sentence).trim();
+   if(part&&next.length>260){chunks.push(part);part=sentence.trim();}else part=next;
+  }
+  if(part)chunks.push(part);
+ }
+ return chunks.length?chunks:[String(text||"").trim()];
+}
+async function speakAIAnswer(raw,button){
  if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){$("status").textContent="Read aloud is not supported by this browser.";return;}
  const spoken=aiSpeechText(raw);if(!spoken)return;
- speechSynthesis.cancel();const lang=detectSpeechLanguage(spoken),voice=chooseLanguageVoice(lang),parts=spoken.match(/[^.!?;:]+[.!?;:]*/g)||[spoken],queue=parts.map(x=>x.trim()).filter(Boolean);let n=0;
- const next=()=>{if(n>=queue.length){button.textContent="🔊 Listen";button.onclick=null;return;}const u=new SpeechSynthesisUtterance(queue[n++]);u.lang=voice?.lang||lang;if(voice)u.voice=voice;u.rate=.86;u.pitch=1;u.volume=1;u.onend=next;u.onerror=()=>{button.textContent="🔊 Listen";button.onclick=null;$("status").textContent="Audio stopped. Check that your phone has a text-to-speech voice installed for "+lang+".";};speechSynthesis.speak(u);};
- button.textContent="⏹ Stop";button.onclick=()=>{speechSynthesis.cancel();button.textContent="🔊 Listen";button.onclick=null;};next();
+ const synth=window.speechSynthesis;synth.cancel();const lang=detectSpeechLanguage(spoken);
+ button.textContent="⏳ Preparing voice…";
+ const voices=await waitForSpeechVoices();const voice=chooseLanguageVoice(lang,voices),queue=speechChunks(spoken);let n=0,stopped=false;
+ const reset=()=>{button.textContent="🔊 Listen";button.onclick=null;};
+ const next=()=>{if(stopped)return;if(n>=queue.length){reset();return;}
+  const utterance=new SpeechSynthesisUtterance(queue[n++]);utterance.lang=voice?.lang||lang;if(voice)utterance.voice=voice;
+  utterance.rate=0.96;utterance.pitch=1;utterance.volume=1;utterance.onend=next;
+  utterance.onerror=()=>{if(stopped)return;reset();$("status").textContent="Audio stopped. Check that your phone has a speech voice installed for "+lang+".";};
+  synth.speak(utterance);
+ };
+ button.textContent="⏹ Stop";button.onclick=()=>{stopped=true;synth.cancel();reset();};next();
 }
 $("messages").addEventListener("click",async e=>{
  const quizSubmit=e.target.closest("[data-quiz-submit]");
