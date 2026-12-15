@@ -23,7 +23,7 @@ export default async function handler(req, res) {
     const appCertificate = process.env.AGORA_APP_CERTIFICATE;
     if (!appId || !appCertificate) return res.status(500).json({ error: "Missing AGORA_APP_ID or AGORA_APP_CERTIFICATE" });
     const channelName = String(req.query.channelName || "LA2-Live-Classroom").trim();
-    if (!/^[A-Za-z0-9_-]{1,64}$/.test(channelName)) return res.status(400).json({ error: "Invalid live-class channel." });
+    if (!channelName || channelName.length > 64 || /[\u0000-\u001f]/.test(channelName)) return res.status(400).json({ error: "Invalid live-class channel." });
     const uid = 0, role = RtcRole.PUBLISHER, expirationInSeconds = 7200;
     const currentTimestamp = Math.floor(Date.now() / 1000);
     const privilegeExpiredTs = currentTimestamp + expirationInSeconds;
