@@ -66,7 +66,7 @@
     settings:'<circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.6.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.6-.9l-1.7.7-1.4-2.4 1.4-1.1a8 8 0 0 1 0-1.8L6.1 12l1.4-2.4 1.7.7a8 8 0 0 1 1.6-.9l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.6.9l1.7-.7 1.4 2.4-1.4 1.1a8 8 0 0 1-.1 1.9Z"/>'
   };
   function svg(name){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+(icons[name]||icons.arrow)+'</svg>'}
-  function setMode(mode){document.documentElement.dataset.theme=mode;const themeMeta=document.querySelector('meta[name="theme-color"]');if(themeMeta)themeMeta.setAttribute("content",mode==="dark"?"#101715":"#f3f6f4");try{localStorage.setItem(key,mode)}catch(e){};document.querySelectorAll(".la2-theme-toggle").forEach(b=>{const next=mode==="dark"?"light":"dark";b.innerHTML=svg(next==="dark"?"moon":"sun");b.removeAttribute("title");b.setAttribute("aria-label",b.title);});}
+  function setMode(mode){document.documentElement.dataset.theme=mode;const themeMeta=document.querySelector('meta[name="theme-color"]');if(themeMeta)themeMeta.setAttribute("content",mode==="dark"?"#101715":"#f3f6f4");try{localStorage.setItem(key,mode)}catch(e){};document.querySelectorAll(".la2-theme-toggle").forEach(b=>{const next=mode==="dark"?"light":"dark";b.innerHTML=svg(next==="dark"?"moon":"sun");b.removeAttribute("title");b.setAttribute("aria-label","Switch to "+next+" mode");});}
   let initial="light";try{initial=localStorage.getItem(key)|| (matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}catch(e){}if(!isAuthPage)setMode(initial);else document.documentElement.removeAttribute("data-theme");
   function addUniversalHeader(){
     if(isAuthPage||document.querySelector("header")||document.querySelector(".social-header")||document.querySelector(".la2-global-header")||!document.body)return;
@@ -98,54 +98,11 @@
       b.addEventListener("click",()=>setMode(document.documentElement.dataset.theme==="dark"?"light":"dark"));
     });
   }
-  function addButtonIcons(root){
-    const rules=[
-      [/sign out|log out|logout/i,"logout"],[/refresh|reload|sync|try again/i,"refresh"],
-      [/send|publish|notify|submit|post/i,"send"],[/clear|delete|remove|recently deleted/i,"trash"],
-      [/new chat|new lesson|add friend|add student|add member|add/i,"userPlus"],
-      [/edit|change|update|manage profile/i,"edit"],[/message|inbox|chat|reply/i,"message"],[/share|forward/i,"external"],[/copy|duplicate/i,"copy"],[/listen|read aloud|play audio/i,"volume"],
-      [/report|flag/i,"flag"],[/archive/i,"archive"],[/restore|unarchive/i,"refresh"],
-      [/accept|approve|complete|reviewed|mark .*complete/i,"check"],[/decline|cancel|close|back|leave/i,"x"],
-      [/search|find|filter/i,"search"],[/photo|picture|image|camera/i,"camera"],
-      [/save|publish resource|save question/i,"save"],[/upload|attach|resource/i,"upload"],
-      [/profile|account|student|friend|people|community|group|tutor/i,"user"],
-      [/call|phone|voice/i,"phone"],[/video|camera on|join video/i,"video"],[/mute|microphone/i,"mic"],
-      [/show|view|open|read|preview|details|result/i,"eye"],[/restrict|ban|block|unban|lift/i,"shield"],
-      [/saved|bookmark|favourite|favorite/i,"bookmark"],[/start|enter|launch|take cbt|exam|assessment/i,"play"],
-      [/class|lesson|library|book/i,"book"],[/ai tutor|assistant/i,"bot"],[/settings/i,"settings"],
-      [/home/i,"home"],[/logout/i,"logout"],[/show more/i,"chevron"],[/menu|actions|more/i,"more"],
-      [/sign in|continue/i,"arrow"]
-    ];
-    const nodes=(root||document).querySelectorAll("button,.btn,.nav-link,.card-link,[role=button]");
-    nodes.forEach(el=>{
-      if(el.classList.contains("la2-theme-toggle")||el.dataset.la2IconAdded==="yes")return;
-      const raw=(el.getAttribute("aria-label")||el.textContent||"").replace(/\s+/g," ").trim();
-      if(!raw)return;
-      const label=raw.replace(/^[+＋←→✓✕×•·\s]+/,"").replace(/[↗→]+$/,"").trim()||raw;
-      const match=rules.find(([re])=>re.test(label));
-      if(!match)return;
-      if(!el.querySelector(".la2-icon,svg,i,[data-lucide],[class*='icon'],[class*='Icon']")){
-        const icon=document.createElement("span");icon.className="la2-icon";icon.setAttribute("aria-hidden","true");icon.innerHTML=svg(match[1]);el.prepend(icon);
-      }
-      el.dataset.la2IconAdded="yes";
-      if(!el.hasAttribute("aria-label"))el.setAttribute("aria-label",label);
-      el.removeAttribute("title");
-      el.classList.add("la2-icon-only");
-    });
+  // Preserve each page's own button and navigation design. The previous
+  // global icon enhancer changed links and buttons into fixed-size icon tiles,
+  // hiding labels and breaking the inbox and mobile navigation layouts.
+  function removeTooltips(root){
+    (root||document).querySelectorAll("button[title],.la2-theme-toggle[title]").forEach(el=>el.removeAttribute("title"));
   }
-  function removeTooltips(root){(root||document).querySelectorAll("[title]").forEach(el=>el.removeAttribute("title"));}
-  function watchDynamicButtons(){
-    if(!document.body||window.__la2IconObserver)return;
-    window.__la2IconObserver=new MutationObserver(records=>records.forEach(record=>{
-      if(record.type==="attributes"&&record.target.hasAttribute("title")){record.target.removeAttribute("title");return;}
-      record.addedNodes.forEach(node=>{
-        if(node.nodeType!==1)return;
-        removeTooltips(node);
-        if(node.matches&&node.matches("button,.btn,.nav-link,.card-link,[role=button]"))addButtonIcons(node.parentElement||document);
-        else if(node.querySelectorAll)addButtonIcons(node);
-      });
-    }));
-    window.__la2IconObserver.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["title"]});
-  }
-  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>{if(!isAuthPage){removeTooltips();addUniversalHeader();addThemeControl();bindThemeToggles();addButtonIcons();watchDynamicButtons()}});else if(!isAuthPage){removeTooltips();addUniversalHeader();addThemeControl();bindThemeToggles();addButtonIcons();watchDynamicButtons()}
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>{if(!isAuthPage){removeTooltips();addUniversalHeader();addThemeControl();bindThemeToggles()}});else if(!isAuthPage){removeTooltips();addUniversalHeader();addThemeControl();bindThemeToggles()}
 })();
