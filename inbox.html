@@ -652,9 +652,21 @@ async function renderMermaidDiagrams(root=$("messages")){
    const first=source.split("\n").find(line=>line.trim()&&!line.trim().startsWith("%%"))||"";
    if(!/^(flowchart|graph|sequenceDiagram|classDiagram|stateDiagram(?:-v2)?|erDiagram|journey|gantt|pie|mindmap|timeline|quadrantChart|xychart-beta|block-beta|sankey-beta|gitGraph|requirementDiagram)\b/i.test(first.trim()))throw new Error("Unsupported diagram type");
    const result=await window.mermaid.render("la2-mermaid-"+(++la2MermaidCounter),source);
-   host.innerHTML=result.svg;if(result.bindFunctions)result.bindFunctions(host);
+   // Mermaid 10 may resolve with an SVG containing its own syntax-error graphic.
+   // Detect that result before injecting it into a learner's chat.
+   const renderedSvg=String(result?.svg||"");
+   if(/Syntax error in text|mermaid version|error-icon/i.test(renderedSvg)){
+    if(!renderNativeStudyDiagram(host,source)){figure.remove();continue;}
+    figure.dataset.rendered="native";continue;
+   }
+   host.innerHTML=renderedSvg;if(result.bindFunctions)result.bindFunctions(host);
    host.setAttribute("role","img");host.setAttribute("aria-label","Illustrated study diagram");figure.dataset.rendered="true";
-  }catch(error){console.warn("LA2 diagram render skipped",error);if(!renderNativeStudyDiagram(host,source))host.innerHTML='<div class="ai-mermaid-fallback" role="note">This diagram could not be displayed. The written explanation is still available.</div>';figure.dataset.rendered=host.querySelector("svg")?"native":"fallback";}
+  }catch(error){
+   console.warn("LA2 diagram render skipped",error);
+   // Remove only an unrecoverable diagram; keep the written tutor answer.
+   if(renderNativeStudyDiagram(host,source)){figure.dataset.rendered="native";}
+   else{figure.remove();}
+  }
  }
 }
 function renderMathInMessages(){renderMermaidDiagrams($("messages"));if(applyLa2Math())return;loadLa2Math().then(ok=>{if(ok)requestAnimationFrame(()=>applyLa2Math());});}
