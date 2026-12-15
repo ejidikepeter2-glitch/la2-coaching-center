@@ -495,8 +495,7 @@
       if (!response.ok) throw new Error(result.error || "Could not verify account status. Please try again.");
       if (result.blocked) {
         if (user) await signOut(auth).catch(()=>{});
-        showMessage(result.message || "This account is currently restricted.");
-        return false;
+        throw new Error(result.message || "This account or device is currently restricted.");
       }
       if (user) {
         const token=await user.getIdToken();
@@ -647,7 +646,7 @@
           if (password.length < 8 || !/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/[0-9]/.test(password)) throw new Error("Use at least 8 characters with uppercase, lowercase and a number.");
           if (password !== confirmPassword) throw new Error("Your passwords do not match.");
           if (!acceptTermsInput.checked) throw new Error("Please confirm the student account agreement before continuing.");
-          if (!(await checkAccountModeration(email))) throw new Error("This account or device is currently restricted.");
+          await checkAccountModeration(email);
           const cred = await createUserWithEmailAndPassword(auth, email, password);
           await updateProfile(cred.user, { displayName: name });
           const profileData = {uid:cred.user.uid,displayName:name,role:"student",school:schoolNameInput.value.trim(),classLevel:classLevelInput.value.trim(),subjects:subjectInterestsInput.value.split(",").map(x=>x.trim()).filter(Boolean).slice(0,12),profileVisible:true,showOnlineStatus:false,allowFriendRequests:true,photoURL:"",updatedAt:serverTimestamp()};
@@ -656,10 +655,10 @@
         } else {
           if (!(await checkAccountModeration(email))) throw new Error("This account or device is currently restricted.");
           const credential = await signInWithEmailAndPassword(auth, email, password);
-          if (!(await checkAccountModeration(email,credential.user))) throw new Error("This account is currently restricted.");
+          await checkAccountModeration(email,credential.user);
         }
 
-        if (auth.currentUser && !(await checkAccountModeration(auth.currentUser.email,auth.currentUser))) throw new Error("This account is currently restricted.");
+        if (auth.currentUser) await checkAccountModeration(auth.currentUser.email,auth.currentUser);
         goToApp(auth.currentUser);
       } catch (err) {
         showMessage(err.message.replace("Firebase: ", ""));
