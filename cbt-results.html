@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en" data-require-role="tutor">
+<head>
+  <script type="module" src="./auth-guard.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>CBT Results • LA2 Tutor</title>
+  <link rel="stylesheet" href="./theme.css">
+  <style>
+    :root{--r-bg:var(--la2-bg,#f3f6f4);--r-panel:var(--la2-panel,#fff);--r-soft:var(--la2-panel-soft,#f8faf9);--r-text:var(--la2-text,#17231e);--r-muted:var(--la2-muted,#64756d);--r-line:var(--la2-line,rgba(15,61,40,.14));--r-accent:var(--la2-accent,#16845b);--r-shadow:var(--la2-shadow,0 12px 34px rgba(25,55,40,.08))}
+    *{box-sizing:border-box}body{margin:0;padding:clamp(12px,2.5vw,26px);background:var(--r-bg);color:var(--r-text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+    .page{max-width:1250px;margin:auto}.panel{background:var(--r-panel);border:1px solid var(--r-line);border-radius:20px;padding:clamp(15px,2.5vw,24px);box-shadow:var(--r-shadow);margin-bottom:16px}
+    .top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.eyebrow{font-size:.7rem;letter-spacing:.14em;font-weight:850;color:var(--r-accent);text-transform:uppercase}
+    h1{font-size:clamp(1.45rem,4vw,2rem);letter-spacing:-.04em;margin:5px 0}.sub{color:var(--r-muted);line-height:1.55;margin:5px 0 0;font-size:.9rem}
+    .actions{display:flex;gap:8px;flex-wrap:wrap}.btn{border:1px solid var(--r-line);border-radius:11px;padding:10px 14px;background:var(--r-soft);color:var(--r-text);font-weight:750;text-decoration:none;cursor:pointer;font:inherit;font-size:.85rem}.btn.primary{background:var(--r-accent);color:#fff;border-color:var(--r-accent)}.btn:disabled{opacity:.55;cursor:wait}
+    .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin-top:18px}.stat{padding:14px;border:1px solid var(--r-line);background:var(--r-soft);border-radius:15px;min-width:0}.stat span{display:block;color:var(--r-muted);font-size:.75rem;font-weight:700}.stat strong{display:block;font-size:1.55rem;letter-spacing:-.04em;margin-top:5px;font-variant-numeric:tabular-nums}.stat small{color:var(--r-muted);font-size:.7rem}
+    .filters{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(160px,.8fr) minmax(150px,.7fr);gap:10px;align-items:end;margin-top:14px}.field label{display:block;font-size:.74rem;font-weight:750;color:var(--r-muted);margin:0 0 5px}.field input,.field select{width:100%;min-width:0;border:1px solid var(--r-line);border-radius:11px;padding:11px 12px;background:var(--r-soft);color:var(--r-text);font:inherit;font-size:.88rem}
+    .result-count{font-size:.8rem;color:var(--r-muted);margin:14px 0 8px}.table-wrap{overflow:auto;border:1px solid var(--r-line);border-radius:14px;background:var(--r-panel)}table{width:100%;border-collapse:collapse;min-width:850px;font-size:.82rem}th,td{text-align:left;padding:12px 13px;border-bottom:1px solid var(--r-line);vertical-align:middle}th{background:var(--r-soft);color:var(--r-muted);font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;white-space:nowrap}tbody tr:last-child td{border-bottom:0}tbody tr:hover{background:var(--r-soft)}
+    .student{display:flex;align-items:center;gap:9px;min-width:170px}.avatar{width:37px;height:37px;border-radius:12px;object-fit:cover;background:color-mix(in srgb,var(--r-accent) 14%,var(--r-panel));display:grid;place-items:center;color:var(--r-accent);font-weight:850;flex:none}.student strong{display:block;max-width:180px;overflow-wrap:anywhere}.muted{color:var(--r-muted);font-size:.73rem;margin-top:3px}.score{font-weight:850;white-space:nowrap;font-variant-numeric:tabular-nums}.pill{display:inline-flex;padding:5px 9px;border-radius:999px;background:color-mix(in srgb,var(--r-accent) 12%,var(--r-panel));color:var(--r-accent);font-size:.7rem;font-weight:800;white-space:nowrap}.details{margin-top:8px}.details summary{cursor:pointer;color:var(--r-accent);font-weight:750;font-size:.76rem}.detail-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:10px}.detail{padding:10px;border:1px solid var(--r-line);border-radius:10px;background:var(--r-soft);min-width:0}.detail span{display:block;color:var(--r-muted);font-size:.68rem}.detail strong{display:block;margin-top:3px;font-size:.8rem;overflow-wrap:anywhere}.subjects{display:flex;gap:5px;flex-wrap:wrap}.subject{background:var(--r-soft);border:1px solid var(--r-line);border-radius:8px;padding:4px 7px;font-size:.7rem;white-space:nowrap}.empty,.notice{padding:22px;text-align:center;color:var(--r-muted);border:1px dashed var(--r-line);border-radius:13px;line-height:1.5}.notice.error{color:#b42318}.loading{opacity:.7}
+    @media(max-width:760px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.filters{grid-template-columns:1fr 1fr}.filters .field:first-child{grid-column:1/-1}.detail-grid{grid-template-columns:1fr 1fr}}
+    @media(max-width:420px){.stats{gap:8px}.stat{padding:11px}.stat strong{font-size:1.3rem}.filters{grid-template-columns:1fr}.filters .field:first-child{grid-column:auto}.detail-grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<main class="page">
+  <section class="panel">
+    <div class="top">
+      <div><div class="eyebrow">LA2 Coaching Center • Tutor workspace</div><h1>CBT Student Results</h1><p class="sub">A complete record of submitted CBT exams, student performance and subject scores.</p></div>
+      <div class="actions"><a class="btn" href="./admin.html">← Admin dashboard</a><button class="btn primary" id="refreshBtn" type="button">↻ Refresh results</button></div>
+    </div>
+    <div class="stats" aria-live="polite">
+      <div class="stat"><span>Total submissions</span><strong id="totalCount">—</strong><small>All saved CBT attempts</small></div>
+      <div class="stat"><span>Unique students</span><strong id="studentCount">—</strong><small>Based on student account ID</small></div>
+      <div class="stat"><span>Average score</span><strong id="averageScore">—</strong><small>Out of 400</small></div>
+      <div class="stat"><span>Highest score</span><strong id="highestScore">—</strong><small>Out of 400</small></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="top"><div><strong>All exam submissions</strong><p class="sub">Search candidates, select an exam, or sort by performance.</p></div><button class="btn" id="exportBtn" type="button">Export CSV</button></div>
+    <div class="filters">
+      <div class="field"><label for="searchInput">Search student / candidate code</label><input id="searchInput" type="search" placeholder="Type a name or candidate code"></div>
+      <div class="field"><label for="examFilter">Filter by exam</label><select id="examFilter"><option value="">All exams</option></select></div>
+      <div class="field"><label for="sortFilter">Sort results</label><select id="sortFilter"><option value="newest">Newest first</option><option value="highest">Highest score</option><option value="lowest">Lowest score</option><option value="name">Student name A–Z</option></select></div>
+    </div>
+    <div id="resultCount" class="result-count" aria-live="polite">Loading submissions…</div>
+    <div id="resultsTableWrap" class="table-wrap loading">
+      <table>
+        <thead><tr><th>Student</th><th>Exam</th><th>Score</th><th>Percentage</th><th>Performance</th><th>Submitted</th></tr></thead>
+        <tbody id="resultsBody"><tr><td colspan="6">Loading results…</td></tr></tbody>
+      </table>
+    </div>
+    <div id="statusMessage" class="notice" style="margin-top:12px" role="status">Checking tutor access…</div>
+  </section>
+</main>
+<script type="module">
+  import { db, auth } from "./firebase-config.js";
+  import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+  import { collection, doc, getDoc, getDocs } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+  const $ = id => document.getElementById(id);
+  const safe = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+  let allResults = [];
+  let examTitles = {};
+
+  function dateValue(ts) {
+    if (ts && typeof ts.toDate === "function") return ts.toDate();
+    if (ts && typeof ts.seconds === "number") return new Date(ts.seconds * 1000);
+    if (ts instanceof Date) return ts;
+    return null;
+  }
+  function dateLabel(ts) {
+    const date = dateValue(ts);
+    return date && !Number.isNaN(date.getTime()) ? date.toLocaleString(undefined,{year:"numeric",month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"}) : "Date unavailable";
+  }
+  function scoreOf(r) { return Math.max(0,Math.min(400,Number(r.totalScore ?? r.score) || 0)); }
+  function percentOf(r) { return Math.round(scoreOf(r) / 4); }
+  function performance(score) {
+    return score >= 320 ? "Excellent" : score >= 260 ? "Very good" : score >= 200 ? "Good effort" : "Needs improvement";
+  }
+  function initials(name) { return String(name || "Student").trim().split(/\s+/).filter(Boolean).slice(0,2).map(p=>p[0].toUpperCase()).join("") || "S"; }
+
+  function updateStats(rows) {
+    $("totalCount").textContent = rows.length.toLocaleString();
+    $("studentCount").textContent = new Set(rows.map(r=>r.uid || r.studentCode || r.studentName).filter(Boolean)).size.toLocaleString();
+    const avg = rows.length ? Math.round(rows.reduce((sum,r)=>sum+scoreOf(r),0)/rows.length) : 0;
+    $("averageScore").textContent = rows.length ? String(avg) : "—";
+    $("highestScore").textContent = rows.length ? String(Math.max(...rows.map(scoreOf))) : "—";
+  }
+
+  function renderRows() {
+    const search = $("searchInput").value.trim().toLowerCase();
+    const exam = $("examFilter").value;
+    const sort = $("sortFilter").value;
+    let rows = allResults.filter(r => {
+      const d = r.candidateDetails || {};
+      const haystack = [r.studentName,r.studentCode,r.examCode,r.uid,d.phone,d.school,d.state].join(" ").toLowerCase();
+      return (!search || haystack.includes(search)) && (!exam || r.examCode === exam);
+    });
+    rows.sort((a,b) => {
+      if (sort === "highest") return scoreOf(b)-scoreOf(a);
+      if (sort === "lowest") return scoreOf(a)-scoreOf(b);
+      if (sort === "name") return String(a.studentName||"").localeCompare(String(b.studentName||""));
+      return (dateValue(b.submittedAt)?.getTime() || 0) - (dateValue(a.submittedAt)?.getTime() || 0);
+    });
+    updateStats(rows);
+    $("resultCount").textContent = rows.length + " submission" + (rows.length===1?"":"s") + " shown";
+    if (!rows.length) {
+      $("resultsBody").innerHTML = '<tr><td colspan="6"><div class="empty">No CBT submissions match these filters.</div></td></tr>';
+      return;
+    }
+    $("resultsBody").innerHTML = rows.map((r,index) => {
+      const d = r.candidateDetails || {};
+      const score = scoreOf(r), pct = percentOf(r);
+      const examCode = String(r.examCode || "Unknown exam");
+      const examName = examTitles[examCode] || examCode;
+      const subjects = Object.entries(r.subjectScores || {}).map(([name,value]) => '<span class="subject">'+safe(name)+': <b>'+safe(value)+'/100</b></span>').join("");
+      const photo = typeof d.photoUrl === "string" && /^https:\/\//i.test(d.photoUrl) ? '<img class="avatar" src="'+safe(d.photoUrl)+'" alt="" loading="lazy">' : '<span class="avatar">'+safe(initials(r.studentName))+'</span>';
+      const extra = [
+        ["Candidate code",r.studentCode || "Not recorded"],["Account ID",r.uid || "Not recorded"],
+        ["Phone",d.phone || "Not recorded"],["Age",d.age || "Not recorded"],["Gender",d.gender || "Not recorded"],
+        ["State",d.state || "Not recorded"],["School",d.school || "Not recorded"],["Submission type",r.submitReason || "Completed"]
+      ];
+      return '<tr><td><div class="student">'+photo+'<div><strong>'+safe(r.studentName || "Student")+'</strong><div class="muted">'+safe(r.studentCode || "No candidate code")+'</div></div></div><details class="details"><summary>View full student details</summary><div class="detail-grid">'+extra.map(([k,v])=>'<div class="detail"><span>'+safe(k)+'</span><strong>'+safe(v)+'</strong></div>').join("")+'</div></details></td><td><strong>'+safe(examName)+'</strong><div class="muted">'+safe(examCode)+'</div><details class="details"><summary>Subject breakdown</summary><div class="subjects" style="margin-top:8px">'+(subjects || '<span class="muted">No subject scores saved</span>')+'</div></details></td><td class="score">'+score+' / 400</td><td class="score">'+pct+'%</td><td><span class="pill">'+performance(score)+'</span></td><td>'+safe(dateLabel(r.submittedAt))+'</td></tr>';
+    }).join("");
+  }
+
+  async function loadResults() {
+    $("refreshBtn").disabled = true;
+    $("statusMessage").textContent = "Loading saved CBT submissions…";
+    $("resultsTableWrap").classList.add("loading");
+    try {
+      const snap = await getDocs(collection(db,"results"));
+      allResults = snap.docs.map(item => ({id:item.id,...item.data()}));
+      const codes = [...new Set(allResults.map(r=>String(r.examCode || "")).filter(Boolean))];
+      const titlePairs = await Promise.all(codes.map(async code => {
+        try { const exam = await getDoc(doc(db,"exams",code)); return [code,exam.exists() ? String(exam.data().title || code) : code]; }
+        catch (_) { return [code,code]; }
+      }));
+      examTitles = Object.fromEntries(titlePairs);
+      const previous = $("examFilter").value;
+      $("examFilter").innerHTML = '<option value="">All exams</option>'+codes.sort().map(code=>'<option value="'+safe(code)+'">'+safe(examTitles[code] || code)+' ('+safe(code)+')</option>').join("");
+      if (codes.includes(previous)) $("examFilter").value = previous;
+      renderRows();
+      $("statusMessage").textContent = allResults.length ? "Results loaded successfully. This page is visible to verified tutors only." : "No CBT submissions have been saved yet.";
+      $("statusMessage").className = "notice";
+    } catch (error) {
+      console.error("Unable to load tutor CBT results:",error);
+      $("statusMessage").textContent = "Could not load results: "+(error?.message || "Unknown error");
+      $("statusMessage").className = "notice error";
+      $("resultsBody").innerHTML = '<tr><td colspan="6">Results could not be loaded. Check tutor access and Firestore permissions.</td></tr>';
+    } finally {
+      $("refreshBtn").disabled = false;
+      $("resultsTableWrap").classList.remove("loading");
+    }
+  }
+
+  function exportCsv() {
+    const search = $("searchInput").value.trim().toLowerCase(), exam = $("examFilter").value;
+    const rows = allResults.filter(r => [r.studentName,r.studentCode,r.examCode,r.uid,r.candidateDetails?.phone,r.candidateDetails?.school].join(" ").toLowerCase().includes(search) && (!exam || r.examCode===exam));
+    const cols = ["Student name","Candidate code","Account UID","Exam title","Exam code","Score / 400","Percentage","Performance","Subject scores","Phone","Age","Gender","State","School","Submitted","Submission reason"];
+    const cell = v => '"'+String(v ?? "").replace(/"/g,'""')+'"';
+    const csv = [cols.map(cell).join(","),...rows.map(r=>[r.studentName,r.studentCode,r.uid,examTitles[r.examCode]||r.examCode,r.examCode,scoreOf(r),percentOf(r)+"%",performance(scoreOf(r)),Object.entries(r.subjectScores||{}).map(([k,v])=>k+": "+v+"/100").join("; "),r.candidateDetails?.phone,r.candidateDetails?.age,r.candidateDetails?.gender,r.candidateDetails?.state,r.candidateDetails?.school,dateLabel(r.submittedAt),r.submitReason].map(cell).join(","))].join("\r\n");
+    const url = URL.createObjectURL(new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"}));
+    const a = document.createElement("a"); a.href=url; a.download="LA2-CBT-Results.csv"; a.click(); URL.revokeObjectURL(url);
+  }
+
+  $("refreshBtn").addEventListener("click",loadResults);
+  $("searchInput").addEventListener("input",renderRows);
+  $("examFilter").addEventListener("change",renderRows);
+  $("sortFilter").addEventListener("change",renderRows);
+  $("exportBtn").addEventListener("click",exportCsv);
+
+  onAuthStateChanged(auth, async user => {
+    if (!user) { location.replace("login.html?next=cbt-results.html"); return; }
+    try {
+      const email = String(user.email || "").trim().toLowerCase();
+      const userSnap = await getDoc(doc(db,"users",user.uid));
+      const role = userSnap.exists() ? String(userSnap.data()?.role || "student").trim().toLowerCase() : "student";
+      if (email !== "peterejidike53@gmail.com" && role !== "tutor" && role !== "admin") {
+        location.replace("index.html"); return;
+      }
+      $("statusMessage").textContent = "Tutor access verified. Loading results…";
+      await loadResults();
+    } catch (error) {
+      console.error("Tutor verification failed:",error);
+      location.replace("index.html");
+    }
+  });
+</script>
+</body>
+</html>
