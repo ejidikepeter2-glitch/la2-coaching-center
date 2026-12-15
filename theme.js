@@ -36,6 +36,31 @@
     check:'<path d="m5 12 4 4L19 6"/>',
     play:'<path d="m7 4 14 8-14 8z"/>',
     arrow:'<path d="M5 12h14m-7-7 7 7-7 7"/>',
+    
+    edit:'<path d="m15 5 4 4M4 20l4.2-.8L19 8.4a2.1 2.1 0 0 0-3-3L5.2 16.2 4 20Z"/>',
+    message:'<path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 8.7 3.9a8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/>',
+    userPlus:'<path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M19 8v6m-3-3h6"/>',
+    userMinus:'<path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M16 11h6"/>',
+    user:'<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+    flag:'<path d="M4 22V4m0 0c6-4 10 4 16 0v12c-6 4-10-4-16 0"/>',
+    archive:'<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v12h14V8m-9 4h4"/>',
+    phone:'<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.4 19.4 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7l.4 2.8a2 2 0 0 1-.6 1.7L7.2 9.9a16 16 0 0 0 6 6l1.7-1.7a2 2 0 0 1 1.7-.6l2.8.4a2 2 0 0 1 1.6 2.9Z"/>',
+    video:'<rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3z"/>',
+    eye:'<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+    shield:'<path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/>',
+    bookmark:'<path d="M6 4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18l-6-4-6 4z"/>',
+    upload:'<path d="M12 16V4m-5 5 5-5 5 5"/><path d="M4 16v4h16v-4"/>',
+    external:'<path d="M14 3h7v7m0-7-11 11"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+    x:'<path d="m18 6-12 12M6 6l12 12"/>',
+    chevron:'<path d="m6 9 6 6 6-6"/>',
+    filter:'<path d="M4 5h16M7 12h10m-7 7h4"/>',
+    mic:'<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-4 0h8"/>',
+    cameraOff:'<path d="m2 2 20 20M10 5h2m4 2h1l4-3v14l-4-3h-1"/><path d="M5 7H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h11"/>',
+    more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+    ban:'<circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/>',
+    arrowLeft:'<path d="M19 12H5m7 7-7-7 7-7"/>',
+    save:'<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8M7 3v5h8"/>'
+,
     settings:'<circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.6.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.6-.9l-1.7.7-1.4-2.4 1.4-1.1a8 8 0 0 1 0-1.8L6.1 12l1.4-2.4 1.7.7a8 8 0 0 1 1.6-.9l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.6.9l1.7-.7 1.4 2.4-1.4 1.1a8 8 0 0 1-.1 1.9Z"/>'
   };
   function svg(name){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+(icons[name]||icons.arrow)+'</svg>'}
@@ -71,24 +96,48 @@
       b.addEventListener("click",()=>setMode(document.documentElement.dataset.theme==="dark"?"light":"dark"));
     });
   }
-  function addButtonIcons(){
+  function addButtonIcons(root){
     const rules=[
-      [/sign out|log out/i,"logout"],[/refresh|reload/i,"refresh"],[/send/i,"send"],[/clear|delete|remove/i,"trash"],[/new chat|new lesson|add/i,"plus"],[/photo|attach|upload/i,"camera"],[/search|filter/i,"search"],[/mark .*complete|save|publish|submit/i,"check"],[/start|enter|open|launch|preview|take cbt/i,"play"],[/home/i,"home"],[/online class|classroom|lesson/i,"book"],[/study room|peer|student/i,"users"],[/ai tutor|assistant/i,"bot"],[/cbt|exam|assessment/i,"file"]
+      [/sign out|log out|logout/i,"logout"],[/refresh|reload|sync|try again/i,"refresh"],
+      [/send|publish|notify|submit|post/i,"send"],[/clear|delete|remove|recently deleted/i,"trash"],
+      [/new chat|new lesson|add friend|add student|add member|add/i,"userPlus"],
+      [/edit|change|update|manage profile/i,"edit"],[/message|inbox|chat|reply/i,"message"],
+      [/report|flag/i,"flag"],[/archive/i,"archive"],[/restore|unarchive/i,"refresh"],
+      [/accept|approve|complete|reviewed|mark .*complete/i,"check"],[/decline|cancel|close|back|leave/i,"x"],
+      [/search|find|filter/i,"search"],[/photo|picture|image|camera/i,"camera"],
+      [/save|publish resource|save question/i,"save"],[/upload|attach|resource/i,"upload"],
+      [/profile|account|student|friend|people|community|group|tutor/i,"user"],
+      [/call|phone|voice/i,"phone"],[/video|camera on|join video/i,"video"],[/mute|microphone/i,"mic"],
+      [/show|view|open|read|preview|details|result/i,"eye"],[/restrict|ban|block|unban|lift/i,"shield"],
+      [/saved|bookmark|favourite|favorite/i,"bookmark"],[/start|enter|launch|take cbt|exam|assessment/i,"play"],
+      [/class|lesson|library|book/i,"book"],[/ai tutor|assistant/i,"bot"],[/settings/i,"settings"],
+      [/home/i,"home"],[/logout/i,"logout"],[/show more/i,"chevron"],[/menu|actions|more/i,"more"],
+      [/sign in|continue/i,"arrow"]
     ];
-    document.querySelectorAll("button,.btn,.nav-link,.card-link").forEach(el=>{
-      if(el.classList.contains("la2-theme-toggle")||el.dataset.la2IconAdded==="yes"||el.querySelector(".la2-icon,svg,i,[data-lucide],[class*=\"icon\"],[class*=\"Icon\"]"))return;
-      const visibleText=(el.textContent||"").trim();
-      const label=(el.getAttribute("aria-label")||el.getAttribute("title")||visibleText).trim();
-      // Do not add an SVG beside an existing glyph such as ⌕ or ☰.
-      if(!label||/\p{Extended_Pictographic}/u.test(label)||/^[+＋←→⌂♧▤▣▥◉◇ⓘ⚙✦×✕✓⌕☰☀☾]/u.test(visibleText)||(/^[^\p{L}\p{N}]+$/u.test(visibleText)&&[...visibleText].length<=3)||/^[+＋←→⌂♧▤▣▥◉◇ⓘ⚙✦×✕✓⌕☰☀☾]/u.test(label))return;
-      const match=rules.find(([re])=>re.test(label));if(!match)return;
-      const name=match[1];const icon=document.createElement("span");icon.className="la2-icon";icon.setAttribute("aria-hidden","true");icon.innerHTML=svg(name);el.prepend(icon);el.dataset.la2IconAdded="yes";
-      if(/^(sign out|log out|refresh|reload|send|clear chat|remove|delete|photo|attach|upload)$/i.test(label)){
-        el.classList.add("la2-icon-only");el.title=label;el.setAttribute("aria-label",label);
-        const textNodes=[...el.childNodes].filter(n=>n.nodeType===3&&n.textContent.trim());
-        textNodes.forEach(n=>{const span=document.createElement("span");span.className="la2-button-label";span.textContent=n.textContent;el.replaceChild(span,n)});
-      }
+    const nodes=(root||document).querySelectorAll("button,.btn,.nav-link,.card-link,[role=button]");
+    nodes.forEach(el=>{
+      if(el.classList.contains("la2-theme-toggle")||el.dataset.la2IconAdded==="yes")return;
+      if(el.querySelector(".la2-icon,svg,i,[data-lucide],[class*='icon'],[class*='Icon']"))return;
+      const raw=(el.getAttribute("aria-label")||el.getAttribute("title")||el.textContent||"").replace(/\s+/g," ").trim();
+      if(!raw)return;
+      const label=raw.replace(/^[+＋←→✓✕×•·\s]+/,"").replace(/[↗→]+$/,"").trim()||raw;
+      const match=rules.find(([re])=>re.test(label));
+      if(!match)return;
+      const icon=document.createElement("span");icon.className="la2-icon";icon.setAttribute("aria-hidden","true");icon.innerHTML=svg(match[1]);
+      el.prepend(icon);el.dataset.la2IconAdded="yes";
+      if(!el.hasAttribute("aria-label"))el.setAttribute("aria-label",label);
+      if(!el.hasAttribute("title"))el.title=label;
+      el.classList.add("la2-icon-only");
     });
   }
-  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>{if(!isAuthPage){addUniversalHeader();addThemeControl();bindThemeToggles();addButtonIcons()}});else if(!isAuthPage){addUniversalHeader();addThemeControl();bindThemeToggles();addButtonIcons()}
+  function watchDynamicButtons(){
+    if(!document.body||window.__la2IconObserver)return;
+    window.__la2IconObserver=new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(node=>{
+      if(node.nodeType!==1)return;
+      if(node.matches&&node.matches("button,.btn,.nav-link,.card-link,[role=button]"))addButtonIcons(node.parentElement||document);
+      else if(node.querySelectorAll)addButtonIcons(node);
+    })));
+    window.__la2IconObserver.observe(document.body,{childList:true,subtree:true});
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>{if(!isAuthPage){addUniversalHeader();addThemeControl();bindThemeToggles();addButtonIcons();watchDynamicButtons()}});else if(!isAuthPage){addUniversalHeader();addThemeControl();bindThemeToggles();addButtonIcons();watchDynamicButtons()}
 })();
