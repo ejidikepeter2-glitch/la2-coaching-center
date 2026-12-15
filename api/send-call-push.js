@@ -2,6 +2,7 @@ import { initializeApp, cert, getApps } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { getMessaging } from "firebase-admin/messaging";
+import { assertAccountAllowed } from "./_account-access.js";
 
 function getAdmin() {
   if (getApps().length) return getApps()[0];
@@ -21,6 +22,7 @@ export default async function handler(req, res) {
     const { callId } = req.body || {};
     if (typeof callId !== "string" || !callId || callId.length > 160) return res.status(400).json({ error: "A valid call reference is required." });
     const db = getFirestore(app);
+    await assertAccountAllowed(db, decoded.uid);
     const callRef = db.collection("callSessions").doc(callId);
     const callSnap = await callRef.get();
     if (!callSnap.exists) return res.status(404).json({ error: "Call invitation not found." });

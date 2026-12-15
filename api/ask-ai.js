@@ -3,6 +3,7 @@ import { getAuth } from "firebase-admin/auth";
 import { getStorage } from "firebase-admin/storage";
 import { v2 as cloudinary } from "cloudinary";
 import { getFirestore } from "firebase-admin/firestore";
+import { assertAccountAllowed } from "./_account-access.js";
 
 
 function extractQuizReply(reply) {
@@ -111,6 +112,7 @@ export default async function handler(req, res) {
     if (!idToken) return res.status(401).json({ error: "Please sign in before using the AI Tutor." });
     const app = getAdmin();
     const decoded = await getAuth(app).verifyIdToken(idToken);
+    await assertAccountAllowed(getFirestore(app), decoded.uid);
     if (req.method === "GET") {
       const snapshot = await getFirestore(app).collection("aiTutorChats").doc(decoded.uid).collection("messages").orderBy("createdAt", "asc").limit(80).get();
       const messages = snapshot.docs.map(item => {
