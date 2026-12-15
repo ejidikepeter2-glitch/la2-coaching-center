@@ -59,6 +59,50 @@
     html[data-theme="dark"] .founder-note p{color:var(--la2-muted)!important}
     html[data-theme="dark"] .nav-links a:hover,html[data-theme="dark"] .nav-links a.active{background:var(--la2-panel-soft);color:var(--la2-text)}
     @media(prefers-reduced-motion:no-preference){.feature,.pillar,.cta{transition:transform .18s ease,box-shadow .18s ease}.feature:hover,.pillar:hover{transform:translateY(-3px);box-shadow:0 14px 30px #153d2718}}
+  
+    /* Final layout corrections: compact portrait and consistent alignment */
+    body{padding:18px 14px 42px!important}
+    .about-wrap{width:min(1040px,100%);gap:20px}
+    .about-nav{width:100%;min-width:0;align-items:center}
+    .hero{width:100%;max-width:1040px;margin:0 auto;grid-template-columns:minmax(220px,280px) minmax(0,1fr);align-items:center;gap:clamp(20px,4vw,46px);padding:26px clamp(18px,3vw,34px);min-height:0}
+    .hero-photo{width:100%;max-width:250px;height:340px;min-height:0;margin:0 auto;border-radius:20px;overflow:hidden;position:relative;box-shadow:0 16px 36px #001b102e}
+    .hero-photo img{display:block;width:100%;height:100%;max-width:100%;position:absolute;inset:0;object-fit:cover;object-position:center 25%}
+    .hero-copy{min-width:0;padding:16px 0;align-self:center}
+    .hero-copy p{max-width:58ch}
+    .hero-actions{align-items:center}
+    .section-head{width:min(720px,100%);padding:0 10px}
+    .pillars,.feature-grid{width:100%;max-width:1040px;margin-inline:auto}
+    .feature-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .feature{min-width:0;align-items:flex-start}
+    .feature>div{min-width:0}
+    .founder-note{width:100%;max-width:1040px;margin-inline:auto}
+    footer{width:100%;max-width:1040px;margin-inline:auto}
+    @media(max-width:760px){
+      body{padding:12px 12px 30px!important}
+      .about-wrap{gap:16px}
+      .about-nav{justify-content:center;text-align:center}
+      .brand{justify-content:center}
+      .nav-links{justify-content:center;overflow:visible;flex-wrap:wrap}
+      .hero{grid-template-columns:minmax(0,1fr);gap:10px;padding:20px 18px 24px;text-align:center}
+      .hero-photo{width:190px;height:255px;max-width:190px;min-height:0;margin:0 auto;border-radius:18px}
+      .photo-caption{left:10px;right:10px;bottom:12px;text-align:center}
+      .photo-caption strong{font-size:16px}
+      .hero-copy{padding:10px 0 0}
+      .hero-copy p{margin-inline:auto}
+      .hero-actions{justify-content:center}
+      .feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .pillars{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .founder-note{text-align:center;justify-items:center}
+      footer{justify-content:center;text-align:center}
+    }
+    @media(max-width:480px){
+      .pillars,.feature-grid{grid-template-columns:minmax(0,1fr)}
+      .hero-photo{width:170px;height:230px;max-width:170px}
+      .hero-copy h1{font-size:clamp(29px,9vw,38px)}
+      .nav-links a{font-size:12px;padding:8px 9px}
+      .feature{padding:16px}
+    }
+
   </style>
 </head>
 <body>
@@ -72,7 +116,7 @@
 
     <section class="hero" aria-labelledby="about-title">
       <div class="hero-photo">
-        <img src="assets/la2-founder-photo.svg" alt="Ejidike Peter, founder of LA2 Coaching Center" fetchpriority="high">
+        <img src="data:image/webp;base64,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" alt="Ejidike Peter, founder of LA2 Coaching Center" fetchpriority="high">
         <div class="photo-caption"><strong>Ejidike Peter</strong><span>Founder &amp; Lead Developer</span></div>
       </div>
       <div class="hero-copy">
