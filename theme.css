@@ -202,3 +202,12 @@ html[data-theme="light"] :where(.hero,.person,.panel,.request,.stat,.empty){colo
 html[data-theme="dark"] :where(.hero,.person,.panel,.request,.stat,.empty){color:#edf5f0}
 html[data-theme] :where(.btn:not(.primary)){background:var(--la2-panel-soft);color:var(--la2-text);border-color:var(--la2-line)}
 html[data-theme] :where(.btn.primary){background:var(--la2-accent);color:#fff;border-color:var(--la2-accent)}
+
+
+/* Consistent icon-only action controls throughout LA2 */
+.la2-icon-only{position:relative;display:inline-flex!important;align-items:center;justify-content:center;gap:0!important;min-width:42px;min-height:42px;width:42px;height:42px;padding:0!important;border-radius:13px!important;vertical-align:middle}
+.la2-icon-only>.la2-icon{width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center}
+.la2-icon-only>.la2-icon svg{width:20px;height:20px}
+.la2-icon-only>*:not(.la2-icon){position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+.la2-icon-only:focus-visible{outline:3px solid var(--la2-accent);outline-offset:3px}
+@media(max-width:760px){.la2-icon-only{width:40px;height:40px;min-width:40px;min-height:40px}}
