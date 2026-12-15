@@ -637,36 +637,25 @@ function renderNativeStudyDiagram(host,source){
  });
  host.innerHTML=svg(w,h,body);return true;
 }
-async function renderMermaidDiagrams(root=$("messages")){
+function renderMermaidDiagrams(root=$("messages")){
  if(!root)return;
- const figures=[...root.querySelectorAll(".ai-mermaid-figure:not([data-rendered])")];if(!figures.length)return;
- const ready=await loadLa2Mermaid();
+ // Do not invoke Mermaid.js in the chat UI. Mermaid 10 can emit a red
+ // "Syntax error in text" SVG instead of rejecting invalid model-generated
+ // syntax. Render only the small, known-safe subset supported by our native
+ // SVG renderer; suppress unsupported diagrams while preserving the answer.
+ const figures=[...root.querySelectorAll(".ai-mermaid-figure:not([data-rendered])")];
  for(const figure of figures){
-  const source=figure.querySelector(".ai-mermaid-source")?.textContent?.trim()||"",host=figure.querySelector(".ai-mermaid-render");
-  if(!host)continue;
-  if(!ready||!source||source.length>12000||/%%\{|\bclick\b/i.test(source)){
-   if(source&&renderNativeStudyDiagram(host,source)){figure.dataset.rendered="native";continue;}
-   host.innerHTML='<pre class="ai-mermaid-fallback">'+safe(source||"Diagram unavailable.")+'</pre>';figure.dataset.rendered="fallback";continue;
-  }
+  const source=figure.querySelector(".ai-mermaid-source")?.textContent?.trim()||"";
+  const host=figure.querySelector(".ai-mermaid-render");
+  if(!host){figure.remove();continue;}
   try{
-   const first=source.split("\n").find(line=>line.trim()&&!line.trim().startsWith("%%"))||"";
-   if(!/^(flowchart|graph|sequenceDiagram|classDiagram|stateDiagram(?:-v2)?|erDiagram|journey|gantt|pie|mindmap|timeline|quadrantChart|xychart-beta|block-beta|sankey-beta|gitGraph|requirementDiagram)\b/i.test(first.trim()))throw new Error("Unsupported diagram type");
-   const result=await window.mermaid.render("la2-mermaid-"+(++la2MermaidCounter),source);
-   // Mermaid 10 may resolve with an SVG containing its own syntax-error graphic.
-   // Detect that result before injecting it into a learner's chat.
-   const renderedSvg=String(result?.svg||"");
-   if(/Syntax error in text|mermaid version|error-icon/i.test(renderedSvg)){
-    if(!renderNativeStudyDiagram(host,source)){figure.remove();continue;}
-    figure.dataset.rendered="native";continue;
+   if(source&&source.length<=12000&&renderNativeStudyDiagram(host,source)){
+    figure.dataset.rendered="native";
+    continue;
    }
-   host.innerHTML=renderedSvg;if(result.bindFunctions)result.bindFunctions(host);
-   host.setAttribute("role","img");host.setAttribute("aria-label","Illustrated study diagram");figure.dataset.rendered="true";
-  }catch(error){
-   console.warn("LA2 diagram render skipped",error);
-   // Remove only an unrecoverable diagram; keep the written tutor answer.
-   if(renderNativeStudyDiagram(host,source)){figure.dataset.rendered="native";}
-   else{figure.remove();}
-  }
+  }catch(error){console.warn("LA2 native diagram render skipped",error);}
+  // Never expose Mermaid's parser error graphic or raw invalid source.
+  figure.remove();
  }
 }
 function renderMathInMessages(){renderMermaidDiagrams($("messages"));if(applyLa2Math())return;loadLa2Math().then(ok=>{if(ok)requestAnimationFrame(()=>applyLa2Math());});}
