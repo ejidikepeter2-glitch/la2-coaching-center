@@ -2,6 +2,7 @@ import { initializeApp, cert, getApps } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { v2 as cloudinary } from "cloudinary";
+import { assertAccountAllowed } from "./_account-access.js";
 
 function getAdmin() {
   if (getApps().length) return getApps()[0];
@@ -19,6 +20,7 @@ export default async function handler(req, res) {
     const token = (req.headers.authorization || "").startsWith("Bearer ") ? req.headers.authorization.slice(7) : "";
     if (!token) return res.status(401).json({ error: "Please sign in before uploading media." });
     const app = getAdmin(), user = await getAuth(app).verifyIdToken(token);
+    await assertAccountAllowed(getFirestore(app), user.uid);
     const { action, threadId = "", mediaType = "image", publicId = "", format = "", purpose = "" } = req.body || {};
     const isVideo = mediaType === "video";
     if (purpose && purpose !== "profile") return res.status(400).json({ error: "Unsupported media purpose." });

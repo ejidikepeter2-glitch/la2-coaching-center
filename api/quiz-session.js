@@ -1,6 +1,7 @@
 import { initializeApp, cert, getApps } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
+import { assertAccountAllowed } from "./_account-access.js";
 
 function getAdmin() {
   if (getApps().length) return getApps()[0];
@@ -43,6 +44,7 @@ export default async function handler(req, res) {
     const app = getAdmin();
     const decoded = await getAuth(app).verifyIdToken(token);
     const db = getFirestore(app);
+    await assertAccountAllowed(db, decoded.uid);
     const body = req.body || {};
     const action = String(body.action || "");
     const sessionId = String(body.sessionId || "");
