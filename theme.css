@@ -211,3 +211,38 @@ html[data-theme] :where(.btn.primary){background:var(--la2-accent);color:#fff;bo
 .la2-icon-only>*:not(.la2-icon){position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
 .la2-icon-only:focus-visible{outline:3px solid var(--la2-accent);outline-offset:3px}
 @media(max-width:760px){.la2-icon-only{width:40px;height:40px;min-width:40px;min-height:40px}}
+
+/* Icon-only actions: keep a consistent tap target and prevent labels wrapping. */
+.la2-icon-only{
+  box-sizing:border-box!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  flex:0 0 42px!important;
+  width:42px!important;
+  min-width:42px!important;
+  max-width:42px!important;
+  height:42px!important;
+  min-height:42px!important;
+  max-height:42px!important;
+  padding:0!important;
+  gap:0!important;
+  overflow:hidden!important;
+  white-space:nowrap!important;
+  font-size:0!important;
+  line-height:0!important;
+  text-overflow:clip!important;
+}
+.la2-icon-only .la2-icon{display:inline-flex!important;width:20px;height:20px;font-size:initial;line-height:normal}
+.la2-icon-only .la2-icon svg{width:20px;height:20px}
+.la2-icon-only :where(.la2-button-label,.unread-badge){display:none!important}
+.la2-icon-only:focus-visible{outline:2px solid var(--la2-accent);outline-offset:3px}
+.message-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:nowrap;min-width:0}
+.message-actions button{flex:0 0 auto;white-space:nowrap;overflow:visible}
+.thread-row{display:flex;align-items:center;gap:8px;min-width:0}
+.thread-row>.thread{flex:1 1 auto;min-width:0}
+.thread-row>.thread-menu{flex:0 0 42px}
+@media(max-width:760px){
+  .la2-icon-only{flex-basis:40px!important;width:40px!important;min-width:40px!important;max-width:40px!important;height:40px!important;min-height:40px!important;max-height:40px!important}
+  .message-actions{gap:6px}
+}
