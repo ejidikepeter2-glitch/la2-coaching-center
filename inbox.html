@@ -60,7 +60,7 @@ body{background:var(--la2-bg,#f4f6f8)!important}.wrap{max-width:1200px;padding:0
 .ai-table-wrap::-webkit-scrollbar{height:7px}
 .ai-table-wrap::-webkit-scrollbar-thumb{background:var(--la2-line);border-radius:99px}
 @media(max-width:520px){.ai-table-wrap{margin:1em -2px;width:calc(100% + 4px);border-radius:11px}.ai-answer-table{min-width:390px;font-size:13px}.ai-answer-table th,.ai-answer-table td{padding:11px 12px}}
-.ai-mermaid-figure{margin:18px auto;padding:14px;border:1px solid var(--la2-line);border-radius:16px;background:var(--la2-panel);max-width:100%;overflow:hidden}.ai-mermaid-render{width:100%;overflow-x:auto;overflow-y:hidden;text-align:center}.ai-mermaid-render svg{display:block;max-width:100%;height:auto;margin:0 auto}.ai-mermaid-figure figcaption{margin:9px 0 0;text-align:center;font-size:12px;color:var(--la2-muted)}.ai-mermaid-figure .ai-mermaid-fallback{white-space:pre-wrap;overflow:auto;text-align:left;font-size:12px}.ai-triangle-figure{margin:18px auto;padding:14px 10px;border:1px solid var(--la2-line);border-radius:16px;background:var(--la2-panel);max-width:620px;text-align:center}.ai-triangle-figure svg{display:block;width:100%;height:auto;max-height:340px}.ai-triangle-figure figcaption{font-size:13px;color:var(--la2-muted);line-height:1.5;margin:8px auto 0;max-width:480px}
+.ai-mermaid-figure{margin:18px auto;padding:14px;border:1px solid var(--la2-line);border-radius:16px;background:var(--la2-panel);max-width:100%;overflow:visible}.ai-mermaid-render{width:100%;max-width:100%;max-height:520px;overflow:hidden;touch-action:none;overscroll-behavior:contain;text-align:center;position:relative;display:grid;place-items:center;cursor:grab}.ai-mermaid-render.zoomed{cursor:move}.ai-mermaid-render svg{display:block;width:100%;max-width:100%;height:auto;margin:0 auto;transform:translate(0,0) scale(1);transform-origin:center center;user-select:none;-webkit-user-select:none;pointer-events:none;will-change:transform}.ai-mermaid-render.zoomed svg{max-width:100%}.ai-mermaid-figure figcaption{margin:9px 0 0;text-align:center;font-size:12px;color:var(--la2-muted)}.ai-mermaid-figure .ai-mermaid-fallback{white-space:pre-wrap;overflow:auto;text-align:left;font-size:12px}.ai-triangle-figure{margin:18px auto;padding:14px 10px;border:1px solid var(--la2-line);border-radius:16px;background:var(--la2-panel);max-width:620px;text-align:center}.ai-triangle-figure svg{display:block;width:100%;height:auto;max-height:340px}.ai-triangle-figure figcaption{font-size:13px;color:var(--la2-muted);line-height:1.5;margin:8px auto 0;max-width:480px}
  .ai-answer-content blockquote{margin:1em 0;padding:10px 14px;border-left:3px solid #8c79df;background:var(--la2-panel-soft);border-radius:0 10px 10px 0}
 .ai-answer-content .katex-display{overflow-x:auto;overflow-y:hidden;padding:8px 2px;margin:1em 0;text-align:center}
 .ai-bubble .ai-tag{font-size:11px;letter-spacing:.08em;margin-bottom:12px}
@@ -377,10 +377,26 @@ function quizRichText(value){
   const escaped=safe(raw);
   return hasLatex&&!hasDelimiter?"\\("+escaped+"\\)":escaped;
 }
+function questionNeedsVisual(question){
+ return /\b(graph|plot|sketch|draw|diagram|figure|illustrat|circuit|molecular structure|cell structure|label(?:led|ed)|shown (?:below|above)|coordinate|triangle|angle|geometry|map|flowchart|life cycle|food web|anatomy|ray diagram|electric circuit|supply and demand)\b/i.test(String(question||""));
+}
+function questionDiagramSource(question){
+ const text=String(question?.question||"");
+ // Coordinate questions must be drawn from the coordinates in the wording.
+ // Never fall back to a model-provided chart for these questions: that was
+ // allowing unrelated bar/line charts to appear beside geometry questions.
+ const coordinateQuestion=/\b(coordinate|vertices|rectangle|polygon|quadrilateral)\b/i.test(text);
+ const points=[...text.matchAll(/\(\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)/g)].map(m=>[Number(m[1]),Number(m[2])]);
+ if(coordinateQuestion){
+  if(points.length>=3&&points.length<=12)return "la2-coordinate-polygon|"+points.map(p=>p.join(",")).join(";");
+  return "";
+ }
+ return String(question?.diagram||"").trim().slice(0,5000);
+}
 function sessionQuizMarkup(quiz,sessionId,state={}){
  const questions=(quiz.questions||[]).map((q,i)=>{
   const result=state.result?.answers?.[i],selected=state.complete?Number(result?.chosen??-1):(state.submitted?Number(state.submittedAnswers?.[i]??-1):-1),answerIndex=state.complete?Number(result?.answerIndex):-1;
-  const diagram=String(q.diagram||"").trim().slice(0,5000),figure=diagram?'<figure class="ai-mermaid-figure la2-quiz-diagram"><pre class="ai-mermaid-source" hidden>'+safe(normalizeMermaidSource("mermaid",diagram))+'</pre><div class="ai-mermaid-render" aria-live="polite">Preparing question diagram…</div><figcaption>Question diagram</figcaption></figure>':"";
+  const diagram=questionNeedsVisual(q.question)?questionDiagramSource(q):"",figure=diagram?'<figure class="ai-mermaid-figure la2-quiz-diagram"><pre class="ai-mermaid-source" hidden>'+safe(normalizeMermaidSource("mermaid",diagram))+'</pre><div class="ai-mermaid-render" aria-live="polite">Preparing question diagram…</div><figcaption>Question diagram</figcaption></figure>':"";
   return '<section class="la2-quiz-question" data-question-index="'+i+'"><h4><span class="la2-quiz-number">'+(i+1)+'</span><span class="la2-quiz-question-text">'+quizRichText(q.question)+'</span></h4>'+figure+'<div class="la2-quiz-options">'+q.options.map((option,j)=>'<label class="la2-quiz-option '+(state.complete&&j===answerIndex?'is-correct':(state.complete&&j===selected?'is-wrong':''))+'"><input type="radio" name="'+sessionId+'-q'+i+'" value="'+j+'" '+(selected===j?'checked ':'')+(state.submitted?'disabled':'')+'><span>'+quizRichText(option)+'</span></label>').join("")+'</div>'+(state.complete?'<div class="la2-quiz-feedback">'+(selected<0?'Not answered. ':result?.correct?'Correct. ':'Incorrect. ')+safe(result?.explanation||"")+'</div>':'')+'</section>';
  }).join("");
  let status=state.complete?'Your score: '+state.result.score+' / '+state.result.total:(state.submitted?'Your answers are saved. Waiting for the other student to submit…':(state.otherSubmitted?'The other student has submitted. Submit yours to reveal the results.':'Choose your answers and submit once. Results remain hidden until everyone submits.'));
@@ -394,7 +410,7 @@ function renderInteractiveQuiz(raw){
  const quiz=parseLa2Quiz(source);
  if(!quiz)return hasQuizMarker?'<div class="la2-quiz la2-quiz-error"><strong>Quiz format needs a refresh.</strong><p>LA2 received the quiz, but could not read its question data. Please ask LA2 to generate the quiz again.</p></div>':"";
  const id="la2quiz-"+Date.now()+"-"+Math.random().toString(36).slice(2,8);
- const questions=quiz.questions.map((q,i)=>{const diagram=String(q.diagram||"").trim().slice(0,5000);const diagramFigure=diagram?'<figure class="ai-mermaid-figure la2-quiz-diagram"><pre class="ai-mermaid-source" hidden>'+safe(normalizeMermaidSource("mermaid",diagram))+'</pre><div class="ai-mermaid-render" aria-live="polite">Preparing question diagram…</div><figcaption>Question diagram</figcaption></figure>':"";return '<section class="la2-quiz-question" data-question-index="'+i+'"><h4><span class="la2-quiz-number">'+(i+1)+'</span><span class="la2-quiz-question-text">'+quizRichText(q.question)+'</span></h4>'+diagramFigure+'<div class="la2-quiz-options">'+q.options.map((option,j)=>'<label class="la2-quiz-option" data-option-index="'+j+'"><input type="radio" name="'+id+'-q'+i+'" value="'+j+'"><span>'+quizRichText(option)+'</span></label>').join("")+'</div><div class="la2-quiz-feedback" hidden></div></section>';}).join("");
+ const questions=quiz.questions.map((q,i)=>{const diagram=questionNeedsVisual(q.question)?questionDiagramSource(q):"";const diagramFigure=diagram?'<figure class="ai-mermaid-figure la2-quiz-diagram"><pre class="ai-mermaid-source" hidden>'+safe(normalizeMermaidSource("mermaid",diagram))+'</pre><div class="ai-mermaid-render" aria-live="polite">Preparing question diagram…</div><figcaption>Question diagram</figcaption></figure>':"";return '<section class="la2-quiz-question" data-question-index="'+i+'"><h4><span class="la2-quiz-number">'+(i+1)+'</span><span class="la2-quiz-question-text">'+quizRichText(q.question)+'</span></h4>'+diagramFigure+'<div class="la2-quiz-options">'+q.options.map((option,j)=>'<label class="la2-quiz-option" data-option-index="'+j+'"><input type="radio" name="'+id+'-q'+i+'" value="'+j+'"><span>'+quizRichText(option)+'</span></label>').join("")+'</div><div class="la2-quiz-feedback" hidden></div></section>';}).join("");
  return '<div class="la2-quiz" data-quiz-id="'+id+'" data-quiz-answers="'+safe(JSON.stringify(quiz.questions.map(q=>({answerIndex:q.answerIndex,explanation:String(q.explanation||"").slice(0,1000)}))))+'"><div class="la2-quiz-heading"><span class="la2-quiz-kicker">LA2 PRACTICE QUIZ</span><h3>'+safe(quiz.title||"Topic practice quiz")+'</h3><p>'+safe(quiz.description||"Choose one answer for each question, then submit to see your score and explanations.")+'</p><span class="la2-quiz-count">'+quiz.questions.length+' questions</span></div>'+questions+'<div class="la2-quiz-actions"><button type="button" class="la2-quiz-submit" data-quiz-submit>Submit answers</button><button type="button" class="la2-quiz-reset" data-quiz-reset hidden>Try again</button><span class="la2-quiz-result" aria-live="polite"></span></div></div>';
 }
 async function quizSessionRequest(payload){
@@ -467,7 +483,7 @@ function formatAIMessage(text){
  };
  for(let i=0;i<lines.length;i++){
   const line=lines[i],t=line.trim();
-  if(t.startsWith(String.fromCharCode(96).repeat(3))){flushAll();if(code){if(isMermaidCodeBlock(codeLanguage,codeLines)){blocks.push('<figure class="ai-mermaid-figure"><pre class="ai-mermaid-source" hidden>'+safe(normalizeMermaidSource(codeLanguage,codeLines))+'</pre><div class="ai-mermaid-render" aria-live="polite">Preparing diagram…</div><figcaption>Study diagram · pinch or scroll to explore</figcaption></figure>');}else{const diagram=chemicalEquationDiagram(codeLines)||rightTriangleDiagram(codeLines);blocks.push(diagram||("<pre><code>"+safe(codeLines.join("\n"))+"</code></pre>"));}codeLines=[];code=false;codeLanguage="";}else{code=true;codeLanguage=(t.slice(3).trim().split(/\s+/)[0]||"").toLowerCase();}continue;}
+  if(t.startsWith(String.fromCharCode(96).repeat(3))){flushAll();if(code){if(isMermaidCodeBlock(codeLanguage,codeLines)){blocks.push('<figure class="ai-mermaid-figure"><pre class="ai-mermaid-source" hidden>'+safe(normalizeMermaidSource(codeLanguage,codeLines))+'</pre><div class="ai-mermaid-render" aria-live="polite">Preparing diagram…</div><figcaption>Study diagram · pinch to zoom</figcaption></figure>');}else{const diagram=chemicalEquationDiagram(codeLines)||rightTriangleDiagram(codeLines);blocks.push(diagram||("<pre><code>"+safe(codeLines.join("\n"))+"</code></pre>"));}codeLines=[];code=false;codeLanguage="";}else{code=true;codeLanguage=(t.slice(3).trim().split(/\s+/)[0]||"").toLowerCase();}continue;}
   if(code){codeLines.push(line);continue;}
   if(t.includes("|")&&i+1<lines.length&&isTableRule(lines[i+1])){
    flushAll();const header=splitTableRow(t),rule=lines[++i],rows=[];
@@ -610,6 +626,20 @@ function renderNativeStudyDiagram(host,source){
  if(!clean.length)return false;
  const first=clean[0],svgText=value=>String(value||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
  const svg=(w,h,body)=>'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+w+' '+h+'" role="img" aria-label="Study diagram" style="display:block;width:100%;height:auto;max-height:520px">'+body+'</svg>';
+ if(/^la2-coordinate-polygon\|/i.test(first)){
+  const raw=first.slice(first.indexOf("|")+1),points=raw.split(";").map(pair=>pair.split(",").map(Number)).filter(pair=>pair.length===2&&pair.every(Number.isFinite));
+  if(points.length<3||points.length>12)return false;
+  const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]),minX=Math.min(0,...xs),maxX=Math.max(0,...xs),minY=Math.min(0,...ys),maxY=Math.max(0,...ys);
+  const spanX=Math.max(1,maxX-minX),spanY=Math.max(1,maxY-minY),w=640,h=390,pad=58,scale=Math.min((w-2*pad)/spanX,(h-2*pad)/spanY);
+  const x=v=>pad+(v-minX)*scale,y=v=>h-pad-(v-minY)*scale;
+  let body="";
+  for(let gx=Math.floor(minX);gx<=Math.ceil(maxX);gx++){body+='<line x1="'+x(gx)+'" y1="'+pad/2+'" x2="'+x(gx)+'" y2="'+(h-pad/2)+'" stroke="#94a3a0" opacity=".22"/><text x="'+x(gx)+'" y="'+(h-pad/2+18)+'" text-anchor="middle" font-size="12" fill="currentColor">'+gx+'</text>';}
+  for(let gy=Math.floor(minY);gy<=Math.ceil(maxY);gy++){body+='<line x1="'+pad/2+'" y1="'+y(gy)+'" x2="'+(w-pad/2)+'" y2="'+y(gy)+'" stroke="#94a3a0" opacity=".22"/><text x="'+(pad/2-12)+'" y="'+(y(gy)+4)+'" text-anchor="end" font-size="12" fill="currentColor">'+gy+'</text>';}
+  body+='<line x1="'+x(minX)+'" y1="'+y(0)+'" x2="'+x(maxX)+'" y2="'+y(0)+'" stroke="currentColor" stroke-width="1.5"/><line x1="'+x(0)+'" y1="'+y(minY)+'" x2="'+x(0)+'" y2="'+y(maxY)+'" stroke="currentColor" stroke-width="1.5"/>';
+  body+='<polygon points="'+points.map(p=>x(p[0])+','+y(p[1])).join(" ")+'" fill="#16845b" fill-opacity=".18" stroke="#16845b" stroke-width="4" stroke-linejoin="round"/>';
+  points.forEach(p=>{body+='<circle cx="'+x(p[0])+'" cy="'+y(p[1])+'" r="5" fill="#16845b"/><text x="'+(x(p[0])+8)+'" y="'+(y(p[1])-9)+'" font-size="12" fill="currentColor">('+p[0]+', '+p[1]+')</text>';});
+  host.innerHTML=svg(w,h,body);return true;
+ }
  if(/^xychart-beta\b/i.test(first)){
   const xs=(clean.find(x=>/^x-axis\b/i.test(x))?.match(/\[([^\]]*)\]/)?.[1]||"").split(",").map(x=>x.trim()).filter(Boolean);
   const series=clean.filter(x=>/^(?:line|bar)\s*\[/i.test(x)).map(x=>({kind:x.match(/^(line|bar)/i)?.[1]?.toLowerCase(),values:(x.match(/\[([^\]]*)\]/)?.[1]||"").split(",").map(Number).filter(Number.isFinite)}));
@@ -637,24 +667,69 @@ function renderNativeStudyDiagram(host,source){
  });
  host.innerHTML=svg(w,h,body);return true;
 }
-async function renderMermaidDiagrams(root=$("messages")){
- if(!root)return;
- const figures=[...root.querySelectorAll(".ai-mermaid-figure:not([data-rendered])")];if(!figures.length)return;
- const ready=await loadLa2Mermaid();
- for(const figure of figures){
-  const source=figure.querySelector(".ai-mermaid-source")?.textContent?.trim()||"",host=figure.querySelector(".ai-mermaid-render");
-  if(!host)continue;
-  if(!ready||!source||source.length>12000||/%%\{|\bclick\b/i.test(source)){
-   if(source&&renderNativeStudyDiagram(host,source)){figure.dataset.rendered="native";continue;}
-   host.innerHTML='<pre class="ai-mermaid-fallback">'+safe(source||"Diagram unavailable.")+'</pre>';figure.dataset.rendered="fallback";continue;
+function enableDiagramPinchZoom(host){
+ if(!host||host.dataset.pinchReady==="true")return;
+ const svg=host.querySelector("svg");if(!svg)return;
+ host.dataset.pinchReady="true";
+ const pointers=new Map();
+ let scale=1,startDistance=0,startScale=1,translateX=0,translateY=0,lastPan=null;
+ const distance=()=>{const p=[...pointers.values()];return p.length<2?0:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);};
+ const applyTransform=()=>{
+  if(scale<=1.01){scale=1;translateX=0;translateY=0;host.classList.remove("zoomed");}
+  else host.classList.add("zoomed");
+  svg.style.transform="translate("+translateX+"px,"+translateY+"px) scale("+scale+")";
+ };
+ const applyScale=value=>{scale=Math.max(1,Math.min(4,value));applyTransform();};
+ host.addEventListener("pointerdown",event=>{
+  if(event.pointerType==="mouse"&&event.button!==0)return;
+  event.preventDefault();
+  try{host.setPointerCapture(event.pointerId);}catch(e){}
+  pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
+  if(pointers.size===2){startDistance=distance();startScale=scale;lastPan=null;}
+  else if(pointers.size===1&&scale>1)lastPan={x:event.clientX,y:event.clientY};
+ });
+ host.addEventListener("pointermove",event=>{
+  if(!pointers.has(event.pointerId))return;
+  pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
+  if(pointers.size>=2){
+   event.preventDefault();
+   const current=distance();
+   if(startDistance>0&&current>0)applyScale(startScale*current/startDistance);
+  }else if(scale>1&&lastPan){
+   event.preventDefault();
+   translateX+=event.clientX-lastPan.x;translateY+=event.clientY-lastPan.y;
+   lastPan={x:event.clientX,y:event.clientY};applyTransform();
   }
+ });
+ const release=event=>{
+  pointers.delete(event.pointerId);
+  if(pointers.size<2){startDistance=0;startScale=scale;lastPan=null;}
+ };
+ host.addEventListener("pointerup",release);
+ host.addEventListener("pointercancel",release);
+ host.addEventListener("lostpointercapture",release);
+ host.addEventListener("dblclick",()=>{scale=1;translateX=0;translateY=0;applyTransform();});
+}
+function renderMermaidDiagrams(root=$("messages")){
+ if(!root)return;
+ // Do not invoke Mermaid.js in the chat UI. Mermaid 10 can emit a red
+ // "Syntax error in text" SVG instead of rejecting invalid model-generated
+ // syntax. Render only the small, known-safe subset supported by our native
+ // SVG renderer; suppress unsupported diagrams while preserving the answer.
+ const figures=[...root.querySelectorAll(".ai-mermaid-figure:not([data-rendered])")];
+ for(const figure of figures){
+  const source=figure.querySelector(".ai-mermaid-source")?.textContent?.trim()||"";
+  const host=figure.querySelector(".ai-mermaid-render");
+  if(!host){figure.remove();continue;}
   try{
-   const first=source.split("\n").find(line=>line.trim()&&!line.trim().startsWith("%%"))||"";
-   if(!/^(flowchart|graph|sequenceDiagram|classDiagram|stateDiagram(?:-v2)?|erDiagram|journey|gantt|pie|mindmap|timeline|quadrantChart|xychart-beta|block-beta|sankey-beta|gitGraph|requirementDiagram)\b/i.test(first.trim()))throw new Error("Unsupported diagram type");
-   const result=await window.mermaid.render("la2-mermaid-"+(++la2MermaidCounter),source);
-   host.innerHTML=result.svg;if(result.bindFunctions)result.bindFunctions(host);
-   host.setAttribute("role","img");host.setAttribute("aria-label","Illustrated study diagram");figure.dataset.rendered="true";
-  }catch(error){console.warn("LA2 diagram render skipped",error);if(!renderNativeStudyDiagram(host,source))host.innerHTML='<div class="ai-mermaid-fallback" role="note">This diagram could not be displayed. The written explanation is still available.</div>';figure.dataset.rendered=host.querySelector("svg")?"native":"fallback";}
+   if(source&&source.length<=12000&&renderNativeStudyDiagram(host,source)){
+    enableDiagramPinchZoom(host);
+    figure.dataset.rendered="native";
+    continue;
+   }
+  }catch(error){console.warn("LA2 native diagram render skipped",error);}
+  // Never expose Mermaid's parser error graphic or raw invalid source.
+  figure.remove();
  }
 }
 function renderMathInMessages(){renderMermaidDiagrams($("messages"));if(applyLa2Math())return;loadLa2Math().then(ok=>{if(ok)requestAnimationFrame(()=>applyLa2Math());});}
