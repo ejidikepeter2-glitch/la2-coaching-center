@@ -92,7 +92,9 @@ export default async function handler(req, res) {
           reason:x.reason||"",expiresAt:expiryText(x),createdAt:x.createdAt?.toDate ? x.createdAt.toDate().toISOString() : null,
           active:activeNow(x),liftedAt:x.liftedAt?.toDate ? x.liftedAt.toDate().toISOString() : null
         }));
-      return res.status(200).json({ restrictions: items });
+      const historySnap = await db.collection("moderationActions").orderBy("createdAt","desc").limit(100).get();
+      const history = historySnap.docs.map(d => { const x=d.data(); return {id:d.id,targetUid:x.targetUid||"",targetEmail:x.targetEmail||"",action:x.action||"",reason:x.reason||"",durationLabel:x.durationLabel||"",performedBy:x.performedBy||"",createdAt:x.createdAt?.toDate ? x.createdAt.toDate().toISOString() : null}; });
+      return res.status(200).json({ restrictions: items, history });
     }
 
     const targetUid = clean(body.targetUid);

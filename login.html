@@ -520,6 +520,11 @@
     function clearMessage() {
       feedbackBox.classList.remove("show", "success");
     }
+    const pendingRestrictionMessage = sessionStorage.getItem("la2_account_restriction_message");
+    if (pendingRestrictionMessage) {
+      sessionStorage.removeItem("la2_account_restriction_message");
+      showMessage(pendingRestrictionMessage);
+    }
 
     function resetGoogleButton() {
       const labelSpan = googleBtn.querySelector("span");
@@ -528,7 +533,7 @@
     }
 
     getRedirectResult(auth)
-      .then((result) => {
+      .then(async (result) => {
         if (result && result.user) {
           await goToApp(result.user);
         }

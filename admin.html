@@ -389,6 +389,7 @@
       <div class="flex-between"><div class="section-head">Account restrictions & bans</div><button id="refreshModerationBtn" class="btn ghost sm">Refresh</button></div>
       <p class="muted">Active restrictions are enforced across LA2 pages and Firestore access. Timed restrictions expire automatically. Lift a restriction to restore access.</p>
       <div id="accountModerationList"><p class="muted">Loading account status…</p></div>
+      <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:700">Recent moderation history</summary><div id="moderationHistoryList" style="margin-top:10px"><p class="muted">Loading history…</p></div></details>
     </div>
     <div class="glass">
       <div class="section-head">
@@ -629,6 +630,11 @@
       if (!active.length) { list.innerHTML='<p class="muted">No active account restrictions or bans.</p>'; return; }
       const safe = value => String(value || "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
       list.innerHTML = active.map(x => '<article class="glass-inner" style="margin:10px 0;padding:14px"><div class="flex-between"><strong>'+safe(x.displayName || x.email || x.uid)+'</strong><span class="pill off">'+(x.permanent?'Permanent ban':'Temporary restriction')+'</span></div><p style="margin:7px 0"> '+safe(x.reason)+' </p><small class="muted">'+safe(x.email)+' · '+(x.permanent?'No expiry':'Expires: '+safe(reportDate(x.expiresAt)))+'</small><div style="margin-top:10px"><button class="btn sm ghost lift-account" data-uid="'+safe(x.uid)+'">Lift restriction / unban</button></div></article>').join("");
+      const historyList=document.getElementById("moderationHistoryList");
+      if(historyList){
+        const history=result.history||[];
+        historyList.innerHTML=history.length?history.map(x=>'<div class="glass-inner" style="padding:10px;margin:7px 0"><strong>'+safe(String(x.action||"").replace(/_/g," "))+'</strong> · '+safe(x.targetEmail||x.targetUid)+'<div class="cand-sub">'+safe(x.reason)+' · '+safe(x.durationLabel)+'<br>By '+safe(x.performedBy)+' · '+safe(reportDate(x.createdAt))+'</div></div>').join(""):'<p class="muted">No moderation actions recorded yet.</p>';
+      }
       list.querySelectorAll(".lift-account").forEach(button=>button.addEventListener("click",async()=>{
         const reason=window.prompt("Optional note for lifting this restriction:","Restriction lifted after review.");
         if(reason===null)return;
@@ -665,7 +671,9 @@
           if(reporterSnap?.exists())reporterProfile=reporterSnap.data();
           if(reporterUserSnap?.exists())reporterAccount=reporterUserSnap.data();
         } catch (_) {}
-        const restriction=targetAccount?.role==="tutor"||targetAccount?.role==="admin" ? null : null;
+        const restrictionData=restrictionSnap?.exists()?restrictionSnap.data():null;
+        const restrictionExpiry=restrictionData?.expiresAt?.toDate?restrictionData.expiresAt.toDate().getTime():restrictionData?.expiresAt?new Date(restrictionData.expiresAt).getTime():0;
+        const restrictionActive=restrictionData?.active===true&&(restrictionData.permanent===true||restrictionExpiry>Date.now());
         const targetName=x.targetName||targetProfile.displayName||targetAccount.displayName||"Reported LA2 account";
         const targetHandle=x.targetUsername||targetProfile.username||"";
         const reporterName=reporterProfile.username?"@"+reporterProfile.username:(reporterProfile.displayName||reporterAccount.displayName||"LA2 member");
@@ -673,7 +681,7 @@
         return '<article class="glass-inner profile-report-card" style="padding:15px;margin:10px 0"><div class="flex-between"><strong>Reported account: '+safeText(targetName)+'</strong><span class="pill '+(status==="open"?"info":"on")+'">'+safeText(status)+'</span></div>'+
           '<div class="cand-sub">'+(targetHandle?'@'+safeText(targetHandle)+' · ':'')+safeText(targetAccount.email||"Email unavailable")+'</div>'+
           '<p style="margin:9px 0 5px;line-height:1.55"><strong>Report:</strong> '+safeText(x.reason||"No reason supplied")+'</p>'+
-          '<div class="cand-sub">Reported by '+safeText(reporterName)+' · '+safeText(reporterAccount.email||"Email unavailable")+'<br>Report ID: '+safeText(x.id)+' · Submitted: '+safeText(reportDate(x.createdAt))+'<br>Account UID: '+safeText(x.targetUid||"Unavailable")+' · Role: '+safeText(targetAccount.role||"student")+' · Profile: '+(targetProfile.profileVisible===false?"Hidden":"Visible")+'</div>'+
+          '<div class="cand-sub">Account status: '+(restrictionActive?(restrictionData.permanent?'Permanently banned':'Restricted until '+safeText(reportDate(restrictionData.expiresAt))):'Active / no current restriction')+'<br>Reported by '+safeText(reporterName)+' · '+safeText(reporterAccount.email||"Email unavailable")+'<br>Report ID: '+safeText(x.id)+' · Submitted: '+safeText(reportDate(x.createdAt))+'<br>Account UID: '+safeText(x.targetUid||"Unavailable")+' · Role: '+safeText(targetAccount.role||"student")+' · Profile: '+(targetProfile.profileVisible===false?"Hidden":"Visible")+'</div>'+
           '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">'+
           (status==="open"?'<button class="btn sm resolve-profile-report" data-id="'+safeText(x.id)+'">Mark reviewed</button><button class="btn sm amber restrict-profile-account" data-uid="'+safeText(x.targetUid)+'">Restrict account</button><button class="btn sm danger ban-profile-account" data-uid="'+safeText(x.targetUid)+'">Permanent ban</button>':'')+
           '</div></article>';
@@ -898,6 +906,7 @@
       panelBox.classList.remove("hidden");
       initMainExamAndSync();
       loadProfileReports();
+      loadAccountModeration();
     } catch (error) {
       console.error("LA2 admin role verification failed:", error);
       // Fail closed if role verification cannot be completed.

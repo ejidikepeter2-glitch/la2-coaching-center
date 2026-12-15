@@ -19,11 +19,12 @@ service cloud.firestore {
 
     match /users/{userId} {
       allow read: if self(userId) || tutor();
-      allow create: if self(userId) &&
+      allow create: if self(userId) && !("deviceKeyHashes" in request.resource.data) && !("deviceRegisteredAt" in request.resource.data) &&
         ((!('role' in request.resource.data) || request.resource.data.role == "student") ||
          request.auth.token.email == "peterejidike53@gmail.com");
       allow update: if tutor() || (self(userId) &&
-        request.resource.data.role == resource.data.role);
+        request.resource.data.role == resource.data.role &&
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny(["deviceKeyHashes","deviceRegisteredAt"]));
       allow delete: if tutor();
       match /fcmTokens/{tokenId} {
         allow read, write, delete: if self(userId);
