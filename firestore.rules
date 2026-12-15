@@ -1,7 +1,13 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedIn() { return request.auth != null; }
+    function signedIn() {
+      return request.auth != null &&
+        (!exists(/databases/$(database)/documents/accountRestrictions/$(request.auth.uid)) ||
+         get(/databases/$(database)/documents/accountRestrictions/$(request.auth.uid)).data.get("active", false) != true ||
+         (!get(/databases/$(database)/documents/accountRestrictions/$(request.auth.uid)).data.get("permanent", false) &&
+          get(/databases/$(database)/documents/accountRestrictions/$(request.auth.uid)).data.get("expiresAt", request.time) <= request.time));
+    }
     function tutor() {
       return signedIn() && (
         request.auth.token.email == "peterejidike53@gmail.com" ||
@@ -13,15 +19,30 @@ service cloud.firestore {
 
     match /users/{userId} {
       allow read: if self(userId) || tutor();
-      allow create: if self(userId) &&
+      allow create: if self(userId) && !("deviceKeyHashes" in request.resource.data) && !("deviceRegisteredAt" in request.resource.data) &&
         ((!('role' in request.resource.data) || request.resource.data.role == "student") ||
          request.auth.token.email == "peterejidike53@gmail.com");
       allow update: if tutor() || (self(userId) &&
-        request.resource.data.role == resource.data.role);
+        request.resource.data.role == resource.data.role &&
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny(["deviceKeyHashes","deviceRegisteredAt"]));
       allow delete: if tutor();
       match /fcmTokens/{tokenId} {
         allow read, write, delete: if self(userId);
       }
+    }
+
+    match /accountRestrictions/{userId} {
+      // A restricted user must still be able to read their own status to show the appeal/access message.
+      // All writes are server-only through the authenticated moderation API.
+      allow read: if request.auth != null && (request.auth.uid == userId ||
+        request.auth.token.email == "peterejidike53@gmail.com" ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ["tutor","admin"]));
+      allow create, update, delete: if false;
+    }
+    match /moderationActions/{actionId} {
+      allow read: if tutor();
+      allow create, update, delete: if false;
     }
 
     match /usernameClaims/{username} {

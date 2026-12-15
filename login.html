@@ -420,7 +420,7 @@
         <small class="password-hint" id="passwordHint" hidden>Use at least 8 characters, including uppercase, lowercase and a number.</small>
       </div>
       <div id="confirmWrap" class="signup-only" hidden><div class="field-top"><label for="confirmPassword">Confirm Password</label></div><input type="password" id="confirmPassword" minlength="8" autocomplete="new-password" placeholder="Re-enter your password" /></div>
-      <label id="termsWrap" class="terms-row signup-only" hidden><input type="checkbox" id="acceptTerms" /> <span>I confirm that these details are accurate and agree to use LA2 respectfully and follow its student community rules.</span></label>
+      <label id="termsWrap" class="terms-row signup-only" hidden><input type="checkbox" id="acceptTerms" /> <span>I confirm that these details are accurate and agree to follow LA2 community rules. LA2 may store a browser security identifier to help enforce account restrictions and prevent repeat abuse.</span></label>
 
       <button type="submit" class="btn" id="submitBtn">Sign In</button>
     </form>
@@ -434,6 +434,7 @@
     import {
       onAuthStateChanged,
       signInWithEmailAndPassword,
+      signOut,
       createUserWithEmailAndPassword,
       updateProfile,
       sendPasswordResetEmail,
@@ -475,8 +476,36 @@
     const rawNext = params.get("next") || sessionStorage.getItem("la2_auth_next") || "index.html";
     const safeNext = rawNext.includes("login.html") ? "index.html" : rawNext.replace(/^\/+/, "");
 
-    function goToApp() {
+    function getDeviceKey() {
+      let key = localStorage.getItem("la2_device_key");
+      if (!key) { key = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())+"-"+Math.random()); localStorage.setItem("la2_device_key",key); }
+      return key;
+    }
+    async function getDeviceKeyHash() {
+      const bytes = new TextEncoder().encode(getDeviceKey());
+      const digest = await crypto.subtle.digest("SHA-256",bytes);
+      return Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,"0")).join("");
+    }
+    async function checkAccountModeration(email, user = null) {
+      const deviceKeyHash = await getDeviceKeyHash();
+      const headers = {"Content-Type":"application/json"};
+      if (user) headers.Authorization = "Bearer " + await user.getIdToken();
+      const response = await fetch("/api/account-moderation",{method:"POST",headers,body:JSON.stringify({action:"check",email:String(email||user?.email||"").trim().toLowerCase(),deviceKeyHash})});
+      const result = await response.json().catch(()=>({}));
+      if (!response.ok) throw new Error(result.error || "Could not verify account status. Please try again.");
+      if (result.blocked) {
+        if (user) await signOut(auth).catch(()=>{});
+        throw new Error(result.message || "This account or device is currently restricted.");
+      }
+      if (user) {
+        const token=await user.getIdToken();
+        await fetch("/api/account-moderation",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({action:"register-device",deviceKeyHash})}).catch(()=>{});
+      }
+      return true;
+    }
+    async function goToApp(user = auth.currentUser) {
       if (isRedirecting) return;
+      if (user && !(await checkAccountModeration(user.email,user))) return;
       isRedirecting = true;
       sessionStorage.removeItem("la2_auth_next");
       window.location.replace("/" + safeNext);
@@ -491,6 +520,11 @@
     function clearMessage() {
       feedbackBox.classList.remove("show", "success");
     }
+    const pendingRestrictionMessage = sessionStorage.getItem("la2_account_restriction_message");
+    if (pendingRestrictionMessage) {
+      sessionStorage.removeItem("la2_account_restriction_message");
+      showMessage(pendingRestrictionMessage);
+    }
 
     function resetGoogleButton() {
       const labelSpan = googleBtn.querySelector("span");
@@ -499,9 +533,9 @@
     }
 
     getRedirectResult(auth)
-      .then((result) => {
+      .then(async (result) => {
         if (result && result.user) {
-          goToApp();
+          await goToApp(result.user);
         }
       })
       .catch((err) => {
@@ -511,9 +545,9 @@
         }
       });
 
-    onAuthStateChanged(auth, (user) => {
+    onAuthStateChanged(auth, async (user) => {
       if (user) {
-        goToApp();
+        await goToApp(user).catch(error=>showMessage(error.message));
       }
     });
 
@@ -557,8 +591,8 @@
       provider.setCustomParameters({ prompt: "select_account" });
 
       try {
-        await signInWithPopup(auth, provider);
-        goToApp();
+        const credential = await signInWithPopup(auth, provider);
+        await goToApp(credential.user);
       } catch (err) {
         if (
           err.code === "auth/popup-blocked" ||
@@ -612,16 +646,20 @@
           if (password.length < 8 || !/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/[0-9]/.test(password)) throw new Error("Use at least 8 characters with uppercase, lowercase and a number.");
           if (password !== confirmPassword) throw new Error("Your passwords do not match.");
           if (!acceptTermsInput.checked) throw new Error("Please confirm the student account agreement before continuing.");
+          await checkAccountModeration(email);
           const cred = await createUserWithEmailAndPassword(auth, email, password);
           await updateProfile(cred.user, { displayName: name });
           const profileData = {uid:cred.user.uid,displayName:name,role:"student",school:schoolNameInput.value.trim(),classLevel:classLevelInput.value.trim(),subjects:subjectInterestsInput.value.split(",").map(x=>x.trim()).filter(Boolean).slice(0,12),profileVisible:true,showOnlineStatus:false,allowFriendRequests:true,photoURL:"",updatedAt:serverTimestamp()};
           try { await setDoc(doc(db,"publicProfiles",cred.user.uid),profileData); } catch(profileError) { console.warn("Student details can be completed later in My Profile:",profileError.message); }
           try { await sendEmailVerification(cred.user); } catch(verifyError) { console.warn("Verification email could not be sent yet:",verifyError.message); }
         } else {
-          await signInWithEmailAndPassword(auth, email, password);
+          if (!(await checkAccountModeration(email))) throw new Error("This account or device is currently restricted.");
+          const credential = await signInWithEmailAndPassword(auth, email, password);
+          await checkAccountModeration(email,credential.user);
         }
 
-        goToApp();
+        if (auth.currentUser) await checkAccountModeration(auth.currentUser.email,auth.currentUser);
+        goToApp(auth.currentUser);
       } catch (err) {
         showMessage(err.message.replace("Firebase: ", ""));
         submitBtn.disabled = false;

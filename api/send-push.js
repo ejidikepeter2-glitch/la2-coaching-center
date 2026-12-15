@@ -2,6 +2,7 @@ import { initializeApp, cert, getApps } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { getMessaging } from "firebase-admin/messaging";
+import { assertAccountAllowed } from "./_account-access.js";
 
 function getAdmin() {
   if (getApps().length) return getApps()[0];
@@ -23,6 +24,7 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: "A thread and message are required." });
     }
     const db = getFirestore(app);
+    await assertAccountAllowed(db, decoded.uid);
     const threadRef = db.collection("inboxThreads").doc(threadId);
     const threadSnap = await threadRef.get();
     if (!threadSnap.exists) return res.status(404).json({ error: "Conversation not found." });

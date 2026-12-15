@@ -243,8 +243,40 @@ async function startLA2PageGuard() {
         return;
       }
 
+      try {
+        const restrictionRef = firestore.doc(db, "accountRestrictions", user.uid);
+        const restrictionSnap = await firestore.getDoc(restrictionRef);
+        if (restrictionSnap.exists()) {
+          const restriction = restrictionSnap.data() || {};
+          const expiry = restriction.expiresAt?.toDate ? restriction.expiresAt.toDate().getTime() : restriction.expiresAt ? new Date(restriction.expiresAt).getTime() : 0;
+          const active = restriction.active === true && (restriction.permanent === true || expiry > Date.now());
+          if (active) {
+            sessionStorage.setItem("la2_account_restriction_message", restriction.permanent
+              ? "This LA2 account has been permanently banned. Contact LA2 support if you believe this is a mistake."
+              : "This LA2 account is temporarily restricted. Reason: " + (restriction.reason || "Community guidelines") + (expiry ? " Access is expected to return on " + new Date(expiry).toLocaleString() + "." : ""));
+            await signOut(auth);
+            window.location.replace("login.html?restricted=1");
+            return;
+          }
+        }
+      } catch (restrictionError) {
+        console.error("LA2 account restriction check failed:", restrictionError);
+        // Fail closed when restriction status cannot be verified.
+        await signOut(auth).catch(()=>{});
+        window.location.replace("login.html?restricted=1");
+        return;
+      }
       const role = await getVerifiedRole(user, db, firestore);
       window.LA2_USER_ROLE = role;
+      try {
+        const key = localStorage.getItem("la2_device_key");
+        if (key && crypto?.subtle) {
+          const digest = await crypto.subtle.digest("SHA-256",new TextEncoder().encode(key));
+          const hash = Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,"0")).join("");
+          const token = await user.getIdToken();
+          fetch("/api/account-moderation",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({action:"register-device",deviceKeyHash:hash})}).catch(()=>{});
+        }
+      } catch (deviceError) { console.warn("LA2 device registration skipped:",deviceError?.message||deviceError); }
 
       if (pageRequiresTutor && !isTutorRole(role)) {
         window.location.replace("index.html");

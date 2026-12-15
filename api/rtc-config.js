@@ -1,5 +1,7 @@
 import { initializeApp, cert, getApps } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
+import { getFirestore } from "firebase-admin/firestore";
+import { assertAccountAllowed } from "./_account-access.js";
 
 function getAdmin() {
   if (getApps().length) return getApps()[0];
@@ -15,7 +17,8 @@ export default async function handler(req, res) {
     const idToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
     if (!idToken) return res.status(401).json({ error: "Sign-in token required." });
     const app = getAdmin();
-    await getAuth(app).verifyIdToken(idToken);
+    const decoded = await getAuth(app).verifyIdToken(idToken);
+    await assertAccountAllowed(getFirestore(app), decoded.uid);
 
     const iceServers = [
       { urls: ["stun:stun.l.google.com:19302", "stun:stun.cloudflare.com:3478"] }
