@@ -382,11 +382,14 @@ function questionNeedsVisual(question){
 }
 function questionDiagramSource(question){
  const text=String(question?.question||"");
- // For coordinate-geometry questions, derive the exact polygon from the
- // vertices stated in the question instead of trusting a model-generated chart.
- if(/coordinate\s+(?:grid|plane)|vertices\s+at/i.test(text)){
-  const points=[...text.matchAll(/\(\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)/g)].map(m=>[Number(m[1]),Number(m[2])]);
+ // Coordinate questions must be drawn from the coordinates in the wording.
+ // Never fall back to a model-provided chart for these questions: that was
+ // allowing unrelated bar/line charts to appear beside geometry questions.
+ const coordinateQuestion=/\b(coordinate|vertices|rectangle|polygon|quadrilateral)\b/i.test(text);
+ const points=[...text.matchAll(/\(\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)/g)].map(m=>[Number(m[1]),Number(m[2])]);
+ if(coordinateQuestion){
   if(points.length>=3&&points.length<=12)return "la2-coordinate-polygon|"+points.map(p=>p.join(",")).join(";");
+  return "";
  }
  return String(question?.diagram||"").trim().slice(0,5000);
 }
