@@ -106,7 +106,7 @@
   }
 
   function addSharedSiteMenu(){
-    if(isAuthPage||document.getElementById("appMenu")||document.querySelector(".la2-shared-menu"))return;
+    if(isAuthPage||document.getElementById("appMenu")||document.querySelector(".la2-shared-menu")||document.querySelector(".la2-global-header"))return;
     const links=[
       ["index.html","⌂","Dashboard"],["inbox.html","✉","Inbox & AI Tutor"],
       ["community.html","♧","Community & friends"],["library.html","▤","Digital library"],
@@ -132,7 +132,7 @@
     trigger.setAttribute("aria-label","Open navigation menu");
     trigger.setAttribute("aria-expanded","false");
     trigger.innerHTML='<span></span><span></span><span></span>';
-    const header=document.querySelector("header");
+    const header=document.querySelector("header, .social-header, .top, .brand-row");
     if(header){
       header.classList.add("la2-shared-menu-anchor");
       header.insertBefore(trigger,header.firstChild);
@@ -149,5 +149,5 @@
     document.body.append(backdrop,drawer);
     bindThemeToggles();
   }
-  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>{if(!isAuthPage){removeTooltips();addUniversalHeader();addThemeControl();bindThemeToggles();addSharedSiteMenu()}});else if(!isAuthPage){removeTooltips();addUniversalHeader();addThemeControl();bindThemeToggles()}
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>{if(!isAuthPage){removeTooltips();addUniversalHeader();addThemeControl();bindThemeToggles();addSharedSiteMenu()}});else if(!isAuthPage){removeTooltips();addUniversalHeader();addThemeControl();bindThemeToggles();addSharedSiteMenu()}
 })();
