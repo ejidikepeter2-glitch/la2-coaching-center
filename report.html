@@ -48,7 +48,7 @@ $("userReportForm").addEventListener("submit",async event=>{
   const button=$("submitReport");button.disabled=true;button.textContent="Sending…";
   $("reportMessage").className="msg";$("reportMessage").textContent="";
   try{
-    await addDoc(collection(db,"userReports"),{reporterUid:currentUser.uid,reporterEmail:currentUser.email||"",reporterName:currentUser.displayName||currentUser.email?.split("@")[0]||"LA2 member",category,subject,message,page:page||location.pathname,status:"open",createdAt:serverTimestamp()});
+    await addDoc(collection(db,"userReports"),{reporterUid:currentUser.uid,reporterEmail:(currentUser.email||"").slice(0,254),reporterName:(currentUser.displayName||currentUser.email?.split("@")[0]||"LA2 member").slice(0,80),category,subject,message,page:page||location.pathname,status:"open",createdAt:serverTimestamp()});
     $("userReportForm").reset();pageInput.value=page||location.pathname;
     $("reportMessage").className="msg success";$("reportMessage").textContent="Your report has been sent to the LA2 team. Thank you for helping us improve the platform.";
   }catch(error){$("reportMessage").className="msg error";$("reportMessage").textContent="Could not send your report: "+error.message;}
