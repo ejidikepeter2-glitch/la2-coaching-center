@@ -266,8 +266,26 @@ html[data-theme] :where(.btn.primary){background:var(--la2-accent);color:#fff;bo
 .la2-shared-menu-foot{margin-top:auto;padding-top:22px;color:var(--la2-muted);font-size:10px;letter-spacing:.06em}
 .la2-shared-menu-trigger{width:42px;height:42px;min-width:42px;padding:10px;border:1px solid var(--la2-line);border-radius:13px;background:var(--la2-panel-soft);color:var(--la2-text);display:flex;flex-direction:column;justify-content:center;gap:4px;cursor:pointer;flex:none;z-index:2}
 .la2-shared-menu-trigger span{height:2px;width:20px;background:currentColor;border-radius:2px;display:block}
-.la2-shared-menu-anchor{position:relative!important;padding-left:64px!important}
+.la2-shared-menu-anchor{position:relative!important;display:flex!important;align-items:center!important;gap:12px!important;padding-left:12px!important}.la2-shared-menu-anchor>.la2-shared-menu-trigger{position:relative!important;left:auto!important;top:auto!important;transform:none!important;order:-1!important;flex:0 0 42px!important}
 .la2-shared-menu-anchor>.la2-shared-menu-trigger{position:absolute;left:12px;top:50%;transform:translateY(-50%)}
 .la2-shared-menu-floating{position:fixed;top:14px;left:14px;z-index:90}
 body.la2-menu-open{overflow:hidden}
-@media(max-width:760px){.la2-shared-menu{width:min(320px,88vw);padding:16px}.la2-shared-menu-anchor{padding-left:60px!important}.la2-shared-menu-anchor>.la2-shared-menu-trigger{left:10px}}
+@media(max-width:760px){.la2-shared-menu{width:min(320px,88vw);padding:16px}.la2-shared-menu-anchor{padding-left:10px!important;gap:9px!important}.la2-shared-menu-anchor>.la2-shared-menu-trigger{left:auto!important}}
+
+/* Theme consistency for the connection-help page's formerly hard-coded dark cards. */
+html[data-theme="light"] body:has(.vpn) .step,
+html[data-theme="light"] body:has(.vpn) .vpn,
+html[data-theme="light"] body:has(.vpn) .note{background:var(--la2-panel)!important;color:var(--la2-text)!important;border-color:var(--la2-line)!important;box-shadow:var(--la2-shadow)}
+html[data-theme="light"] body:has(.vpn) .step p,
+html[data-theme="light"] body:has(.vpn) .vpn p,
+html[data-theme="light"] body:has(.vpn) .note p,
+html[data-theme="light"] body:has(.vpn) .vpn ol{color:var(--la2-muted)!important}
+html[data-theme="light"] body:has(.vpn) .vpn h3{color:var(--la2-text)!important}
+html[data-theme="dark"] body:has(.vpn) .step,
+html[data-theme="dark"] body:has(.vpn) .vpn,
+html[data-theme="dark"] body:has(.vpn) .note{background:var(--la2-panel)!important;color:var(--la2-text)!important;border-color:var(--la2-line)!important}
+html[data-theme="dark"] body:has(.vpn) .step p,
+html[data-theme="dark"] body:has(.vpn) .vpn p,
+html[data-theme="dark"] body:has(.vpn) .note p,
+html[data-theme="dark"] body:has(.vpn) .vpn ol{color:var(--la2-muted)!important}
+html[data-theme="dark"] body:has(.vpn) .vpn h3{color:var(--la2-text)!important}
