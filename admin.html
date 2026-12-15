@@ -377,9 +377,18 @@
     </div>
     <!-- EXAM SETUP & MAIN LEADERBOARD CONTROL -->
     <div class="glass" id="profileReportsPanel" style="margin-bottom:18px">
-      <div class="section-head">Profile reports</div>
-      <p class="muted">Review reports submitted by students about community profiles.</p>
+      <div class="section-head">Profile reports & account safety</div>
+      <p class="muted">Review reported community profiles, inspect account details, apply temporary restrictions or permanent bans, and lift restrictions when appropriate.</p>
+      <div class="grid-2" style="margin:12px 0">
+        <div><label for="profileReportSearch">Search reports</label><input id="profileReportSearch" type="search" placeholder="Name, username, email or report reason"></div>
+        <div><label for="profileReportFilter">Report status</label><select id="profileReportFilter"><option value="open">Open reports</option><option value="all">All reports</option><option value="reviewed">Reviewed reports</option></select></div>
+      </div>
       <div id="profileReportsList"><p class="muted">Loading reports…</p></div>
+    </div>
+    <div class="glass" id="accountModerationPanel" style="margin-bottom:18px">
+      <div class="flex-between"><div class="section-head">Account restrictions & bans</div><button id="refreshModerationBtn" class="btn ghost sm">Refresh</button></div>
+      <p class="muted">Active restrictions are enforced across LA2 pages and Firestore access. Timed restrictions expire automatically. Lift a restriction to restore access.</p>
+      <div id="accountModerationList"><p class="muted">Loading account status…</p></div>
     </div>
     <div class="glass">
       <div class="section-head">
@@ -592,65 +601,115 @@
   const diagramFileInput = document.getElementById("diagramFile");
   const diagramUrlInput = document.getElementById("diagramUrl");
 
+  async function moderationRequest(payload) {
+    const user = auth.currentUser;
+    if (!user) throw new Error("Please sign in again.");
+    const token = await user.getIdToken();
+    const response = await fetch("/api/account-moderation", {
+      method:"POST", headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
+      body:JSON.stringify(payload)
+    });
+    const result = await response.json().catch(()=>({}));
+    if (!response.ok) throw new Error(result.error || "The moderation request failed.");
+    return result;
+  }
+
+  function reportDate(value) {
+    const date = value?.toDate ? value.toDate() : value?.seconds ? new Date(value.seconds*1000) : value ? new Date(value) : null;
+    return date && !Number.isNaN(date.getTime()) ? date.toLocaleString() : "Date unavailable";
+  }
+
+  async function loadAccountModeration() {
+    const list = document.getElementById("accountModerationList");
+    if (!list) return;
+    try {
+      const result = await moderationRequest({action:"list"});
+      const items = result.restrictions || [];
+      const active = items.filter(x => x.active);
+      if (!active.length) { list.innerHTML='<p class="muted">No active account restrictions or bans.</p>'; return; }
+      const safe = value => String(value || "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+      list.innerHTML = active.map(x => '<article class="glass-inner" style="margin:10px 0;padding:14px"><div class="flex-between"><strong>'+safe(x.displayName || x.email || x.uid)+'</strong><span class="pill off">'+(x.permanent?'Permanent ban':'Temporary restriction')+'</span></div><p style="margin:7px 0"> '+safe(x.reason)+' </p><small class="muted">'+safe(x.email)+' · '+(x.permanent?'No expiry':'Expires: '+safe(reportDate(x.expiresAt)))+'</small><div style="margin-top:10px"><button class="btn sm ghost lift-account" data-uid="'+safe(x.uid)+'">Lift restriction / unban</button></div></article>').join("");
+      list.querySelectorAll(".lift-account").forEach(button=>button.addEventListener("click",async()=>{
+        const reason=window.prompt("Optional note for lifting this restriction:","Restriction lifted after review.");
+        if(reason===null)return;
+        button.disabled=true;button.textContent="Lifting…";
+        try{const result=await moderationRequest({action:"lift",targetUid:button.dataset.uid,reason});alert(result.message);await loadAccountModeration();await loadProfileReports();}
+        catch(error){alert(error.message);button.disabled=false;button.textContent="Lift restriction / unban";}
+      }));
+    } catch(error) { list.textContent="Could not load moderation records: "+error.message; }
+  }
+
   async function loadProfileReports() {
     const list = document.getElementById("profileReportsList");
     if (!list) return;
     try {
-      const snap = await getDocs(query(collection(db, "profileReports"), where("status", "==", "open")));
-      if (snap.empty) { list.innerHTML = '<p class="muted">No open profile reports. All clear.</p>'; return; }
+      const snap = await getDocs(collection(db, "profileReports"));
+      const filter = document.getElementById("profileReportFilter")?.value || "open";
+      const search = (document.getElementById("profileReportSearch")?.value || "").trim().toLowerCase();
+      const all = snap.docs.map(d=>({id:d.id,...d.data()}));
+      const reports = all.filter(x => (filter==="all" || x.status===filter) &&
+        (!search || [x.targetName,x.targetUsername,x.targetUid,x.reporterUid,x.reason].some(v=>String(v||"").toLowerCase().includes(search))));
       const safeText = value => String(value || "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-      const cards = await Promise.all(snap.docs.map(async d => {
-        const x = d.data();
-        let targetProfile = {}, reporterProfile = {};
+      if (!reports.length) { list.innerHTML='<p class="muted">No reports match this filter.</p>'; return; }
+      const cards = await Promise.all(reports.map(async x => {
+        let targetProfile={}, targetAccount={}, reporterProfile={}, reporterAccount={};
         try {
-          const [targetSnap, targetAccountSnap, reporterSnap] = await Promise.all([
-            getDoc(doc(db, "publicProfiles", x.targetUid)),
-            getDoc(doc(db, "users", x.targetUid)),
-            x.reporterUid ? getDoc(doc(db, "publicProfiles", x.reporterUid)) : Promise.resolve(null)
+          const [targetSnap,accountSnap,reporterSnap,reporterUserSnap,restrictionSnap] = await Promise.all([
+            getDoc(doc(db,"publicProfiles",x.targetUid)),getDoc(doc(db,"users",x.targetUid)),
+            x.reporterUid?getDoc(doc(db,"publicProfiles",x.reporterUid)):Promise.resolve(null),
+            x.reporterUid?getDoc(doc(db,"users",x.reporterUid)):Promise.resolve(null),
+            getDoc(doc(db,"accountRestrictions",x.targetUid))
           ]);
-          if (targetSnap?.exists()) targetProfile = targetSnap.data();
-          if (targetAccountSnap?.exists()) targetProfile.email = targetAccountSnap.data().email || "";
-          if (reporterSnap?.exists()) reporterProfile = reporterSnap.data();
+          if(targetSnap?.exists())targetProfile=targetSnap.data();
+          if(accountSnap?.exists())targetAccount=accountSnap.data();
+          if(reporterSnap?.exists())reporterProfile=reporterSnap.data();
+          if(reporterUserSnap?.exists())reporterAccount=reporterUserSnap.data();
         } catch (_) {}
-        const username = x.targetUsername || targetProfile.username || "";
-        const targetLabel = username ? "@" + username : (targetProfile.email || "Username/email unavailable");
-        const reporterUsername = reporterProfile.username ? "@" + reporterProfile.username : (reporterProfile.displayName || "LA2 student");
-        return '<article class="glass-inner" style="padding:15px;margin:10px 0">' +
-          '<div class="flex-between"><strong>Reported profile: '+safeText(targetLabel)+'</strong><span class="pill info">Open report</span></div>' +
-          '<p style="margin:8px 0 5px;line-height:1.55">'+safeText(x.reason || "No reason supplied")+'</p>' +
-          '<small class="muted">Submitted by '+safeText(reporterUsername)+'</small>' +
-          '<div style="margin-top:10px"><button class="btn sm resolve-profile-report" data-id="'+safeText(d.id)+'">Mark reviewed</button></div></article>';
+        const restriction=targetAccount?.role==="tutor"||targetAccount?.role==="admin" ? null : null;
+        const targetName=x.targetName||targetProfile.displayName||targetAccount.displayName||"Reported LA2 account";
+        const targetHandle=x.targetUsername||targetProfile.username||"";
+        const reporterName=reporterProfile.username?"@"+reporterProfile.username:(reporterProfile.displayName||reporterAccount.displayName||"LA2 member");
+        const status=x.status||"open";
+        return '<article class="glass-inner profile-report-card" style="padding:15px;margin:10px 0"><div class="flex-between"><strong>Reported account: '+safeText(targetName)+'</strong><span class="pill '+(status==="open"?"info":"on")+'">'+safeText(status)+'</span></div>'+
+          '<div class="cand-sub">'+(targetHandle?'@'+safeText(targetHandle)+' · ':'')+safeText(targetAccount.email||"Email unavailable")+'</div>'+
+          '<p style="margin:9px 0 5px;line-height:1.55"><strong>Report:</strong> '+safeText(x.reason||"No reason supplied")+'</p>'+
+          '<div class="cand-sub">Reported by '+safeText(reporterName)+' · '+safeText(reporterAccount.email||"Email unavailable")+'<br>Report ID: '+safeText(x.id)+' · Submitted: '+safeText(reportDate(x.createdAt))+'<br>Account UID: '+safeText(x.targetUid||"Unavailable")+' · Role: '+safeText(targetAccount.role||"student")+' · Profile: '+(targetProfile.profileVisible===false?"Hidden":"Visible")+'</div>'+
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">'+
+          (status==="open"?'<button class="btn sm resolve-profile-report" data-id="'+safeText(x.id)+'">Mark reviewed</button><button class="btn sm amber restrict-profile-account" data-uid="'+safeText(x.targetUid)+'">Restrict account</button><button class="btn sm danger ban-profile-account" data-uid="'+safeText(x.targetUid)+'">Permanent ban</button>':'')+
+          '</div></article>';
       }));
-      list.innerHTML = cards.join("");
-      list.querySelectorAll(".resolve-profile-report").forEach(button => button.addEventListener("click", async () => {
-        button.disabled = true;
-        button.textContent = "Sending update…";
-        try {
-          const reportRef = doc(db, "profileReports", button.dataset.id);
-          const reportSnap = await getDoc(reportRef);
-          if (!reportSnap.exists()) throw new Error("This report is no longer available.");
-          const report = reportSnap.data();
-          const targetUsername = report.targetUsername ? "@" + report.targetUsername : (report.targetName || "the reported profile");
-          const reason = String(report.reason || "the concern you submitted").slice(0, 500);
-          const notificationRef = doc(collection(db, "notifications"));
-          const batch = writeBatch(db);
-          batch.update(reportRef, { status: "reviewed", reviewedAt: serverTimestamp() });
-          batch.set(notificationRef, {
-            uid: report.reporterUid,
-            title: "Your report is being reviewed",
-            body: "Thank you for speaking up. The LA2 team has received your report about " + targetUsername + ". We will review the concern carefully and take appropriate action if it goes against our community guidelines. Your reported concern: “" + reason + "”",
-            type: "report_reviewed",
-            relatedReportId: button.dataset.id,
-            read: false,
-            createdAt: serverTimestamp()
-          });
-          await batch.commit();
-          await loadProfileReports();
-        } catch (error) {
-          button.disabled = false;
-          button.textContent = "Mark reviewed";
-          alert("Could not review this report or notify the student: " + error.message);
-        }
+      list.innerHTML=cards.join("");
+      list.querySelectorAll(".resolve-profile-report").forEach(button=>button.addEventListener("click",async()=>{
+        button.disabled=true;button.textContent="Sending update…";
+        try{
+          const reportRef=doc(db,"profileReports",button.dataset.id),reportSnap=await getDoc(reportRef);
+          if(!reportSnap.exists())throw new Error("This report is no longer available.");
+          const report=reportSnap.data(),targetUsername=report.targetUsername?"@"+report.targetUsername:(report.targetName||"the reported profile");
+          const notificationRef=doc(collection(db,"notifications")),batch=writeBatch(db);
+          batch.update(reportRef,{status:"reviewed",reviewedAt:serverTimestamp(),reviewedBy:auth.currentUser?.uid||""});
+          batch.set(notificationRef,{uid:report.reporterUid,title:"Your report has been reviewed",body:"Thank you for reporting "+targetUsername+". The LA2 team has reviewed your report and taken the appropriate moderation steps where necessary.",type:"report_reviewed",relatedReportId:button.dataset.id,read:false,createdAt:serverTimestamp()});
+          await batch.commit();await loadProfileReports();
+        }catch(error){alert("Could not update this report: "+error.message);button.disabled=false;button.textContent="Mark reviewed";}
+      }));
+      list.querySelectorAll(".restrict-profile-account").forEach(button=>button.addEventListener("click",async()=>{
+        const duration=window.prompt("Restriction duration:\nEnter a number and unit, for example 30 minutes, 7 days, or 2 months.","7 days");
+        if(duration===null)return;
+        const match=duration.trim().match(/^(\d+)\s*(minutes?|mins?|days?|months?)$/i);
+        if(!match){alert("Use a duration such as 30 minutes, 7 days, or 2 months.");return;}
+        const unit=/^m(in|inute)/i.test(match[2])?"minutes":/^d/i.test(match[2])?"days":"months";
+        const reason=window.prompt("Reason for restricting this account:");
+        if(reason===null)return;
+        button.disabled=true;button.textContent="Applying…";
+        try{const result=await moderationRequest({action:"apply",targetUid:button.dataset.uid,permanent:false,durationValue:Number(match[1]),durationUnit:unit,reason});alert(result.message);await loadAccountModeration();await loadProfileReports();}
+        catch(error){alert(error.message);button.disabled=false;button.textContent="Restrict account";}
+      }));
+      list.querySelectorAll(".ban-profile-account").forEach(button=>button.addEventListener("click",async()=>{
+        if(!confirm("Permanently ban this account? The user will be signed out and unable to sign in again until the ban is lifted."))return;
+        const reason=window.prompt("Reason for permanent ban:");
+        if(reason===null)return;
+        button.disabled=true;button.textContent="Banning…";
+        try{const result=await moderationRequest({action:"apply",targetUid:button.dataset.uid,permanent:true,reason});alert(result.message);await loadAccountModeration();await loadProfileReports();}
+        catch(error){alert(error.message);button.disabled=false;button.textContent="Permanent ban";}
       }));
     } catch (error) { list.textContent = "Could not load reports: " + error.message; }
   }
@@ -671,6 +730,9 @@
     if (target) overviewObserver.observe(target,{childList:true,subtree:true,characterData:true,attributes:true});
   });
   syncAdminOverview();
+  document.getElementById("profileReportFilter")?.addEventListener("change",loadProfileReports);
+  document.getElementById("profileReportSearch")?.addEventListener("input",loadProfileReports);
+  document.getElementById("refreshModerationBtn")?.addEventListener("click",loadAccountModeration);
 
   let examState = { isOpenForExam: true, resultsReleased: false };
   let mainExamCode = "";

@@ -1,7 +1,13 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedIn() { return request.auth != null; }
+    function signedIn() {
+      return request.auth != null &&
+        (!exists(/databases/$(database)/documents/accountRestrictions/$(request.auth.uid)) ||
+         get(/databases/$(database)/documents/accountRestrictions/$(request.auth.uid)).data.get("active", false) != true ||
+         (!get(/databases/$(database)/documents/accountRestrictions/$(request.auth.uid)).data.get("permanent", false) &&
+          get(/databases/$(database)/documents/accountRestrictions/$(request.auth.uid)).data.get("expiresAt", request.time) <= request.time));
+    }
     function tutor() {
       return signedIn() && (
         request.auth.token.email == "peterejidike53@gmail.com" ||
@@ -22,6 +28,20 @@ service cloud.firestore {
       match /fcmTokens/{tokenId} {
         allow read, write, delete: if self(userId);
       }
+    }
+
+    match /accountRestrictions/{userId} {
+      // A restricted user must still be able to read their own status to show the appeal/access message.
+      // All writes are server-only through the authenticated moderation API.
+      allow read: if request.auth != null && (request.auth.uid == userId ||
+        request.auth.token.email == "peterejidike53@gmail.com" ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ["tutor","admin"]));
+      allow create, update, delete: if false;
+    }
+    match /moderationActions/{actionId} {
+      allow read: if tutor();
+      allow create, update, delete: if false;
     }
 
     match /usernameClaims/{username} {
