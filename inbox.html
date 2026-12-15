@@ -906,7 +906,7 @@ async function send(){
    try{const token=await me.getIdToken();await fetch("/api/send-push",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({threadId:active,messageId:msg.id,message:"🎤 Voice message"})});}catch(e){}
    return;
   }
-  const isAI=/(^|\s)@AI\b/i.test(text),clean=text.replace(/(^|\s)@AI\b/ig," ").trim(),sent=await postText(text,false);
+  const isAI=/(^|[^\w])@AI\b/i.test(text),clean=text.replace(/(^|[^\w])@AI\b/ig,"$1").replace(/\s{2,}/g," ").trim(),sent=await postText(text,false);
   $("messageInput").value="";$("status").textContent="Message sent.";
   try{const token=await me.getIdToken();const response=await fetch("/api/send-push",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({threadId:active,messageId:sent.id,message:text})});if(!response.ok){const result=await response.json();$("status").textContent="Message sent; push alert unavailable: "+(result.error||"server error");}}catch(pushError){console.warn("Push delivery unavailable",pushError);}
   if(isAI){
