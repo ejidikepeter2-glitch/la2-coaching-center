@@ -1,163 +1,576 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>About LA2 Coaching Center</title>
-  <meta name="description" content="Meet the founder and discover the learning tools at LA2 Coaching Center, an all-in-one platform for Nigerian students.">
-  <link rel="stylesheet" href="./theme.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>About Us & Creator — LA2 Coaching Center</title>
+  <meta name="description" content="LA2 Coaching Center — Online video classes, free 1-on-1 peer study room, 24/7 AI study tutor, and timed JAMB & WAEC CBT practice exams." />
+<meta name="keywords" content="LA2 Coaching Center, JAMB CBT practice, WAEC past questions, online class Nigeria, AI study tutor" />
+<meta name="robots" content="index, follow" />
   <style>
-    :root{--about-green:#138653;--about-bright:#35d38a;--about-ink:#10251b;--about-muted:#62756a;--about-line:#dce9e1;--about-panel:#fff}
-    *{box-sizing:border-box}
-    body{margin:0;padding:24px 16px 56px;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#f3f8f5;color:var(--about-ink)}
-    .about-wrap{width:min(1120px,100%);margin:auto;display:grid;gap:22px}
-    .about-nav,.panel{background:var(--about-panel);border:1px solid var(--about-line);border-radius:22px;box-shadow:0 12px 34px rgba(20,65,42,.07)}
-    .about-nav{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 20px;flex-wrap:wrap}
-    .brand{display:flex;align-items:center;gap:11px;text-decoration:none;color:inherit}
-    .brand-mark{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(145deg,#087746,#31c47e);color:#fff;font-weight:900;font-size:16px;box-shadow:0 7px 18px #13865330}
-    .brand strong{display:block;font-size:15px;letter-spacing:.02em}.brand small{color:var(--about-muted);font-size:11px}
-    .nav-links{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-    .nav-links a{padding:9px 12px;border-radius:11px;text-decoration:none;color:var(--about-muted);font-size:13px;font-weight:700}
-    .nav-links a:hover,.nav-links a.active{background:#e9f7ef;color:#087746}
-    .nav-links .cta,.cta{background:linear-gradient(135deg,#087746,#20a96a);color:#fff!important;padding:11px 16px;border-radius:12px;text-decoration:none;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
-    .hero{display:grid;grid-template-columns:minmax(260px,.82fr) 1.18fr;overflow:hidden;background:linear-gradient(125deg,#092b1c,#0d5134 62%,#117849);color:#fff;border-radius:28px;box-shadow:0 20px 50px #062a1b24;min-height:420px}
-    .hero-photo{position:relative;min-height:420px;background:#164a34;overflow:hidden}
-    .hero-photo img{width:100%;height:100%;position:absolute;inset:0;object-fit:cover;object-position:center 28%;display:block}
-    .hero-photo:after{content:"";position:absolute;inset:45% 0 0;background:linear-gradient(transparent,#062719aa)}
-    .photo-caption{position:absolute;z-index:1;bottom:20px;left:22px;color:white}
-    .photo-caption strong{display:block;font-size:19px}.photo-caption span{font-size:12px;color:#d5f6e4}
-    .hero-copy{padding:clamp(28px,5vw,56px);align-self:center}
-    .eyebrow{display:inline-flex;padding:7px 12px;border:1px solid #72e8a9aa;border-radius:99px;background:#ffffff12;color:#a9f4c9;font-size:11px;font-weight:850;letter-spacing:.12em;text-transform:uppercase}
-    h1{font-size:clamp(30px,4.5vw,48px);line-height:1.08;letter-spacing:-.035em;margin:18px 0 14px;color:#fff}
-    h1 span{color:#69efa7}
-    .hero-copy p{color:#e0f2e8;line-height:1.75;font-size:15px;max-width:62ch;margin:0 0 22px}
-    .hero-actions{display:flex;gap:10px;flex-wrap:wrap}.hero-actions .secondary{border:1px solid #b9e9ce77;color:#fff;text-decoration:none;padding:10px 15px;border-radius:12px;font-weight:750}
-    .section-head{text-align:center;margin:10px auto 18px;max-width:700px}
-    .section-head .eyebrow{background:#e8f7ee;color:#087746;border-color:#ccebd8}
-    .section-head h2{font-size:clamp(23px,3vw,32px);margin:12px 0 8px;color:var(--about-ink);letter-spacing:-.025em}
-    .section-head p{color:var(--about-muted);line-height:1.65;margin:0}
-    .pillars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-    .pillar{padding:24px;border-radius:20px;background:var(--about-panel);border:1px solid var(--about-line);box-shadow:0 9px 26px #153d2710}
-    .pillar-icon{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:#e8f7ee;color:#087746;font-size:21px;margin-bottom:14px}
-    .pillar h3{font-size:18px;margin:0 0 8px;color:var(--about-ink)}.pillar p{margin:0;color:var(--about-muted);line-height:1.7;font-size:14px}
-    .feature-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
-    .feature{padding:19px;border:1px solid var(--about-line);border-radius:17px;background:var(--about-panel);display:flex;gap:13px;align-items:flex-start;min-width:0}
-    .feature-icon{width:40px;height:40px;flex:0 0 40px;border-radius:12px;background:#e9f7ef;display:grid;place-items:center;font-size:20px}
-    .feature h3{font-size:14px;margin:1px 0 5px;color:var(--about-ink)}.feature p{font-size:12px;line-height:1.55;color:var(--about-muted);margin:0}
-    .founder-note{padding:28px;display:grid;grid-template-columns:1fr auto;gap:20px;align-items:center;background:linear-gradient(120deg,#eaf8ef,#fff);border:1px solid #cfe9d9;border-radius:22px}
-    .founder-note h2{font-size:22px;margin:0 0 8px;color:#0b5634}.founder-note p{margin:0;color:#4d6658;line-height:1.7;font-size:14px;max-width:75ch}
-    footer{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;padding:18px 4px;color:var(--about-muted);font-size:12px}
-    footer strong{color:var(--about-ink)}footer a{color:inherit;text-decoration:none;margin-left:12px}
-    @media(max-width:760px){body{padding:12px 12px 36px}.about-wrap{gap:15px}.about-nav{padding:12px 14px}.nav-links{width:100%;overflow-x:auto;flex-wrap:nowrap}.nav-links a{white-space:nowrap}.hero{grid-template-columns:1fr}.hero-photo{min-height:360px;height:390px}.hero-copy{padding:28px 23px 32px}.pillars{grid-template-columns:1fr}.feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.founder-note{grid-template-columns:1fr;padding:22px}}
-    @media(max-width:420px){.feature-grid{grid-template-columns:1fr}.hero-photo{height:340px;min-height:340px}.brand strong{font-size:13px}}
-    html[data-theme="dark"] body{background:var(--la2-bg)!important}
-    html[data-theme="dark"] .about-nav,html[data-theme="dark"] .pillar,html[data-theme="dark"] .feature{background:var(--la2-panel)!important;border-color:var(--la2-line)!important}
-    html[data-theme="dark"] .section-head h2,html[data-theme="dark"] .pillar h3,html[data-theme="dark"] .feature h3,html[data-theme="dark"] footer strong{color:var(--la2-text)!important}
-    html[data-theme="dark"] .section-head p,html[data-theme="dark"] .pillar p,html[data-theme="dark"] .feature p,html[data-theme="dark"] footer{color:var(--la2-muted)!important}
-    html[data-theme="dark"] .founder-note{background:var(--la2-panel)!important;border-color:var(--la2-line)!important}
-    html[data-theme="dark"] .founder-note h2{color:var(--la2-text)!important}
-    html[data-theme="dark"] .founder-note p{color:var(--la2-muted)!important}
-    html[data-theme="dark"] .nav-links a:hover,html[data-theme="dark"] .nav-links a.active{background:var(--la2-panel-soft);color:var(--la2-text)}
-    @media(prefers-reduced-motion:no-preference){.feature,.pillar,.cta{transition:transform .18s ease,box-shadow .18s ease}.feature:hover,.pillar:hover{transform:translateY(-3px);box-shadow:0 14px 30px #153d2718}}
-  
-    /* Final layout corrections: compact portrait and consistent alignment */
-    body{padding:18px 14px 42px!important}
-    .about-wrap{width:min(1040px,100%);gap:20px}
-    .about-nav{width:100%;min-width:0;align-items:center}
-    .hero{width:100%;max-width:1040px;margin:0 auto;grid-template-columns:minmax(220px,280px) minmax(0,1fr);align-items:center;gap:clamp(20px,4vw,46px);padding:26px clamp(18px,3vw,34px);min-height:0}
-    .hero-photo{width:100%;max-width:250px;height:340px;min-height:0;margin:0 auto;border-radius:20px;overflow:hidden;position:relative;box-shadow:0 16px 36px #001b102e}
-    .hero-photo img{display:block;width:100%;height:100%;max-width:100%;position:absolute;inset:0;object-fit:cover;object-position:center 25%}
-    .hero-copy{min-width:0;padding:16px 0;align-self:center}
-    .hero-copy p{max-width:58ch}
-    .hero-actions{align-items:center}
-    .section-head{width:min(720px,100%);padding:0 10px}
-    .pillars,.feature-grid{width:100%;max-width:1040px;margin-inline:auto}
-    .feature-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
-    .feature{min-width:0;align-items:flex-start}
-    .feature>div{min-width:0}
-    .founder-note{width:100%;max-width:1040px;margin-inline:auto}
-    footer{width:100%;max-width:1040px;margin-inline:auto}
-    @media(max-width:760px){
-      body{padding:12px 12px 30px!important}
-      .about-wrap{gap:16px}
-      .about-nav{justify-content:center;text-align:center}
-      .brand{justify-content:center}
-      .nav-links{justify-content:center;overflow:visible;flex-wrap:wrap}
-      .hero{grid-template-columns:minmax(0,1fr);gap:10px;padding:20px 18px 24px;text-align:center}
-      .hero-photo{width:190px;height:255px;max-width:190px;min-height:0;margin:0 auto;border-radius:18px}
-      .photo-caption{left:10px;right:10px;bottom:12px;text-align:center}
-      .photo-caption strong{font-size:16px}
-      .hero-copy{padding:10px 0 0}
-      .hero-copy p{margin-inline:auto}
-      .hero-actions{justify-content:center}
-      .feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-      .pillars{grid-template-columns:repeat(2,minmax(0,1fr))}
-      .founder-note{text-align:center;justify-items:center}
-      footer{justify-content:center;text-align:center}
-    }
-    @media(max-width:480px){
-      .pillars,.feature-grid{grid-template-columns:minmax(0,1fr)}
-      .hero-photo{width:170px;height:230px;max-width:170px}
-      .hero-copy h1{font-size:clamp(29px,9vw,38px)}
-      .nav-links a{font-size:12px;padding:8px 9px}
-      .feature{padding:16px}
+    :root {
+      --glass: rgba(15, 23, 42, 0.56);
+      --glass-card: rgba(255, 255, 255, 0.08);
+      --border: rgba(147, 197, 253, 0.26);
+      --border-hi: rgba(56, 189, 248, 0.55);
+      --blue-glow: #38bdf8;
+      --blue-accent: #2563eb;
+      --wa-green: #22c55e;
+      --text: #f8fafc;
+      --muted: #bae6fd;
     }
 
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 14% 18%, rgba(56, 189, 248, 0.34), transparent 42%),
+        radial-gradient(circle at 86% 16%, rgba(37, 99, 235, 0.42), transparent 45%),
+        radial-gradient(circle at 50% 92%, rgba(14, 165, 233, 0.26), transparent 50%),
+        linear-gradient(145deg, #050f20 0%, #091d3a 52%, #06142b 100%);
+      padding: 22px 16px 88px;
+      display: flex;
+      justify-content: center;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    .orb {
+      position: fixed;
+      border-radius: 999px;
+      filter: blur(80px);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .orb-1 {
+      width: 300px;
+      height: 300px;
+      background: rgba(56, 189, 248, 0.25);
+      top: -70px;
+      left: -60px;
+    }
+
+    .orb-2 {
+      width: 360px;
+      height: 360px;
+      background: rgba(37, 99, 235, 0.3);
+      bottom: -90px;
+      right: -70px;
+    }
+
+    .wrap {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 1080px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    .glass {
+      background: var(--glass);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      box-shadow: 0 20px 50px rgba(2, 10, 27, 0.48);
+    }
+
+    header.glass {
+      padding: 16px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--text);
+    }
+
+    .brand-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, var(--blue-accent), var(--blue-glow));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 0.95rem;
+      color: #fff;
+      box-shadow: 0 8px 20px rgba(56, 189, 248, 0.32);
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 1.02rem;
+    }
+
+    .brand-sub {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .nav-link {
+      padding: 8px 14px;
+      border-radius: 12px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-decoration: none;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .nav-link:hover, .nav-link.active {
+      background: rgba(56, 189, 248, 0.16);
+      color: #fff;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 20px;
+      border-radius: 14px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      text-decoration: none;
+      color: #fff;
+      background: linear-gradient(135deg, var(--blue-accent), var(--blue-glow));
+      border: 1px solid rgba(186, 230, 253, 0.38);
+      box-shadow: 0 8px 22px rgba(37, 99, 235, 0.38);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.06);
+    }
+
+    .btn.soft {
+      background: var(--glass-card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      box-shadow: none;
+    }
+
+    .btn.sm {
+      padding: 8px 14px;
+      font-size: 0.82rem;
+      border-radius: 11px;
+    }
+
+    .section-box {
+      padding: clamp(22px, 4vw, 38px);
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      color: var(--muted);
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(125, 211, 252, 0.32);
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      font-size: clamp(1.75rem, 3.6vw, 2.5rem);
+      line-height: 1.16;
+      margin-bottom: 14px;
+    }
+
+    h1 span {
+      color: var(--blue-glow);
+    }
+
+    .lead {
+      color: var(--muted);
+      font-size: 0.98rem;
+      line-height: 1.65;
+      max-width: 72ch;
+    }
+
+    /* Stats Strip */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 24px;
+    }
+
+    .stat-card {
+      padding: 18px 16px;
+      border-radius: 18px;
+      background: var(--glass-card);
+      border: 1px solid var(--border);
+      text-align: center;
+    }
+
+    .stat-num {
+      font-size: 1.45rem;
+      font-weight: 900;
+      color: var(--blue-glow);
+      margin-bottom: 4px;
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    /* Creator Card */
+    .creator-card {
+      padding: 28px;
+      display: grid;
+      grid-template-columns: 96px minmax(0, 1fr);
+      gap: 22px;
+      align-items: center;
+      min-width: 0;
+    }
+
+    .creator-avatar {
+      width: 96px;
+      height: 96px;
+      border-radius: 26px;
+      background: linear-gradient(135deg, var(--blue-accent), var(--blue-glow));
+      border: 2px solid rgba(186, 230, 253, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      font-weight: 900;
+      color: #fff;
+      box-shadow: 0 12px 28px rgba(37, 99, 235, 0.4);
+    }
+
+    .creator-role {
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      color: var(--blue-glow);
+      margin-bottom: 4px;
+    }
+
+    .creator-card h2 {
+      font-size: 1.4rem;
+      margin-bottom: 10px;
+    }
+
+    .creator-card p {
+      color: var(--muted);
+      font-size: 0.93rem;
+      line-height: 1.62;
+      margin-bottom: 16px;
+    }
+
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .skill-tag {
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(125, 211, 252, 0.28);
+      color: #e0f2fe;
+    }
+
+    /* Mission & Pillars Grid */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .info-card {
+      padding: 26px;
+      border-radius: 22px;
+      min-width: 0;
+      background: var(--glass-card);
+      border: 1px solid var(--border);
+    }
+
+    .info-card h3 {
+      font-size: 1.12rem;
+      margin-bottom: 8px;
+      color: #fff;
+    }
+
+    .info-card p {
+      font-size: 0.9rem;
+      color: var(--muted);
+      line-height: 1.58;
+    }
+
+    /* Floating WhatsApp Button */
+    .wa-float {
+      position: fixed;
+      right: 18px;
+      bottom: 20px;
+      z-index: 999;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 12px 18px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #16a34a, var(--wa-green));
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.85rem;
+      text-decoration: none;
+      box-shadow: 0 10px 26px rgba(22, 163, 74, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      transition: transform 0.15s ease;
+    }
+
+    .wa-float:hover {
+      transform: translateY(-2px);
+    }
+
+    footer.glass {
+      padding: 16px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .footer-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .footer-links a:hover {
+      color: #fff;
+    }
+
+    @media (max-width: 760px) {
+      .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+
+      .creator-card {
+        grid-template-columns: 1fr;
+        text-align: center;
+        gap: 16px;
+      }
+
+      .creator-avatar {
+        margin: 0 auto;
+      }
+
+      .tag-row {
+        justify-content: center;
+      }
+
+      .section-box {
+        padding: 24px 18px;
+      }
+
+      header.glass { justify-content: center; text-align: center; }
+      .brand { justify-content: center; }
+      .nav-links { justify-content: center; width: 100%; }
+      .nav-link { padding: 8px 10px; }
+      .creator-card, .info-card { padding: 22px 18px; }
+      .wa-float { right: 12px; bottom: 12px; padding: 11px 15px; }
+    }
+
+    @media (max-width: 420px) {
+      body { padding: 12px 10px 76px; }
+      .wrap { gap: 14px; }
+      header.glass { padding: 14px 12px; }
+      .brand-title { font-size: .9rem; }
+      .nav-links { gap: 4px; }
+      .nav-link { font-size: .78rem; padding: 7px 8px; }
+      .stats-grid { gap: 9px; }
+      .stat-card { padding: 14px 9px; }
+      .stat-num { font-size: 1.2rem; }
+      .stat-label { font-size: .72rem; }
+      .wa-float span { font-size: .78rem; }
+    }
   </style>
+  <link rel="stylesheet" href="./theme.css">
 </head>
 <body>
-  <main class="about-wrap">
-    <header class="about-nav">
-      <a class="brand" href="index.html"><span class="brand-mark">LA2</span><span><strong>LA2 COACHING CENTER</strong><small>Learn • Practice • Excel</small></span></a>
-      <nav class="nav-links" aria-label="Main navigation">
-        <a href="index.html">Home</a><a href="classroom.html">Online Classes</a><a href="inbox.html">Inbox</a><a href="home.html">CBT Portal</a><a class="active" href="about.html" aria-current="page">About</a><a class="cta" href="login.html">Get Started</a>
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+
+  <div class="wrap">
+    <header class="glass">
+      <a href="index.html" class="brand">
+        <div class="brand-badge">LA2</div>
+        <div>
+          <div class="brand-title">LA2 COACHING CENTER</div>
+          <div class="brand-sub">About Platform &amp; Creator</div>
+        </div>
+      </a>
+
+      <nav class="nav-links">
+        <a href="index.html" class="nav-link">Home</a>
+        <a href="classroom.html" class="nav-link">Online Class</a>
+        <a href="./inbox.html" class="nav-link">Inbox &amp; Calls</a>
+        <a href="about.html" class="nav-link active">About</a>
+        <a href="home.html" class="btn sm">CBT Portal</a>
       </nav>
     </header>
 
-    <section class="hero" aria-labelledby="about-title">
-      <div class="hero-photo">
-        <img src="data:image/webp;base64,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" alt="Ejidike Peter, founder of LA2 Coaching Center" fetchpriority="high">
-        <div class="photo-caption"><strong>Ejidike Peter</strong><span>Founder &amp; Lead Developer</span></div>
-      </div>
-      <div class="hero-copy">
-        <span class="eyebrow">About LA2 Coaching Center</span>
-        <h1>Learn Smarter.<br><span>Score Higher. Succeed.</span></h1>
-        <p>LA2 Coaching Center is an all-in-one digital learning platform built to help students prepare for JAMB, WAEC, NECO and beyond. It brings exam practice, study support, learning resources and student connection tools together in one place, accessible from a phone or computer.</p>
-        <div class="hero-actions"><a class="cta" href="login.html">Explore LA2</a><a class="secondary" href="home.html">Open CBT Portal</a></div>
-      </div>
-    </section>
+    <!-- About the Platform -->
+    <section class="glass section-box">
+      <div class="pill">OUR STORY &amp; MISSION</div>
+      <h1>Built to Help Nigerian Students <span>Ace Every Exam</span></h1>
+      <p class="lead">
+        LA2 Coaching Center is an online learning platform created to help Nigerian students prepare more confidently for important examinations, including JAMB, WAEC, and NECO. It brings online classes, peer study calls, an AI Study Tutor, and computer-based test (CBT) practice together, making it easier to learn, ask questions, and practise from a phone or laptop.
+      </p>
 
-    <section aria-labelledby="purpose-title">
-      <div class="section-head"><span class="eyebrow">Why we exist</span><h2 id="purpose-title">Learning tools in one connected place</h2><p>Our goal is to make exam preparation more organised, supportive and accessible, while giving students useful ways to learn independently and together.</p></div>
-      <div class="pillars">
-        <article class="pillar"><div class="pillar-icon" aria-hidden="true">◎</div><h3>Our Mission</h3><p>To make quality learning support more accessible by bringing CBT practice, digital study resources, AI assistance and opportunities to learn with others into one practical platform.</p></article>
-        <article class="pillar"><div class="pillar-icon" aria-hidden="true">◉</div><h3>Our Vision</h3><p>To grow into a trusted digital learning community that empowers students to build confidence, strengthen their knowledge and work towards their academic goals.</p></article>
-      </div>
-    </section>
-
-    <section aria-labelledby="features-title">
-      <div class="section-head"><span class="eyebrow">Explore the platform</span><h2 id="features-title">Everything you need to keep learning</h2><p>From exam preparation to peer connection, LA2 brings these learning tools together under one student experience.</p></div>
-      <div class="feature-grid">
-        <article class="feature"><span class="feature-icon" aria-hidden="true">🖥️</span><div><h3>CBT Exams</h3><p>Practise with computer-based tests for JAMB, WAEC and NECO preparation.</p></div></article>
-        <article class="feature"><span class="feature-icon" aria-hidden="true">🤖</span><div><h3>LA2 AI Tutor</h3><p>Get study explanations and help understanding academic questions.</p></div></article>
-        <article class="feature"><span class="feature-icon" aria-hidden="true">🎓</span><div><h3>Online Classes</h3><p>Connect with tutors and take part in online learning sessions.</p></div></article>
-        <article class="feature"><span class="feature-icon" aria-hidden="true">👥</span><div><h3>Study Rooms</h3><p>Study and collaborate with other learners in shared rooms.</p></div></article>
-        <article class="feature"><span class="feature-icon" aria-hidden="true">📚</span><div><h3>Digital Library</h3><p>Access shared books, eBooks and other study materials.</p></div></article>
-        <article class="feature"><span class="feature-icon" aria-hidden="true">💬</span><div><h3>Inbox &amp; Calls</h3><p>Message friends and stay connected through communication tools.</p></div></article>
-        <article class="feature"><span class="feature-icon" aria-hidden="true">🌍</span><div><h3>Community</h3><p>Share ideas, connect with fellow students and learn together.</p></div></article>
-        <article class="feature"><span class="feature-icon" aria-hidden="true">🏆</span><div><h3>Leaderboard</h3><p>Track learning progress and celebrate achievements.</p></div></article>
-        <article class="feature"><span class="feature-icon" aria-hidden="true">📜</span><div><h3>Certificates</h3><p>View certificates made available through the platform.</p></div></article>
-        <article class="feature"><span class="feature-icon" aria-hidden="true">📢</span><div><h3>Announcements</h3><p>Keep up with important updates and learning notices.</p></div></article>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-num">4-in-1</div>
+          <div class="stat-label">Unified Study Tools</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num">24/7</div>
+          <div class="stat-label">AI &amp; CBT Practice</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num">0₦ / min</div>
+          <div class="stat-label">1-on-1 Peer Study Calls</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num">100%</div>
+          <div class="stat-label">Mobile-First Design</div>
+        </div>
       </div>
     </section>
 
-    <section class="founder-note">
-      <div><h2>A note from the founder</h2><p>I'm Ejidike Peter, Founder and Lead Developer of LA2 Coaching Center. I created LA2 with the aim of bringing useful educational tools closer to students and making it easier to practise, find learning support and connect with other learners. Thank you for being part of the journey.</p></div>
-      <a class="cta" href="https://la2-coaching-center.vercel.app/" target="_blank" rel="noopener">Visit LA2</a>
+    <!-- About the Creator -->
+    <section class="glass creator-card">
+      <div class="creator-avatar">P</div>
+      <div>
+        <div class="creator-role">FOUNDER &amp; LEAD DEVELOPER</div>
+        <h2>Created by Ejidike Peter</h2>
+        <p>
+          LA2 Coaching Center was designed and engineered from the ground up by <strong>Ejidike Peter</strong>—a mobile hardware technician, self-taught web developer, and JAMB candidate passionate about building practical educational technology for Nigerian students. Knowing firsthand how costly data, scattered study materials, and limited CBT access can hold students back, Peter built LA2 to put live classes, peer video revision, AI explanations, and timed mock exams in one fast, accessible platform.
+        </p>
+        <div class="tag-row">
+          <span class="skill-tag">EdTech Builder</span>
+          <span class="skill-tag">Web &amp; Real-Time Systems</span>
+          <span class="skill-tag">Mobile Hardware Specialist</span>
+          <span class="skill-tag">JAMB / UTME Advocate</span>
+        </div>
+      </div>
     </section>
 
-    <footer><span><strong>LA2 Coaching Center</strong> • All-in-One Educational Platform • Built with EJIDTECH</span><span><a href="index.html">Home</a><a href="about.html">About</a><a href="https://la2-coaching-center.vercel.app/" target="_blank" rel="noopener">Website</a></span></footer>
-  </main>
+
+
+    <!-- How LA2 supports learning -->
+    <section class="glass section-box">
+      <div class="pill">A BETTER WAY TO PREPARE</div>
+      <h2 style="font-size:1.55rem; margin-bottom:12px;">Learning support in one place</h2>
+      <p class="lead">
+        Preparing for an important examination takes more than reading notes. Students need clear explanations, opportunities to practise, and people or tools they can turn to when they get stuck. LA2 brings these parts of learning together in one accessible online space.
+      </p>
+      <div class="grid-2" style="margin-top:22px;">
+        <div class="info-card">
+          <h3>Learn at your pace</h3>
+          <p>Use online lessons and the AI Study Tutor to revisit difficult topics, ask questions, and strengthen your understanding whenever you study.</p>
+        </div>
+        <div class="info-card">
+          <h3>Practise with purpose</h3>
+          <p>Prepare with timed CBT practice for JAMB and other supported examinations, build familiarity with computer-based tests, and review your performance.</p>
+        </div>
+        <div class="info-card">
+          <h3>Study together</h3>
+          <p>Connect with other learners through peer study rooms and calls, discuss challenging topics, and learn through collaboration.</p>
+        </div>
+        <div class="info-card">
+          <h3>Designed for access</h3>
+          <p>LA2 is built with phone and laptop users in mind, so students can reach their learning tools without needing a complicated setup.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Core Pillars -->
+    <section class="grid-2">
+      <div class="info-card">
+        <h3>Why Students Trust LA2</h3>
+        <p>
+          LA2 is designed to support the way students actually prepare: understand a topic, ask for help when needed, practise under timed conditions, and learn from each attempt. The goal is to make useful study support easier to access and bring more structure to exam preparation.
+        </p>
+      </div>
+      <div class="info-card">
+        <h3>Need Help or Have Feedback?</h3>
+        <p style="margin-bottom: 14px;">
+          Need help getting started, joining an online class, using the study tools, or reporting an issue with a CBT question? Contact the support team on WhatsApp and include a short description of what you need.
+        </p>
+        <a href="https://wa.me/2349116384042?text=Hello%20LA2%20Coaching%20Center%2C%20I%20need%20help%20with..." target="_blank" rel="noopener" class="btn sm">Chat with Support on WhatsApp</a>
+      </div>
+    </section>
+
+    <footer class="glass">
+      <span><strong>LA2 COACHING CENTER</strong> • Built by Ejidike Peter</span>
+      <div class="footer-links">
+        <a href="index.html">Home</a>
+        <a href="classroom.html">Classes</a>
+        <a href="./inbox.html">Inbox &amp; Calls</a>
+        <a href="home.html">CBT</a>
+        <a href="about.html">About</a>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Floating WhatsApp Support Button -->
+  <a href="https://wa.me/2349116384042?text=Hello%20LA2%20Coaching%20Center%2C%20I%20have%20a%20question%20about..." target="_blank" rel="noopener" class="wa-float" aria-label="Chat on WhatsApp">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824z"/>
+    </svg>
+    <span>WhatsApp Help</span>
+  </a>
   <script defer src="./theme.js"></script>
 </body>
 </html>
