@@ -60,7 +60,7 @@ body{background:var(--la2-bg,#f4f6f8)!important}.wrap{max-width:1200px;padding:0
 .ai-table-wrap::-webkit-scrollbar{height:7px}
 .ai-table-wrap::-webkit-scrollbar-thumb{background:var(--la2-line);border-radius:99px}
 @media(max-width:520px){.ai-table-wrap{margin:1em -2px;width:calc(100% + 4px);border-radius:11px}.ai-answer-table{min-width:390px;font-size:13px}.ai-answer-table th,.ai-answer-table td{padding:11px 12px}}
-.ai-mermaid-figure{margin:18px auto;padding:14px;border:1px solid var(--la2-line);border-radius:16px;background:var(--la2-panel);max-width:100%;overflow:hidden}.ai-mermaid-render{width:100%;overflow-x:auto;overflow-y:hidden;text-align:center}.ai-mermaid-render svg{display:block;max-width:100%;height:auto;margin:0 auto}.ai-mermaid-figure figcaption{margin:9px 0 0;text-align:center;font-size:12px;color:var(--la2-muted)}.ai-mermaid-figure .ai-mermaid-fallback{white-space:pre-wrap;overflow:auto;text-align:left;font-size:12px}.ai-triangle-figure{margin:18px auto;padding:14px 10px;border:1px solid var(--la2-line);border-radius:16px;background:var(--la2-panel);max-width:620px;text-align:center}.ai-triangle-figure svg{display:block;width:100%;height:auto;max-height:340px}.ai-triangle-figure figcaption{font-size:13px;color:var(--la2-muted);line-height:1.5;margin:8px auto 0;max-width:480px}
+.ai-mermaid-figure{margin:18px auto;padding:14px;border:1px solid var(--la2-line);border-radius:16px;background:var(--la2-panel);max-width:100%;overflow:visible}.ai-mermaid-render{width:100%;max-width:100%;overflow:auto;overscroll-behavior:contain;touch-action:none;-webkit-overflow-scrolling:touch;text-align:center;position:relative}.ai-mermaid-render svg{display:block;width:100%;max-width:100%;height:auto;margin:0 auto;transform-origin:top left;user-select:none;-webkit-user-select:none;pointer-events:none}.ai-mermaid-render.zoomed svg{max-width:none}.ai-mermaid-figure figcaption{margin:9px 0 0;text-align:center;font-size:12px;color:var(--la2-muted)}.ai-mermaid-figure .ai-mermaid-fallback{white-space:pre-wrap;overflow:auto;text-align:left;font-size:12px}.ai-triangle-figure{margin:18px auto;padding:14px 10px;border:1px solid var(--la2-line);border-radius:16px;background:var(--la2-panel);max-width:620px;text-align:center}.ai-triangle-figure svg{display:block;width:100%;height:auto;max-height:340px}.ai-triangle-figure figcaption{font-size:13px;color:var(--la2-muted);line-height:1.5;margin:8px auto 0;max-width:480px}
  .ai-answer-content blockquote{margin:1em 0;padding:10px 14px;border-left:3px solid #8c79df;background:var(--la2-panel-soft);border-radius:0 10px 10px 0}
 .ai-answer-content .katex-display{overflow-x:auto;overflow-y:hidden;padding:8px 2px;margin:1em 0;text-align:center}
 .ai-bubble .ai-tag{font-size:11px;letter-spacing:.08em;margin-bottom:12px}
@@ -637,6 +637,49 @@ function renderNativeStudyDiagram(host,source){
  });
  host.innerHTML=svg(w,h,body);return true;
 }
+function enableDiagramPinchZoom(host){
+ if(!host||host.dataset.pinchReady==="true")return;
+ const svg=host.querySelector("svg");if(!svg)return;
+ host.dataset.pinchReady="true";
+ const pointers=new Map();
+ let scale=1,startDistance=0,startScale=1,lastX=0,lastY=0;
+ const distance=()=>{const p=[...pointers.values()];return p.length<2?0:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);};
+ const applyScale=value=>{
+  scale=Math.max(1,Math.min(4,value));
+  if(scale<=1.01){scale=1;host.classList.remove("zoomed");svg.style.width="100%";svg.style.maxWidth="100%";svg.style.height="auto";host.scrollLeft=0;host.scrollTop=0;return;}
+  const width=Math.max(1,host.clientWidth)*scale;
+  const vb=svg.viewBox?.baseVal;
+  const ratio=vb&&vb.width>0&&vb.height>0?vb.height/vb.width:0.65;
+  svg.style.width=width+"px";svg.style.height=(width*ratio)+"px";svg.style.maxWidth="none";host.classList.add("zoomed");
+ };
+ host.addEventListener("pointerdown",event=>{
+  if(event.pointerType==="mouse"&&event.button!==0)return;
+  pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
+  try{host.setPointerCapture(event.pointerId);}catch(_){}
+  if(pointers.size===2){startDistance=distance();startScale=scale;}
+  lastX=event.clientX;lastY=event.clientY;
+ });
+ host.addEventListener("pointermove",event=>{
+  if(!pointers.has(event.pointerId))return;
+  pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
+  if(pointers.size>=2){
+   event.preventDefault();
+   const current=distance();
+   if(startDistance>0&&current>0)applyScale(startScale*current/startDistance);
+  }else if(scale>1){
+   event.preventDefault();
+   host.scrollLeft-=event.clientX-lastX;host.scrollTop-=event.clientY-lastY;
+  }
+  lastX=event.clientX;lastY=event.clientY;
+ });
+ const release=event=>{
+  pointers.delete(event.pointerId);
+  if(pointers.size<2){startDistance=0;startScale=scale;}
+ };
+ host.addEventListener("pointerup",release);
+ host.addEventListener("pointercancel",release);
+ host.addEventListener("lostpointercapture",release);
+}
 function renderMermaidDiagrams(root=$("messages")){
  if(!root)return;
  // Do not invoke Mermaid.js in the chat UI. Mermaid 10 can emit a red
@@ -650,6 +693,7 @@ function renderMermaidDiagrams(root=$("messages")){
   if(!host){figure.remove();continue;}
   try{
    if(source&&source.length<=12000&&renderNativeStudyDiagram(host,source)){
+    enableDiagramPinchZoom(host);
     figure.dataset.rendered="native";
     continue;
    }
