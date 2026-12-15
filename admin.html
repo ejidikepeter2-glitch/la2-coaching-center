@@ -1,6 +1,7 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-require-role="tutor">
 <head>
+  <script type="module" src="./auth-guard.js"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Tutor Admin — JAMB CBT Studio</title>
@@ -804,16 +805,40 @@
     showDiagram("");
   });
 
-  onAuthStateChanged(auth, (user) => {
-    if (user) {
-      loginBox.classList.add("hidden");
+  onAuthStateChanged(auth, async (user) => {
+    // Keep the admin dashboard hidden until the signed-in account's role
+    // has been independently verified. Never treat sign-in alone as tutor access.
+    loginBox.classList.add("hidden");
+    panelBox.classList.add("hidden");
+
+    if (!user) {
+      window.location.replace("login.html?next=admin.html");
+      return;
+    }
+
+    try {
+      const email = String(user.email || "").trim().toLowerCase();
+      const isWhitelistedTutor = email === "peterejidike53@gmail.com";
+      const userSnapshot = await getDoc(doc(db, "users", user.uid));
+      const accountRole = userSnapshot.exists()
+        ? String(userSnapshot.data()?.role || "student").trim().toLowerCase()
+        : "student";
+      const hasTutorAccess =
+        isWhitelistedTutor || accountRole === "tutor" || accountRole === "admin";
+
+      if (!hasTutorAccess) {
+        window.location.replace("index.html");
+        return;
+      }
+
+      document.getElementById("userLabel").textContent = "Tutor Account: " + (user.email || "Verified tutor");
       panelBox.classList.remove("hidden");
-      document.getElementById("userLabel").textContent = "Tutor Account: " + user.email;
       initMainExamAndSync();
       loadProfileReports();
-    } else {
-      loginBox.classList.remove("hidden");
-      panelBox.classList.add("hidden");
+    } catch (error) {
+      console.error("LA2 admin role verification failed:", error);
+      // Fail closed if role verification cannot be completed.
+      window.location.replace("index.html");
     }
   });
 
