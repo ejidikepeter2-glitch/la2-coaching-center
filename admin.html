@@ -388,6 +388,15 @@
         <button type="button" class="btn ghost" id="showRestrictedAccountsBtn">Show restricted / banned accounts</button>
       </div>
     </div>
+    <div class="glass" id="userReportsPanel" style="margin-bottom:18px">
+      <div class="section-head">User feedback & problem reports</div>
+      <p class="muted">Review platform issues, content errors, account-access problems, safety concerns and suggestions submitted by LA2 members.</p>
+      <div class="grid-2" style="margin:12px 0">
+        <div><label for="userReportSearch">Search user reports</label><input id="userReportSearch" type="search" placeholder="Reporter, subject, details or category"></div>
+        <div><label for="userReportFilter">Report status</label><select id="userReportFilter"><option value="open">Open reports</option><option value="all">All reports</option><option value="reviewed">Reviewed reports</option><option value="closed">Closed reports</option></select></div>
+      </div>
+      <div id="userReportsList"><p class="muted">Loading user reports…</p></div>
+    </div>
     <div class="glass" id="accountModerationPanel" style="margin-bottom:18px">
       <div class="flex-between"><div class="section-head">Account restrictions & bans</div><button id="refreshModerationBtn" class="btn ghost sm">Refresh</button></div>
       <p class="muted">Active restrictions are enforced across LA2 pages and Firestore access. Timed restrictions expire automatically. Lift a restriction to restore access.</p>
@@ -725,6 +734,32 @@
     } catch (error) { list.textContent = "Could not load reports: " + error.message; }
   }
 
+  async function loadUserReports() {
+    const list=document.getElementById("userReportsList");
+    if(!list)return;
+    const safe=value=>String(value||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    try {
+      const snap=await getDocs(collection(db,"userReports"));
+      const filter=document.getElementById("userReportFilter")?.value||"open";
+      const search=(document.getElementById("userReportSearch")?.value||"").trim().toLowerCase();
+      const reports=snap.docs.map(d=>({id:d.id,...d.data()}))
+        .filter(x=>(filter==="all"||x.status===filter)&&(!search||[x.reporterName,x.reporterEmail,x.category,x.subject,x.message,x.page].some(v=>String(v||"").toLowerCase().includes(search))))
+        .sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0));
+      if(!reports.length){list.innerHTML='<p class="muted">No user reports match this filter.</p>';return;}
+      list.innerHTML=reports.map(x=>'<article class="glass-inner" style="padding:15px;margin:10px 0"><div class="flex-between"><strong>'+safe(x.subject)+'</strong><span class="pill '+(x.status==="open"?"info":"on")+'">'+safe(x.status)+'</span></div>'+
+        '<div class="cand-sub">'+safe(String(x.category||"other").replace(/_/g," "))+' · '+safe(x.reporterName||"LA2 member")+' · '+safe(x.reporterEmail||"Email unavailable")+'</div>'+
+        '<p style="white-space:pre-wrap;line-height:1.55;margin:10px 0">'+safe(x.message)+'</p>'+
+        '<div class="cand-sub">Page: '+safe(x.page||"Not supplied")+'<br>Report ID: '+safe(x.id)+' · Submitted: '+safe(reportDate(x.createdAt))+'<br>Reporter UID: '+safe(x.reporterUid)+'</div>'+
+        (x.status==="open"?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn sm resolve-user-report" data-id="'+safe(x.id)+'" data-status="reviewed">Mark reviewed</button><button class="btn sm ghost resolve-user-report" data-id="'+safe(x.id)+'" data-status="closed">Close report</button></div>':'')+
+        '</article>').join("");
+      list.querySelectorAll(".resolve-user-report").forEach(button=>button.addEventListener("click",async()=>{
+        button.disabled=true;button.textContent="Updating…";
+        try{await updateDoc(doc(db,"userReports",button.dataset.id),{status:button.dataset.status,reviewedAt:serverTimestamp(),reviewedBy:auth.currentUser?.uid||""});await loadUserReports();}
+        catch(error){alert("Could not update this report: "+error.message);button.disabled=false;button.textContent=button.dataset.status==="closed"?"Close report":"Mark reviewed";}
+      }));
+    } catch(error) {list.textContent="Could not load user reports: "+error.message;}
+  }
+
   // Read-only overview cards mirror the existing admin data; exam logic remains unchanged.
   function syncAdminOverview() {
     const q = document.getElementById("qTotalCount")?.textContent?.trim();
@@ -742,6 +777,8 @@
   });
   syncAdminOverview();
   document.getElementById("profileReportFilter")?.addEventListener("change",loadProfileReports);
+  document.getElementById("userReportFilter")?.addEventListener("change",loadUserReports);
+  document.getElementById("userReportSearch")?.addEventListener("input",loadUserReports);
   document.getElementById("profileReportSearch")?.addEventListener("input",loadProfileReports);
   document.getElementById("refreshModerationBtn")?.addEventListener("click",loadAccountModeration);
 
@@ -920,6 +957,7 @@
         finally{showRestrictedAccountsBtn.disabled=false;showRestrictedAccountsBtn.textContent=oldLabel;}
       });
       loadProfileReports();
+      loadUserReports();
       loadAccountModeration();
     } catch (error) {
       console.error("LA2 admin role verification failed:", error);
