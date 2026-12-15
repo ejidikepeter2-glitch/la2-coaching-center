@@ -35,6 +35,7 @@
       <div class="stat"><span>Average score</span><strong id="averageScore">—</strong><small>Out of 400</small></div>
       <div class="stat"><span>Highest score</span><strong id="highestScore">—</strong><small>Out of 400</small></div>
     </div>
+    <div class="grade-summary" aria-live="polite"><div class="grade-head"><span>Performance distribution</span><span id="gradeSummaryText">Good 0 · Average 0 · Poor 0</span></div><div class="grade-bar" aria-label="Performance distribution"><span id="goodBar" class="grade-good" style="width:0%"></span><span id="averageBar" class="grade-average" style="width:0%"></span><span id="poorBar" class="grade-poor" style="width:0%"></span></div><div class="grade-legend"><span class="grade-key"><i class="grade-dot grade-good"></i>Good: 260–400</span><span class="grade-key"><i class="grade-dot grade-average"></i>Average: 200–259</span><span class="grade-key"><i class="grade-dot grade-poor"></i>Poor: 0–199</span></div></div>
   </section>
 
   <section class="panel">
@@ -71,10 +72,11 @@
     const date = dateValue(ts);
     return date && !Number.isNaN(date.getTime()) ? date.toLocaleString(undefined,{year:"numeric",month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"}) : "Date unavailable";
   }
+  function normalizeExamCode(value) { return String(value ?? "").trim().toUpperCase(); }
   function scoreOf(r) { return Math.max(0,Math.min(400,Number(r.totalScore ?? r.score) || 0)); }
   function percentOf(r) { return Math.round(scoreOf(r) / 4); }
-  function performance(score) {
-    return score >= 320 ? "Excellent" : score >= 260 ? "Very good" : score >= 200 ? "Good effort" : "Needs improvement";
+  function gradeOf(score) { return score >= 260 ? "good" : score >= 200 ? "average" : "poor"; }
+  function performance(score) { return gradeOf(score) === "good" ? "Good" : gradeOf(score) === "average" ? "Average" : "Poor";
   }
   function initials(name) { return String(name || "Student").trim().split(/\s+/).filter(Boolean).slice(0,2).map(p=>p[0].toUpperCase()).join("") || "S"; }
 
@@ -84,6 +86,9 @@
     const avg = rows.length ? Math.round(rows.reduce((sum,r)=>sum+scoreOf(r),0)/rows.length) : 0;
     $("averageScore").textContent = rows.length ? String(avg) : "—";
     $("highestScore").textContent = rows.length ? String(Math.max(...rows.map(scoreOf))) : "—";
+    const counts = rows.reduce((a,r)=>(a[gradeOf(scoreOf(r))]++,a),{good:0,average:0,poor:0});
+    $("gradeSummaryText").textContent = `Good ${counts.good} · Average ${counts.average} · Poor ${counts.poor}`;
+    ["good","average","poor"].forEach(k => $(k+"Bar").style.width = rows.length ? (counts[k]/rows.length*100)+"%" : "0%");
   }
 
   function renderRows() {
@@ -109,8 +114,8 @@
     }
     $("resultsBody").innerHTML = rows.map((r,index) => {
       const d = r.candidateDetails || {};
-      const score = scoreOf(r), pct = percentOf(r);
-      const examCode = String(r.examCode || "Unknown exam");
+      const score = scoreOf(r), pct = percentOf(r), grade = gradeOf(score);
+      const examCode = normalizeExamCode(r.examCode || "Unknown exam");
       const examName = examTitles[examCode] || examCode;
       const subjects = Object.entries(r.subjectScores || {}).map(([name,value]) => '<span class="subject">'+safe(name)+': <b>'+safe(value)+'/100</b></span>').join("");
       const photo = typeof d.photoUrl === "string" && /^https:\/\//i.test(d.photoUrl) ? '<img class="avatar" src="'+safe(d.photoUrl)+'" alt="" loading="lazy">' : '<span class="avatar">'+safe(initials(r.studentName))+'</span>';
@@ -164,6 +169,8 @@
   $("refreshBtn").addEventListener("click",() => loadResults(currentExamCode));
   $("searchInput").addEventListener("input",renderRows);
   $("sortFilter").addEventListener("change",renderRows);
+  $("gradeFilter").addEventListener("change",renderRows);
+  $("printBtn").addEventListener("click",() => window.print());
   $("exportBtn").addEventListener("click",exportCsv);
 
   onAuthStateChanged(auth, async user => {
