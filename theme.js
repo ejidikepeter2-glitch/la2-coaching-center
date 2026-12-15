@@ -104,5 +104,50 @@
   function removeTooltips(root){
     (root||document).querySelectorAll("button[title],.la2-theme-toggle[title]").forEach(el=>el.removeAttribute("title"));
   }
-  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>{if(!isAuthPage){removeTooltips();addUniversalHeader();addThemeControl();bindThemeToggles()}});else if(!isAuthPage){removeTooltips();addUniversalHeader();addThemeControl();bindThemeToggles()}
+
+  function addSharedSiteMenu(){
+    if(isAuthPage||document.getElementById("appMenu")||document.querySelector(".la2-shared-menu"))return;
+    const links=[
+      ["index.html","⌂","Dashboard"],["inbox.html","✉","Inbox & AI Tutor"],
+      ["community.html","♧","Community & friends"],["library.html","▤","Digital library"],
+      ["announcements.html","♢","Announcements"],["classroom.html","▣","Online classes"],
+      ["progress.html","▥","My progress"],["profile.html","◉","My profile"],
+      ["home.html","▦","CBT examination"],["ai.html","✧","AI Tutor"],
+      ["study-room.html","◉","Study room"],["about.html","ⓘ","About LA2"],
+      ["report.html","⚑","Report a problem"]
+    ];
+    const current=(location.pathname.split("/").pop()||"index.html").toLowerCase();
+    const drawer=document.createElement("aside");
+    drawer.className="la2-shared-menu";
+    drawer.id="la2SharedMenu";
+    drawer.setAttribute("aria-label","LA2 navigation");
+    drawer.setAttribute("aria-hidden","true");
+    drawer.innerHTML='<div class="la2-shared-menu-head"><div class="la2-shared-brand"><span class="la2-shared-mark">L</span><span><strong>LA2 COACHING CENTER</strong><small>Digital Learning Ecosystem</small></span></div><button type="button" class="la2-shared-close" aria-label="Close menu">×</button></div><div class="la2-shared-menu-links">'+links.map(([url,icon,label])=>'<a href="./'+url+'"'+(current===url?' aria-current="page"':'')+'><span aria-hidden="true">'+icon+'</span>'+label+'</a>').join("")+'</div><div class="la2-shared-menu-appearance"><span>Appearance</span><button class="la2-theme-toggle" type="button" aria-label="Switch theme"></button></div><div class="la2-shared-menu-foot">LA2 COACHING CENTER · BUILT WITH EJIDTECH</div>';
+    const backdrop=document.createElement("div");
+    backdrop.className="la2-shared-menu-backdrop";
+    backdrop.hidden=true;
+    const trigger=document.createElement("button");
+    trigger.type="button";
+    trigger.className="la2-shared-menu-trigger";
+    trigger.setAttribute("aria-label","Open navigation menu");
+    trigger.setAttribute("aria-expanded","false");
+    trigger.innerHTML='<span></span><span></span><span></span>';
+    const header=document.querySelector("header");
+    if(header){
+      header.classList.add("la2-shared-menu-anchor");
+      header.insertBefore(trigger,header.firstChild);
+    }else{
+      trigger.classList.add("la2-shared-menu-floating");
+      document.body.appendChild(trigger);
+    }
+    const open=()=>{drawer.classList.add("open");backdrop.hidden=false;drawer.setAttribute("aria-hidden","false");trigger.setAttribute("aria-expanded","true");document.body.classList.add("la2-menu-open");};
+    const close=()=>{drawer.classList.remove("open");backdrop.hidden=true;drawer.setAttribute("aria-hidden","true");trigger.setAttribute("aria-expanded","false");document.body.classList.remove("la2-menu-open");};
+    trigger.addEventListener("click",open);
+    drawer.querySelector(".la2-shared-close").addEventListener("click",close);
+    backdrop.addEventListener("click",close);
+    document.addEventListener("keydown",e=>{if(e.key==="Escape")close();});
+    document.body.append(backdrop,drawer);
+    bindThemeToggles();
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>{if(!isAuthPage){removeTooltips();addUniversalHeader();addThemeControl();bindThemeToggles();addSharedSiteMenu()}});else if(!isAuthPage){removeTooltips();addUniversalHeader();addThemeControl();bindThemeToggles()}
 })();
