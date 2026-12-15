@@ -16,11 +16,32 @@
     .primary{background:#117c55;color:#fff;border-color:#117c55;cursor:pointer;width:100%;min-height:48px}.primary:disabled{opacity:.6;cursor:wait}
     .msg{min-height:22px;margin-top:12px;font-size:.9rem;font-weight:650}.success{color:#087443}.error{color:#b42318}
     .tip{padding:13px;border:1px solid var(--border);border-radius:13px;background:var(--surface,var(--la2-panel-soft,#f8faf9));margin:12px 0}
+  
+/* Refined report-center layout */
+body{background:radial-gradient(ellipse at 12% 0%,#16845b12,transparent 34%),var(--la2-bg,var(--bg,#f4f7f5))}
+.wrap{width:min(100% - 28px,900px);padding:28px 0 64px}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:18px;padding:clamp(18px,4vw,30px);border:1px solid var(--la2-line,var(--border));border-radius:24px;background:linear-gradient(125deg,var(--la2-panel,#fff),color-mix(in srgb,var(--la2-accent,#117c55) 7%,var(--la2-panel,#fff)));box-shadow:0 14px 38px #123b260c}
+.top h1{font-size:clamp(1.65rem,4vw,2.25rem);letter-spacing:-.045em;line-height:1.1}
+.top p{max-width:520px;line-height:1.55}
+.links{justify-content:flex-end}
+.links a{white-space:nowrap;border-radius:999px;padding:9px 13px}
+.card{padding:clamp(18px,4vw,34px);border-radius:24px;box-shadow:0 16px 44px #123b260d}
+.card>p.muted{max-width:680px;margin:0 0 18px}
+.tip{display:grid;gap:7px;padding:17px 18px;border-radius:17px;border-color:color-mix(in srgb,#16845b 24%,var(--border));background:color-mix(in srgb,#16845b 6%,var(--card))}
+.tip .btn{justify-self:start;border-radius:999px;padding:9px 15px}
+#userReportForm{max-width:720px;margin:22px auto 0}
+.field{gap:8px;margin:19px 0}
+.field label{font-size:.9rem;letter-spacing:-.01em}
+.field input,.field select,.field textarea{border-radius:14px;min-height:50px;padding:13px 15px;box-shadow:0 1px 2px #00000005}
+.field textarea{min-height:170px}
+.primary{border-radius:14px;font-weight:800;box-shadow:0 8px 18px #117c5520}
+@media(max-width:640px){.wrap{width:min(100% - 20px,900px);padding-top:12px}.top{grid-template-columns:1fr;gap:14px;padding:19px;border-radius:19px}.links{justify-content:flex-start}.links a{flex:1}.card{border-radius:19px}.tip .btn{width:100%}}
+
   </style>
   <script type="module" src="./auth-guard.js"></script>
 </head>
 <body><main class="wrap">
-  <header class="top"><div><h1>Report a problem</h1><p>Help us keep LA2 Coaching Center reliable, safe and useful.</p></div><nav class="links"><a href="./profile.html">Profile</a><a href="./community.html">Community</a><a href="./index.html">Home</a></nav></header>
+  <header class="top"><div><span class="eyebrow" style="display:inline-block;margin-bottom:9px;color:var(--la2-accent,#117c55);font-size:.72rem;font-weight:850;letter-spacing:.12em;text-transform:uppercase">LA2 SUPPORT CENTER</span><h1>How can we help?</h1><p>Report a problem, share feedback or let our team know when something needs attention.</p></div><nav class="links"><a href="./profile.html">Profile</a><a href="./community.html">Community</a><a href="./index.html">Home</a></nav></header>
   <section class="card">
     <p class="muted">Send feedback privately to the LA2 admin team. Please do not include passwords, verification codes or other sensitive information.</p>
     <div class="tip"><strong>Reporting another member?</strong><div class="hint">Open Community, select their profile and use the existing <b>Report profile</b> control. That sends the report to the account-safety review queue.</div><a class="btn" href="./community.html" style="margin-top:9px">Open Community</a></div>
