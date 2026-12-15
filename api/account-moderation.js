@@ -93,7 +93,7 @@ export default async function handler(req, res) {
           active:activeNow(x),liftedAt:x.liftedAt?.toDate ? x.liftedAt.toDate().toISOString() : null
         }));
       const historySnap = await db.collection("moderationActions").orderBy("createdAt","desc").limit(100).get();
-      const history = historySnap.docs.map(d => { const x=d.data(); return {id:d.id,targetUid:x.targetUid||"",targetEmail:x.targetEmail||"",action:x.action||"",reason:x.reason||"",durationLabel:x.durationLabel||"",performedBy:x.performedBy||"",createdAt:x.createdAt?.toDate ? x.createdAt.toDate().toISOString() : null}; });
+      const history = historySnap.docs.map(d => { const x=d.data(); return {id:d.id,targetUid:x.targetUid||"",targetEmail:x.targetEmail||"",action:x.action||"",reason:x.reason||"",durationLabel:x.durationLabel||"",performedBy:x.performedBy||"",performedByEmail:x.performedByEmail||"",createdAt:x.createdAt?.toDate ? x.createdAt.toDate().toISOString() : null}; });
       return res.status(200).json({ restrictions: items, history });
     }
 
@@ -115,18 +115,18 @@ export default async function handler(req, res) {
       if (!existing.exists || !existing.data()?.active) return res.status(409).json({ error: "This account does not have an active restriction." });
       const old = existing.data();
       const liftReason = clean(body.reason).slice(0,500) || "Restriction lifted by LA2 staff.";
+      if (old.permanent === true && old.authWasDisabled !== true) {
+        await auth.updateUser(targetUid, { disabled:false }).catch(error => {
+          console.error("Could not re-enable account after lifting ban:", error);
+          throw new Error("Firebase could not re-enable this account. The restriction remains active; please retry or contact support.");
+        });
+      }
       await restrictionRef.set({
         active:false, liftedAt:FieldValue.serverTimestamp(), liftedBy:decoded.uid,
         liftReason, updatedAt:FieldValue.serverTimestamp()
       }, { merge:true });
-      if (old.permanent === true && old.authWasDisabled !== true) {
-        await auth.updateUser(targetUid, { disabled:false }).catch(error => {
-          console.error("Could not re-enable account after lifting ban:", error);
-          throw new Error("The restriction record was lifted, but Firebase could not re-enable this account. Contact support.");
-        });
-      }
       await db.collection("moderationActions").add({
-        targetUid, targetEmail, action:"lift", reason:liftReason, performedBy:decoded.uid,
+        targetUid, targetEmail, action:"lift", reason:liftReason, performedBy:decoded.uid,performedByEmail:clean(decoded.email).toLowerCase(),
         createdAt:FieldValue.serverTimestamp()
       });
       return res.status(200).json({ success:true, message:"Restriction lifted. The account can use LA2 again." });
@@ -153,10 +153,6 @@ export default async function handler(req, res) {
     if (permanent) {
       const authUser = await auth.getUser(targetUid);
       authWasDisabled = !!authUser.disabled;
-      await auth.updateUser(targetUid, { disabled:true });
-      await auth.revokeRefreshTokens(targetUid);
-    } else {
-      await auth.revokeRefreshTokens(targetUid);
     }
     const deviceKeyHashes = Array.isArray(target.deviceKeyHashes) ? target.deviceKeyHashes.filter(x => /^[a-f0-9]{64}$/.test(x)).slice(-10) : [];
     await restrictionRef.set({
@@ -166,9 +162,11 @@ export default async function handler(req, res) {
       createdBy:decoded.uid,createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp(),
       liftedAt:null,liftedBy:null,liftReason:""
     }, { merge:true });
+    if (permanent) await auth.updateUser(targetUid, { disabled:true });
+    await auth.revokeRefreshTokens(targetUid);
     await db.collection("moderationActions").add({
       targetUid,targetEmail,action:permanent ? "permanent_ban" : "temporary_restriction",
-      reason,durationLabel,expiresAt,performedBy:decoded.uid,createdAt:FieldValue.serverTimestamp()
+      reason,durationLabel,expiresAt,performedBy:decoded.uid,performedByEmail:clean(decoded.email).toLowerCase(),createdAt:FieldValue.serverTimestamp()
     });
     return res.status(200).json({ success:true, message:permanent ? "Account permanently banned." : "Account restricted for " + durationLabel + ".", expiresAt });
   } catch (error) {
