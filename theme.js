@@ -131,14 +131,19 @@
       el.classList.add("la2-icon-only");
     });
   }
-  function removeTooltips(root){(root||document).querySelectorAll("[title]").forEach(el=>el.removeAttribute("title"));}\n  function watchDynamicButtons(){
+  function removeTooltips(root){(root||document).querySelectorAll("[title]").forEach(el=>el.removeAttribute("title"));}
+  function watchDynamicButtons(){
     if(!document.body||window.__la2IconObserver)return;
-    window.__la2IconObserver=new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(node=>{
-      if(node.nodeType!==1)return;
-      if(node.matches&&node.matches("button,.btn,.nav-link,.card-link,[role=button]"))addButtonIcons(node.parentElement||document);
-      else if(node.querySelectorAll)addButtonIcons(node);
-    })));
-    window.__la2IconObserver.observe(document.body,{childList:true,subtree:true});
+    window.__la2IconObserver=new MutationObserver(records=>records.forEach(record=>{
+      if(record.type==="attributes"&&record.target.hasAttribute("title")){record.target.removeAttribute("title");return;}
+      record.addedNodes.forEach(node=>{
+        if(node.nodeType!==1)return;
+        removeTooltips(node);
+        if(node.matches&&node.matches("button,.btn,.nav-link,.card-link,[role=button]"))addButtonIcons(node.parentElement||document);
+        else if(node.querySelectorAll)addButtonIcons(node);
+      });
+    }));
+    window.__la2IconObserver.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["title"]});
   }
-  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>{if(!isAuthPage){removeTooltips();addUniversalHeader();addThemeControl();bindThemeToggles();addButtonIcons();watchDynamicButtons()}});else if(!isAuthPage){addUniversalHeader();addThemeControl();bindThemeToggles();addButtonIcons();watchDynamicButtons()}
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>{if(!isAuthPage){removeTooltips();addUniversalHeader();addThemeControl();bindThemeToggles();addButtonIcons();watchDynamicButtons()}});else if(!isAuthPage){removeTooltips();addUniversalHeader();addThemeControl();bindThemeToggles();addButtonIcons();watchDynamicButtons()}
 })();
