@@ -828,7 +828,12 @@ function renderRichMath(el, rawText, { allowHtml = false } = {}) {
   });
 }
     async function fetchAgoraCredentials(channelName) {
-      const resp = await fetch(`/api/agora-token?channelName=${encodeURIComponent(channelName)}`);
+      const currentUser = auth.currentUser;
+      if (!currentUser) throw new Error("Sign in before joining a live class.");
+      const token = await currentUser.getIdToken();
+      const resp = await fetch(`/api/agora-token?channelName=${encodeURIComponent(channelName)}`, {
+        headers: { Authorization: "Bearer " + token }
+      });
       const data = await resp.json();
       if (!resp.ok || !data.token) {
         throw new Error(data.error || "Could not get live class token");
