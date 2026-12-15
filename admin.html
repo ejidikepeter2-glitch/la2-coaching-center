@@ -384,6 +384,9 @@
         <div><label for="profileReportFilter">Report status</label><select id="profileReportFilter"><option value="open">Open reports</option><option value="all">All reports</option><option value="reviewed">Reviewed reports</option></select></div>
       </div>
       <div id="profileReportsList"><p class="muted">Loading reports…</p></div>
+      <div style="display:flex;justify-content:flex-end;margin-top:12px">
+        <button type="button" class="btn ghost" id="showRestrictedAccountsBtn">Show restricted / banned accounts</button>
+      </div>
     </div>
     <div class="glass" id="accountModerationPanel" style="margin-bottom:18px">
       <div class="flex-between"><div class="section-head">Account restrictions & bans</div><button id="refreshModerationBtn" class="btn ghost sm">Refresh</button></div>
@@ -905,6 +908,17 @@
       document.getElementById("userLabel").textContent = "Tutor Account: " + (user.email || "Verified tutor");
       panelBox.classList.remove("hidden");
       initMainExamAndSync();
+      const showRestrictedAccountsBtn=document.getElementById("showRestrictedAccountsBtn");
+      showRestrictedAccountsBtn?.addEventListener("click",async()=>{
+        const panel=document.getElementById("accountModerationPanel");
+        if(!panel)return;
+        panel.scrollIntoView({behavior:"smooth",block:"start"});
+        showRestrictedAccountsBtn.disabled=true;
+        const oldLabel=showRestrictedAccountsBtn.textContent;
+        showRestrictedAccountsBtn.textContent="Loading restricted accounts…";
+        try{await loadAccountModeration();}
+        finally{showRestrictedAccountsBtn.disabled=false;showRestrictedAccountsBtn.textContent=oldLabel;}
+      });
       loadProfileReports();
       loadAccountModeration();
     } catch (error) {
