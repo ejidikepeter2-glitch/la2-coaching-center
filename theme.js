@@ -68,8 +68,11 @@
   function svg(name){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+(icons[name]||icons.arrow)+'</svg>'}
   function setMode(mode){document.documentElement.dataset.theme=mode;const themeMeta=document.querySelector('meta[name="theme-color"]');if(themeMeta)themeMeta.setAttribute("content",mode==="dark"?"#101715":"#f3f6f4");try{localStorage.setItem(key,mode)}catch(e){};document.querySelectorAll(".la2-theme-toggle").forEach(b=>{const next=mode==="dark"?"light":"dark";b.innerHTML=svg(next==="dark"?"moon":"sun");b.removeAttribute("title");b.setAttribute("aria-label","Switch to "+next+" mode");});}
   let initial="light";try{initial=localStorage.getItem(key)|| (matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}catch(e){}if(!isAuthPage)setMode(initial);else document.documentElement.removeAttribute("data-theme");
+  const isInboxPage=pageName==="inbox.html";
   function addUniversalHeader(){
-    if(isAuthPage||document.querySelector("header")||document.querySelector(".social-header")||document.querySelector(".la2-global-header")||!document.body)return;
+    // Inbox keeps its dedicated navigation. Every other authenticated page
+    // receives the shared app header, even when it has a content header.
+    if(isAuthPage||isInboxPage||document.querySelector(".la2-global-header")||!document.body)return;
     const header=document.createElement("header");header.className="la2-global-header";
     header.innerHTML='<button class="la2-global-menu" type="button" aria-label="Open LA2 navigation" aria-expanded="false">☰</button><a class="la2-global-brand" href="./index.html"><span class="la2-global-mark">L</span><span><strong>LA2</strong><small>COACHING CENTER</small></span></a><div class="la2-global-actions"><button class="la2-global-search" type="button" aria-label="Search LA2 pages">⌕</button><button class="la2-theme-toggle" type="button" aria-label="Switch theme"></button></div>';
     const backdrop=document.createElement("div");backdrop.className="la2-global-backdrop";backdrop.hidden=true;
@@ -85,11 +88,10 @@
     document.body.insertBefore(header,document.body.firstChild);document.body.append(backdrop,panel);setMode(document.documentElement.dataset.theme);
   }
   function addThemeControl(){
-    if(isAuthPage)return;
-    const host=document.querySelector(".menu-theme-host, header nav, header .nav-links, .top, header, .wrap");
-    if(!host||document.querySelector(".la2-theme-toggle"))return;
-    const b=document.createElement("button");b.type="button";b.className="la2-theme-toggle";if(host.classList.contains("wrap"))b.classList.add("la2-floating-theme");b.addEventListener("click",()=>setMode(document.documentElement.dataset.theme==="dark"?"light":"dark"));b.dataset.themeBound="yes";
-    host.appendChild(b);setMode(document.documentElement.dataset.theme);
+    // Keep the switch in the shared header; never float it over page content.
+    if(isAuthPage||isInboxPage)return;
+    if(!document.querySelector(".la2-global-header .la2-theme-toggle"))return;
+    setMode(document.documentElement.dataset.theme||"light");
   }
   function bindThemeToggles(){
     document.querySelectorAll(".la2-theme-toggle").forEach(b=>{

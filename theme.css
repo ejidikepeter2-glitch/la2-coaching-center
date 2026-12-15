@@ -246,3 +246,60 @@ html[data-theme] :where(.btn.primary){background:var(--la2-accent);color:#fff;bo
   .la2-icon-only{flex-basis:40px!important;width:40px!important;min-width:40px!important;max-width:40px!important;height:40px!important;min-height:40px!important;max-height:40px!important}
   .message-actions{gap:6px}
 }
+
+
+/* Final site-wide shell and theme contrast corrections (Dec 2026). */
+/* The dashboard's old full-width link grid duplicated the drawer navigation. */
+body:has(#modulesGrid)>.wrap>header.glass{display:none!important}
+/* Keep page headings below the shared header and consistently aligned. */
+body:has(.la2-global-header){padding-top:82px!important}
+@media(max-width:600px){body:has(.la2-global-header){padding-top:72px!important}}
+body:has(.la2-global-header) .profile-hero,
+body:has(.la2-global-header) .page-heading,
+body:has(.la2-global-header) .page-header{width:100%;max-width:1180px;margin-left:auto;margin-right:auto;text-align:left}
+body:has(.la2-global-header) .profile-hero{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+body:has(.la2-global-header) .profile-hero h1,
+body:has(.la2-global-header) .profile-hero h2{margin:0;line-height:1.2;max-width:100%;overflow-wrap:anywhere}
+body:has(.la2-global-header) .profile-hero p{max-width:70ch;line-height:1.55;margin:0}
+body:has(.la2-global-header) main,
+body:has(.la2-global-header) .page,
+body:has(.la2-global-header) .wrap{min-width:0}
+.la2-global-header{min-height:64px;max-width:none;box-sizing:border-box}
+.la2-global-header .la2-global-brand{min-width:0}
+.la2-global-header .la2-global-brand>span:last-child{white-space:nowrap}
+.la2-global-header .la2-global-actions{flex:0 0 auto}
+.la2-global-header .la2-global-menu,.la2-global-header .la2-global-search{color:var(--la2-text)!important}
+@media(max-width:380px){.la2-global-brand strong{font-size:16px}.la2-global-brand small{font-size:8px}.la2-global-header{gap:7px;padding-left:9px;padding-right:9px}}
+
+/* Theme-safe CBT result surfaces: prevent pale cards with white text. */
+html[data-theme] .table-wrap,
+html[data-theme] .rank-card,
+html[data-theme] .grade-summary,
+html[data-theme] .code-search,
+html[data-theme] .detail,
+html[data-theme] .stat,
+html[data-theme] .result-card{background:var(--la2-panel)!important;color:var(--la2-text)!important;border-color:var(--la2-line)!important}
+html[data-theme] .table-wrap table,
+html[data-theme] .table-wrap tbody,
+html[data-theme] .table-wrap tr,
+html[data-theme] .table-wrap td{color:var(--la2-text)!important}
+html[data-theme] .table-wrap td strong,
+html[data-theme] .rank-card .rank-name,
+html[data-theme] .rank-card .rank-score,
+html[data-theme] .detail strong{color:var(--la2-text)!important}
+html[data-theme] .table-wrap th{background:color-mix(in srgb,var(--la2-accent) 13%,var(--la2-panel))!important;color:var(--la2-text)!important}
+html[data-theme] .table-wrap tbody tr:hover{background:var(--la2-panel-soft)!important}
+html[data-theme] .rank-card.pos-1,
+html[data-theme] .rank-card.pos-2,
+html[data-theme] .rank-card.pos-3{background:var(--la2-panel-soft)!important}
+html[data-theme] .rank-card .rank-code,
+html[data-theme] .detail span,
+html[data-theme] .stat span,
+html[data-theme] .stat small{color:var(--la2-muted)!important}
+html[data-theme="light"] .table-wrap td,
+html[data-theme="light"] .table-wrap td *,
+html[data-theme="light"] .rank-card,
+html[data-theme="light"] .rank-card *:not(.pos-badge){text-shadow:none!important}
+html[data-theme] .student strong{color:var(--la2-text)!important}
+html[data-theme] .notice{background:var(--la2-panel-soft)!important;color:var(--la2-muted)!important;border-color:var(--la2-line)!important}
+html[data-theme] .notice.error{color:#b42318!important;background:#fff1f1!important}
