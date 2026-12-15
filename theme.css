@@ -303,3 +303,36 @@ html[data-theme="light"] .rank-card *:not(.pos-badge){text-shadow:none!important
 html[data-theme] .student strong{color:var(--la2-text)!important}
 html[data-theme] .notice{background:var(--la2-panel-soft)!important;color:var(--la2-muted)!important;border-color:var(--la2-line)!important}
 html[data-theme] .notice.error{color:#b42318!important;background:#fff1f1!important}
+
+
+/* Unified navigation follow-up: remove legacy navigation bars, retain page content. */
+html[data-theme] .social-header{display:none!important}
+html[data-theme] .profile-hero>.links{display:none!important}
+html[data-theme] .profile-hero{
+  width:100%!important;
+  max-width:1180px!important;
+  margin:0 auto 18px!important;
+  padding:12px 0 20px!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:flex-start!important;
+  justify-content:flex-start!important;
+  gap:8px!important;
+  text-align:left!important;
+}
+html[data-theme] .profile-hero>div{width:100%;min-width:0}
+html[data-theme] .profile-hero h1{font-size:clamp(1.65rem,3vw,2.2rem)!important;line-height:1.2!important;letter-spacing:-.035em!important;text-align:left!important}
+html[data-theme] .profile-hero p{max-width:68ch!important;line-height:1.55!important}
+html[data-theme] .profile-shell{width:100%;min-width:0}
+html[data-theme] body:has(.la2-global-header) .wrap{
+  width:min(1180px,100%)!important;
+  max-width:1180px!important;
+  margin-left:auto!important;
+  margin-right:auto!important;
+}
+html[data-theme] body:has(.la2-global-header) main.wrap{padding-left:clamp(12px,2.2vw,24px)!important;padding-right:clamp(12px,2.2vw,24px)!important}
+@media(max-width:600px){
+  html[data-theme] body:has(.la2-global-header) .wrap{width:100%!important}
+  html[data-theme] body:has(.la2-global-header) main.wrap{padding-left:12px!important;padding-right:12px!important}
+  html[data-theme] .profile-hero{padding:8px 0 15px!important;margin-bottom:12px!important}
+}
