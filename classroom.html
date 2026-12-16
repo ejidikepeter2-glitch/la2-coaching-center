@@ -916,24 +916,6 @@ function renderRichMath(el, rawText, { allowHtml = false } = {}) {
     const sendLiveInvitesBtn = document.getElementById("sendLiveInvitesBtn");
     const liveInviteStatus = document.getElementById("liveInviteStatus");
     const incomingLiveInvites = document.getElementById("incomingLiveInvites");
-    let inviteRingTimer = null;
-    let inviteRingContext = null;
-    function stopInviteRinging() { if (inviteRingTimer) clearInterval(inviteRingTimer); inviteRingTimer = null; }
-    function ringForLiveInvite() {
-      if (document.visibilityState !== "visible") return;
-      try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext; if (!AudioCtx) return;
-        if (!inviteRingContext) inviteRingContext = new AudioCtx();
-        if (inviteRingContext.state === "suspended") inviteRingContext.resume().catch(() => {});
-        const now = inviteRingContext.currentTime;
-        [740, 580].forEach((hz, index) => {
-          const osc = inviteRingContext.createOscillator(); const gain = inviteRingContext.createGain(); const start = now + index * .2;
-          osc.frequency.value = hz; osc.type = "sine"; gain.gain.setValueAtTime(.0001, start); gain.gain.exponentialRampToValueAtTime(.06, start + .025); gain.gain.exponentialRampToValueAtTime(.0001, start + .18);
-          osc.connect(gain); gain.connect(inviteRingContext.destination); osc.start(start); osc.stop(start + .2);
-        });
-        if (navigator.vibrate) navigator.vibrate([180,100,180]);
-      } catch (error) { console.debug("Live invitation tone unavailable:", error); }
-    }
     const liveClassesList = document.getElementById("liveClassesList");
     const liveClassesCount = document.getElementById("liveClassesCount");
     const tutorLiveControls = document.getElementById("tutorLiveControls");
@@ -1045,13 +1027,11 @@ function renderRichMath(el, rawText, { allowHtml = false } = {}) {
       finally { sendLiveInvitesBtn.disabled = selectedInviteUids.size === 0 || !myLiveClassId; }
     }
     sendLiveInvitesBtn?.addEventListener("click", sendSelectedLiveInvites);
-    document.addEventListener("pointerdown", () => { if (inviteRingContext?.state === "suspended") inviteRingContext.resume().catch(() => {}); }, { once:true });
 
     function renderIncomingLiveInvites(snapshot) {
       const pending = snapshot.docs.filter(item => item.data().status === "pending");
       incomingLiveInvites.hidden = pending.length === 0;
-      if (!pending.length) { stopInviteRinging(); incomingLiveInvites.innerHTML = ""; return; }
-      if (!inviteRingTimer) { ringForLiveInvite(); inviteRingTimer = setInterval(ringForLiveInvite, 2600); }
+      if (!pending.length) { incomingLiveInvites.innerHTML = ""; return; }
       incomingLiveInvites.innerHTML = `<strong>Incoming live class invitation${pending.length === 1 ? "" : "s"}</strong>` + pending.map(item => {
         const invite = item.data();
         return `<article style="padding:10px 0;border-top:1px solid var(--la2-line,rgba(120,140,130,.2));"><strong>${safeText(invite.hostName || "LA2 Tutor")}</strong><p class="subtitle" style="margin:3px 0 8px;">Invited you to ${safeText(invite.classTitle || "a live class")}</p><div style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" class="btn" data-accept-live-invite="${safeText(item.id)}">Join class</button><button type="button" class="btn soft" data-decline-live-invite="${safeText(item.id)}">Decline</button></div></article>`;

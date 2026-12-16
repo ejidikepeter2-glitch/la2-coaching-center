@@ -6,15 +6,17 @@ const RING_WINDOW_MS = 45000;
 
 export function startIncomingCallAlerts({ db, user, isSuppressed = () => false }) {
   const page = (location.pathname.split("/").pop() || "").toLowerCase();
-  if (!user?.uid || page === "inbox.html") return () => {};
+  const isInboxPage = page === "inbox.html";
+  if (!user?.uid) return () => {};
 
   let activeId = "";
+  let activeInviteId = "";
   let stopped = false;
   let ringContext = null;
   let ringTimer = null;
   const stopRinging = () => { if (ringTimer) clearInterval(ringTimer); ringTimer = null; try { if (navigator.vibrate) navigator.vibrate(0); } catch {} };
   const ringOnce = () => {
-    if (document.visibilityState !== "visible" || !activeId || isSuppressed() || remoteExamActive) return;
+    if (document.visibilityState !== "visible" || !(activeId || activeInviteId) || isSuppressed() || remoteExamActive) return;
     try {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return;
@@ -43,6 +45,7 @@ export function startIncomingCallAlerts({ db, user, isSuppressed = () => false }
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && activeId) startRinging(); else stopRinging(); });
   let remoteExamActive = false;
   const ignored = new Set();
+  const ignoredInvites = new Set();
 
   const style = document.createElement("style");
   style.textContent = `
@@ -76,10 +79,11 @@ export function startIncomingCallAlerts({ db, user, isSuppressed = () => false }
     </div>`;
   document.body.appendChild(card);
 
-  const hide = () => { stopRinging(); card.hidden = true; activeId = ""; };
+  const hide = () => { stopRinging(); card.hidden = true; activeId = ""; activeInviteId = ""; };
   const suppressForExam = () => {
     if (!isSuppressed()) return;
     if (activeId) ignored.add(activeId);
+    if (activeInviteId) ignoredInvites.add(activeInviteId);
     hide();
   };
   window.addEventListener("la2:exam-started", suppressForExam);
@@ -87,11 +91,12 @@ export function startIncomingCallAlerts({ db, user, isSuppressed = () => false }
     remoteExamActive = snapshot.exists() && snapshot.data()?.isTakingExam === true;
     if (remoteExamActive) {
       if (activeId) ignored.add(activeId);
+      if (activeInviteId) ignoredInvites.add(activeInviteId);
       hide();
     }
   }, error => console.warn("LA2 CBT status listener:", error.message));
 
-  const stop = onSnapshot(
+  const stop = isInboxPage ? () => {} : onSnapshot(
     query(collection(db, "callSessions"), where("calleeUid", "==", user.uid), limit(30)),
     snapshot => {
       if (stopped) return;
@@ -107,9 +112,11 @@ export function startIncomingCallAlerts({ db, user, isSuppressed = () => false }
         .sort((a,b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
 
       const call = calls[0];
-      if (!call) { hide(); return; }
+      if (!call) { if (!activeInviteId) hide(); return; }
       if (activeId === call.id) return;
+      activeInviteId = "";
       activeId = call.id;
+      card.querySelector("#la2-call-answer").textContent = "Answer call";
       const caller = String(call.callerName || "LA2 member");
       card.querySelector("#la2-call-name").textContent = caller;
       card.querySelector("#la2-call-avatar").textContent = caller.slice(0,2).toUpperCase();
@@ -120,15 +127,42 @@ export function startIncomingCallAlerts({ db, user, isSuppressed = () => false }
     error => console.warn("LA2 incoming call listener:", error.message)
   );
 
+  const stopInvites = onSnapshot(
+    query(collection(db, "liveClassInvites"), where("recipientUid", "==", user.uid)),
+    snapshot => {
+      if (stopped || isSuppressed() || remoteExamActive || activeId) return;
+      const invite = snapshot.docs.map(item => ({ id:item.id, ...item.data() }))
+        .filter(item => item.status === "pending" && !ignoredInvites.has(item.id))
+        .sort((a,b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0))[0];
+      if (!invite) { if (activeInviteId) hide(); return; }
+      if (activeInviteId === invite.id) return;
+      activeId = ""; activeInviteId = invite.id;
+      const host = String(invite.hostName || "LA2 tutor");
+      card.querySelector("#la2-call-name").textContent = host;
+      card.querySelector("#la2-call-avatar").textContent = host.slice(0,2).toUpperCase();
+      card.querySelector("#la2-call-type").textContent = `Invited you to ${invite.classTitle || "a live class"} · LA2 Classroom`;
+      card.querySelector("#la2-call-answer").textContent = "Open live class";
+      card.hidden = false;
+      startRinging();
+    },
+    error => console.warn("LA2 live-class invitation listener:", error.message)
+  );
+
   card.querySelector("#la2-call-answer").addEventListener("click", () => {
+    if (activeInviteId) { location.href = "./classroom.html?liveInvite=" + encodeURIComponent(activeInviteId); return; }
     if (!activeId) return;
     location.href = "./inbox.html?call=" + encodeURIComponent(activeId);
   });
   card.querySelector("#la2-call-decline").addEventListener("click", async () => {
+    if (activeInviteId) {
+      const id = activeInviteId; ignoredInvites.add(id); hide();
+      try { await updateDoc(doc(db, "liveClassInvites", id), { status:"declined" }); }
+      catch (error) { console.warn("Could not decline LA2 live invitation:", error.message); }
+      return;
+    }
     const id = activeId;
     if (!id) return;
-    ignored.add(id);
-    hide();
+    ignored.add(id); hide();
     try { await updateDoc(doc(db, "callSessions", id), { status: "declined" }); }
     catch (error) { console.warn("Could not decline LA2 call:", error.message); }
   });
@@ -136,6 +170,7 @@ export function startIncomingCallAlerts({ db, user, isSuppressed = () => false }
   const cleanup = () => {
     stopped = true;
     stop();
+    stopInvites();
     stopExamStatus();
     window.removeEventListener("la2:exam-started", suppressForExam);
     card.remove();
