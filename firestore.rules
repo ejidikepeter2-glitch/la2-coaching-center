@@ -405,7 +405,7 @@ service cloud.firestore {
     match /pastQuestions/{questionId} {
       allow read: if signedIn();
       allow create: if tutor() &&
-        request.resource.data.keys().hasOnly(["exam","subject","year","topic","questionText","options","diagramUrl","sourceFile","sourcePage","sourceType","permissionStatus","published","createdBy","createdAt"]) &&
+        request.resource.data.keys().hasOnly(["exam","subject","year","topic","questionText","options","diagramUrl","coverUrl","sourceFile","sourcePage","sourceType","permissionStatus","published","createdBy","createdAt"]) &&
         request.resource.data.exam in ["JAMB","WAEC","NECO"] &&
         request.resource.data.subject is string &&
         request.resource.data.year is string &&
