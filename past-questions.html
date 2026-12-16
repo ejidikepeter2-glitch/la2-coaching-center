@@ -16,7 +16,7 @@ import {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.0/fir
 import {collection,getDocs,doc,getDoc,writeBatch} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 const $=id=>document.getElementById(id);let questions=[],answers={},canManage=false,currentPage=1,activeShelf=null;const PAGE_SIZE=10;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function math(el){if(!el||!window.renderMathInElement)return;window.renderMathInElementwindow.renderMathInElement(el,{delimiters:[{left:"$$",right:"$$",display:true},{left:"\\[",right:"\\]",display:true},{left:"\\(",right:"\\)",display:false},{left:"$",right:"$",display:false}],throwOnError:false,ignoredTags:["script","style","textarea","pre","code"]});}
+function math(el){if(!el||!window.renderMathInElement)return;window.renderMathInElement(el,{delimiters:[{left:"$$",right:"$$",display:true},{left:"\\[",right:"\\]",display:true},{left:"\\(",right:"\\)",display:false},{left:"$",right:"$",display:false}],throwOnError:false,ignoredTags:["script","style","textarea","pre","code"]});}
 function fillFilters(){const distinct=k=>[...new Set(questions.map(q=>q[k]).filter(Boolean))].sort();$("subject").innerHTML='<option value="">All subjects</option>'+distinct("subject").map(x=>'<option>'+esc(x)+'</option>').join("");$("year").innerHTML='<option value="">All years</option>'+distinct("year").map(x=>'<option>'+esc(x)+'</option>').join("");}
 function renderQuestions(){
  const exam=$("exam").value,subject=$("subject").value,year=$("year").value,term=$("search").value.trim().toLowerCase();
