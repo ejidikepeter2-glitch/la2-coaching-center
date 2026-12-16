@@ -633,6 +633,7 @@
       @media(max-width:640px){ #liveCallSection{padding:16px!important;margin:12px 0!important} #liveCallSection .live-header{flex-direction:column} }
 
       /* WhatsApp-style full-screen group call with minimize/return access to the classroom. */
+      #minimizeCallBtn[hidden]{display:none!important}
       body:has(#liveCallSection.is-active:not(.is-minimized)){overflow:hidden!important}
       #liveCallSection.is-active:not(.is-minimized){
         position:fixed!important;inset:0!important;z-index:99999!important;
