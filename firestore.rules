@@ -413,7 +413,7 @@ service cloud.firestore {
         request.resource.data.questionText is string &&
         request.resource.data.questionText.size() > 0 &&
         request.resource.data.options is map &&
-        request.resource.data.options.keys().hasOnly(["A","B","C","D"]) &&
+        request.resource.data.options.keys().hasOnly(["A","B","C","D","E"]) &&
         request.resource.data.options.keys().hasAll(["A","B","C","D"]) &&
         request.resource.data.options.A is string &&
         request.resource.data.options.B is string &&
@@ -428,7 +428,7 @@ service cloud.firestore {
       allow read: if signedIn();
       allow create: if tutor() &&
         request.resource.data.keys().hasOnly(["correctOption","explanation","createdBy","createdAt"]) &&
-        request.resource.data.correctOption in ["A","B","C","D"] &&
+        request.resource.data.correctOption in ["A","B","C","D","E"] &&
         request.resource.data.createdBy == request.auth.uid;
       allow update, delete: if tutor();
     }
