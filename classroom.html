@@ -653,10 +653,12 @@
         background:#ffffff20!important;border:1px solid #ffffff35!important;color:#fff!important;
       }
       #liveCallSection.is-active.is-minimized{
-        position:relative!important;inset:auto!important;z-index:auto!important;
-        width:auto!important;height:auto!important;min-height:0!important;max-height:none!important;
-        margin:12px 0!important;border-radius:18px!important;overflow:visible!important;
-        padding:14px!important;box-shadow:0 8px 28px #06120e30!important;
+        position:fixed!important;right:12px!important;bottom:max(12px,env(safe-area-inset-bottom))!important;
+        left:auto!important;top:auto!important;inset:auto 12px max(12px,env(safe-area-inset-bottom)) auto!important;
+        z-index:99999!important;width:min(360px,calc(100vw - 24px))!important;
+        height:auto!important;min-height:0!important;max-height:none!important;
+        margin:0!important;border-radius:18px!important;overflow:visible!important;
+        padding:14px!important;box-shadow:0 12px 38px #0009!important;
       }
       #liveCallSection.is-active.is-minimized .live-header{flex-wrap:wrap!important}
       #liveCallSection.is-active.is-minimized .live-header h2,
@@ -1457,9 +1459,9 @@ function renderRichMath(el, rawText, { allowHtml = false } = {}) {
       liveCallSection.classList.toggle("is-minimized", minimized);
       minimizeCallBtn.textContent = minimized ? "Return to call" : "Minimize call";
       if (minimized) {
-        liveCallSection.scrollIntoView({ behavior:"smooth", block:"nearest" });
-      } else {
         window.scrollTo({ top:0, behavior:"smooth" });
+      } else {
+        liveCallSection.scrollIntoView({ behavior:"smooth", block:"start" });
       }
     }
     minimizeCallBtn.addEventListener("click", () => {
