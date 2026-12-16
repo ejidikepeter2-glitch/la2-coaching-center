@@ -419,6 +419,7 @@ service cloud.firestore {
         request.resource.data.options.B is string &&
         request.resource.data.options.C is string &&
         request.resource.data.options.D is string &&
+        (!("E" in request.resource.data.options) || request.resource.data.options.E is string) &&
         request.resource.data.published == true &&
         request.resource.data.createdBy == request.auth.uid &&
         request.resource.data.permissionStatus == "permission-confirmed";
