@@ -631,6 +631,122 @@
       #liveCallSection .live-header { gap:14px; align-items:flex-start; }
       #liveCallSection .live-badge { border-radius:999px; }
       @media(max-width:640px){ #liveCallSection{padding:16px!important;margin:12px 0!important} #liveCallSection .live-header{flex-direction:column} }
+
+      /* WhatsApp-style full-screen group call with minimize/return access to the classroom. */
+      #minimizeCallBtn[hidden]{display:none!important}
+      body:has(#liveCallSection.is-active:not(.is-minimized)){overflow:hidden!important}
+      #liveCallSection.is-active:not(.is-minimized){
+        position:fixed!important;inset:0!important;z-index:99999!important;
+        width:100vw!important;height:100vh!important;height:100dvh!important;
+        min-height:100vh!important;min-height:100dvh!important;max-height:100dvh!important;
+        margin:0!important;border:0!important;border-radius:0!important;
+        overflow-y:auto!important;overscroll-behavior:contain!important;
+        padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))!important;
+        box-sizing:border-box!important;
+      }
+      #liveCallSection.is-active:not(.is-minimized) .streams-grid{
+        flex:1 0 auto;align-content:center;grid-template-columns:repeat(auto-fit,minmax(min(42vw,260px),1fr));
+      }
+      #liveCallSection.is-active:not(.is-minimized) .stream-card{min-height:clamp(190px,32vh,420px)}
+      #liveCallSection.is-active:not(.is-minimized) .live-header{flex-wrap:nowrap}
+      #liveCallSection.is-active:not(.is-minimized) #minimizeCallBtn{
+        flex:0 0 auto;min-height:42px;padding:8px 14px!important;
+        background:#ffffff20!important;border:1px solid #ffffff35!important;color:#fff!important;
+      }
+      #liveCallSection.is-active.is-minimized{
+        position:fixed!important;right:12px!important;bottom:max(12px,env(safe-area-inset-bottom))!important;
+        left:auto!important;top:auto!important;inset:auto 12px max(12px,env(safe-area-inset-bottom)) auto!important;
+        z-index:99999!important;width:min(360px,calc(100vw - 24px))!important;
+        height:auto!important;min-height:0!important;max-height:none!important;
+        margin:0!important;border-radius:18px!important;overflow:visible!important;
+        padding:14px!important;box-shadow:0 12px 38px #0009!important;
+      }
+      #liveCallSection.is-active.is-minimized .live-header{flex-wrap:wrap!important}
+      #liveCallSection.is-active.is-minimized .live-header h2,
+      #liveCallSection.is-active.is-minimized .live-header .subtitle,
+      #liveCallSection.is-active.is-minimized #channelDisplay,
+      #liveCallSection.is-active.is-minimized .streams-grid{display:none!important}
+      #liveCallSection.is-active.is-minimized .call-controls{
+        padding:8px!important;margin-top:8px!important;gap:7px!important;
+      }
+      #liveCallSection.is-active.is-minimized .call-controls button{min-height:42px!important;padding:7px 12px!important}
+      #liveCallSection.is-active.is-minimized #minimizeCallBtn{min-height:40px!important}
+      /* WhatsApp-inspired group-call presentation. Existing Agora IDs and handlers stay unchanged. */
+      #liveCallSection.is-active{
+        background:radial-gradient(ellipse at 50% 0%,#203d36 0%,#10221f 48%,#071310 100%)!important;
+        color:#f4fbf7!important;border:1px solid #ffffff18!important;
+        border-radius:24px!important;padding:clamp(16px,3vw,28px)!important;
+        box-shadow:0 22px 65px #06120e55!important;gap:18px!important;
+      }
+      #liveCallSection.is-active .live-header{align-items:center!important;flex-direction:row!important}
+      #liveCallSection.is-active .live-header h2{color:#fff!important;font-size:1.15rem!important}
+      #liveCallSection.is-active .live-header .subtitle,
+      #liveCallSection.is-active #channelDisplay{color:#b8cec4!important}
+      #liveCallSection.is-active .live-badge{background:#ffffff12!important;border:1px solid #ffffff20!important;color:#d9f7e8!important}
+      #liveCallSection.is-active .live-dot.active{background:#25d366!important;box-shadow:0 0 0 4px #25d36628!important}
+      #liveCallSection.is-active #participantCount{
+        color:#d5e6dd!important;background:#ffffff12;border:1px solid #ffffff18;
+        border-radius:999px;padding:9px 13px;font-size:.8rem;
+      }
+      #liveCallSection.is-active .streams-grid{
+        width:100%;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));
+        gap:10px;align-items:stretch;
+      }
+      #liveCallSection.is-active .stream-card{
+        min-width:0;min-height:220px;aspect-ratio:4/5;max-height:520px;
+        border:1px solid #ffffff24;border-radius:18px;background:linear-gradient(145deg,#29483f,#172d27);
+        box-shadow:0 8px 26px #0004;
+      }
+      #liveCallSection.is-active .stream-player{background:#101d19}
+      #liveCallSection.is-active .stream-player video{
+        width:100%!important;height:100%!important;object-fit:cover!important;
+      }
+      #liveCallSection.is-active .stream-placeholder{
+        width:100%;height:100%;justify-content:center;gap:10px;
+        background:radial-gradient(circle at 50% 35%,#35564a,#1a3029 68%);
+        color:#f5fff9;padding:14px;
+      }
+      #liveCallSection.is-active .stream-placeholder .status-note{color:#c1d8cc!important}
+      #liveCallSection.is-active .avatar-circle{
+        width:clamp(58px,9vw,88px);height:clamp(58px,9vw,88px);
+        border:2px solid #ffffff38;background:#ffffff18;color:#fff;
+        font-size:clamp(1.1rem,3vw,1.7rem);box-shadow:0 8px 25px #0003;
+      }
+      #liveCallSection.is-active .stream-tag{
+        left:9px;bottom:9px;max-width:calc(100% - 18px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+        background:#071510b8;color:#fff;border:1px solid #ffffff20;
+        backdrop-filter:blur(8px);font-size:.72rem;padding:6px 10px;
+      }
+      #liveCallSection.is-active .call-controls{
+        width:100%;display:flex!important;justify-content:center;align-items:center;gap:12px;
+        padding:14px 10px 4px;margin:0;background:#ffffff0b;border:1px solid #ffffff16;
+        border-radius:22px;flex-wrap:wrap;
+      }
+      #liveCallSection.is-active .call-controls button{
+        min-height:54px;padding:10px 16px!important;border-radius:999px!important;
+        border:1px solid #ffffff20!important;background:#ffffff18!important;color:#fff!important;
+        box-shadow:none!important;font-size:.82rem!important;
+      }
+      #liveCallSection.is-active #toggleMicBtn::before{content:"🎙";font-size:1.05rem;margin-right:7px}
+      #liveCallSection.is-active #toggleCamBtn::before{content:"▣";font-size:1.05rem;margin-right:7px}
+      #liveCallSection.is-active #leaveCallBtn{
+        background:#e53945!important;border-color:#e53945!important;color:#fff!important;
+        padding-inline:22px!important;
+      }
+      #liveCallSection.is-active #leaveCallBtn::before{content:"☎";font-size:1.05rem;margin-right:7px}
+      @media(max-width:560px){
+        #liveCallSection.is-active{min-height:calc(100dvh - 24px);justify-content:flex-start}
+        #liveCallSection.is-active .live-header{align-items:flex-start!important}
+        #liveCallSection.is-active .streams-grid{gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+        #liveCallSection.is-active .stream-card{min-height:175px;aspect-ratio:3/4;border-radius:14px}
+        #liveCallSection.is-active .call-controls{position:sticky;bottom:8px;z-index:5;gap:8px;padding:12px 7px calc(12px + env(safe-area-inset-bottom));background:#0b1c17ed;backdrop-filter:blur(14px)}
+        #liveCallSection.is-active .call-controls button{min-height:50px;padding:9px 12px!important;font-size:.75rem!important}
+        #liveCallSection.is-active #participantCount{width:100%;text-align:center;order:4}
+      }
+      @media(max-width:350px){
+        #liveCallSection.is-active .streams-grid{grid-template-columns:1fr}
+        #liveCallSection.is-active .stream-card{aspect-ratio:16/10;min-height:190px}
+      }
     </style>
 
     <section class="glass" id="liveClassesPanel" style="margin:16px 0;padding:20px;border-radius:22px;">
@@ -668,7 +784,10 @@
           <h2 style="font-size: 1.25rem; margin-top: 6px;">Live Video &amp; Voice Class</h2>
           <p class="subtitle">Join with full video or choose Voice Call to save mobile data.</p>
         </div>
-        <span class="status-note" id="channelDisplay">Channel: LA2-Live-Classroom</span>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <span class="status-note" id="channelDisplay">Channel: LA2-Live-Classroom</span>
+          <button type="button" class="btn soft sm" id="minimizeCallBtn" hidden>Minimize call</button>
+        </div>
       </div>
 
       <div class="join-bar" id="joinControls">
@@ -1210,6 +1329,9 @@ function renderRichMath(el, rawText, { allowHtml = false } = {}) {
 
         isJoined = true;
         document.getElementById("liveCallSection")?.classList.add("is-active");
+        liveCallSection.classList.remove("is-minimized");
+        minimizeCallBtn.hidden = false;
+        minimizeCallBtn.textContent = "Minimize call";
         if (currentLiveClassUnsubscribe) currentLiveClassUnsubscribe();
         currentLiveClassUnsubscribe = null;
         if (currentLiveClassId) {
@@ -1321,6 +1443,8 @@ function renderRichMath(el, rawText, { allowHtml = false } = {}) {
 
       activeCallControls.classList.add("hidden");
       joinControls.classList.remove("hidden");
+      liveCallSection.classList.remove("is-active", "is-minimized");
+      minimizeCallBtn.hidden = true;
       updateParticipantLabel();
     }
 
@@ -1329,6 +1453,21 @@ function renderRichMath(el, rawText, { allowHtml = false } = {}) {
     toggleMicBtn.addEventListener("click", toggleMic);
     toggleCamBtn.addEventListener("click", toggleCamera);
     leaveCallBtn.addEventListener("click", () => leaveLiveClass(false));
+    const liveCallSection = document.getElementById("liveCallSection");
+    const minimizeCallBtn = document.getElementById("minimizeCallBtn");
+    function setCallMinimized(minimized) {
+      if (!liveCallSection || !isJoined) return;
+      liveCallSection.classList.toggle("is-minimized", minimized);
+      minimizeCallBtn.textContent = minimized ? "Return to call" : "Minimize call";
+      if (minimized) {
+        window.scrollTo({ top:0, behavior:"smooth" });
+      } else {
+        liveCallSection.scrollIntoView({ behavior:"smooth", block:"start" });
+      }
+    }
+    minimizeCallBtn.addEventListener("click", () => {
+      setCallMinimized(!liveCallSection.classList.contains("is-minimized"));
+    });
     window.addEventListener("beforeunload", () => {
       if (isJoined) leaveLiveClass(true);
     });
