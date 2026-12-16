@@ -86,6 +86,25 @@ service cloud.firestore {
       allow read: if signedIn();
       allow create, update, delete: if tutor();
     }
+
+    // Live-class invitations are separate from private Inbox call sessions.
+    match /liveClassInvites/{inviteId} {
+      allow create: if tutor() &&
+        request.resource.data.hostUid == request.auth.uid &&
+        request.resource.data.recipientUid is string &&
+        request.resource.data.recipientUid != request.auth.uid &&
+        request.resource.data.classId is string &&
+        request.resource.data.channel is string &&
+        request.resource.data.status == "pending" &&
+        request.resource.data.keys().hasOnly(["hostUid","hostName","recipientUid","classId","classTitle","channel","status","createdAt"]);
+      allow read: if signedIn() &&
+        (resource.data.hostUid == request.auth.uid || resource.data.recipientUid == request.auth.uid);
+      allow update: if signedIn() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status","respondedAt"]) &&
+        ((resource.data.recipientUid == request.auth.uid && resource.data.status == "pending" && request.resource.data.status in ["accepted","declined"]) ||
+         (resource.data.hostUid == request.auth.uid && resource.data.status == "pending" && request.resource.data.status == "cancelled"));
+      allow delete: if signedIn() &&
+        (resource.data.hostUid == request.auth.uid || resource.data.recipientUid == request.auth.uid);
+    }
     match /exams/{docId} {
       allow read: if signedIn();
       allow create, update, delete: if tutor();
