@@ -117,15 +117,6 @@ service cloud.firestore {
       allow read: if signedIn();
       allow create, update, delete: if tutor();
     }
-    // LA2 Past Questions is isolated from the existing live CBT question collections.
-    match /pastQuestions/{questionId} {
-      allow read: if signedIn();
-      allow create, update, delete: if tutor();
-    }
-    match /pastQuestionAnswers/{questionId} {
-      allow read: if signedIn();
-      allow create, update, delete: if tutor();
-    }
     match /leaderboard_state/{docId} {
       allow read: if signedIn();
       allow create, update, delete: if tutor();
@@ -416,15 +407,24 @@ service cloud.firestore {
       allow create: if tutor() &&
         request.resource.data.keys().hasOnly(["exam","subject","year","topic","questionText","options","diagramUrl","sourceFile","sourcePage","sourceType","permissionStatus","published","createdBy","createdAt"]) &&
         request.resource.data.exam in ["JAMB","WAEC","NECO"] &&
+        request.resource.data.subject is string &&
+        request.resource.data.year is string &&
         request.resource.data.questionText is string &&
         request.resource.data.questionText.size() > 0 &&
         request.resource.data.options is map &&
+        request.resource.data.options.keys().hasOnly(["A","B","C","D"]) &&
+        request.resource.data.options.keys().hasAll(["A","B","C","D"]) &&
+        request.resource.data.options.A is string &&
+        request.resource.data.options.B is string &&
+        request.resource.data.options.C is string &&
+        request.resource.data.options.D is string &&
+        request.resource.data.published == true &&
         request.resource.data.createdBy == request.auth.uid &&
         request.resource.data.permissionStatus == "permission-confirmed";
       allow update, delete: if tutor();
     }
     match /pastQuestionAnswers/{questionId} {
-      allow read: if signedIn();
+      allow read: if tutor();
       allow create: if tutor() &&
         request.resource.data.keys().hasOnly(["correctOption","explanation","createdBy","createdAt"]) &&
         request.resource.data.correctOption in ["A","B","C","D"] &&
