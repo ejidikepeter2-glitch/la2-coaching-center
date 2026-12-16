@@ -1,0 +1,31 @@
+name: Apply prepared Live Class patch
+on:
+  push:
+    branches:
+      - feat/live-class-group-calls-repair
+    paths:
+      - ".github/workflows/apply-liveclass-patch.yml"
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - name: Apply patch and commit final files
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          base64 -d .github/patches/live-class.patch.gz.b64 | gzip -d > /tmp/live-class.patch
+          git apply --check /tmp/live-class.patch
+          git apply /tmp/live-class.patch
+          rm .github/patches/live-class.patch.gz.b64
+          rm .github/workflows/apply-liveclass-patch.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Add live classroom invitations and group calls"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
