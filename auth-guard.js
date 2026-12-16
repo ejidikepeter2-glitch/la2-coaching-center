@@ -4,8 +4,6 @@
 
 const pageRequiresTutor =
   (document.documentElement.dataset.requireRole || "").trim().toLowerCase() === "tutor";
-const isInboxPage =
-  (window.location.pathname.split("/").pop() || "").toLowerCase() === "inbox.html";
 
 // Tutor-only controls stay hidden until the verified role is known.
 const roleGuardStyle = document.createElement("style");
@@ -30,10 +28,8 @@ const firebaseRuntimePromise = Promise.all([
 ]);
 
 // Load call-alert code in parallel with authentication, but do not make page
-// rendering wait for it. Inbox owns its own incoming-call listener.
-const incomingCallModulePromise = isInboxPage
-  ? Promise.resolve(null)
-  : import("./incoming-call.js");
+// rendering wait for it. Inbox handles private calls itself; this module also handles live-class invitations globally.
+const incomingCallModulePromise = import("./incoming-call.js");
 
 const TUTOR_EMAILS = ["peterejidike53@gmail.com"];
 
@@ -298,19 +294,17 @@ async function startLA2PageGuard() {
         );
       });
 
-      if (!isInboxPage) {
-        incomingCallModulePromise.then((module) => {
-          if (!module?.startIncomingCallAlerts) return;
-          window.LA2_STOP_CALL_ALERTS?.();
-          window.LA2_STOP_CALL_ALERTS =
-            module.startIncomingCallAlerts({ db, user });
-        }).catch((error) => {
-          console.warn(
-            "LA2 incoming-call alerts could not start:",
-            error?.message || error
-          );
-        });
-      }
+      incomingCallModulePromise.then((module) => {
+        if (!module?.startIncomingCallAlerts) return;
+        window.LA2_STOP_CALL_ALERTS?.();
+        window.LA2_STOP_CALL_ALERTS =
+          module.startIncomingCallAlerts({ db, user });
+      }).catch((error) => {
+        console.warn(
+          "LA2 incoming-call alerts could not start:",
+          error?.message || error
+        );
+      });
 
       const logoutButton = document.getElementById("logoutBtn");
       if (logoutButton && !logoutButton.dataset.la2LogoutBound) {

@@ -623,22 +623,39 @@
   <div class="orb orb-2"></div>
 
   <div class="wrap">
-    <header class="glass">
-      <a href="index.html" class="brand">
-        <div class="brand-badge">LA2</div>
-        <div>
-          <div class="brand-title">ONLINE CLASSROOM</div>
-          <div class="brand-sub">LA2 Coaching Center</div>
-        </div>
-      </a>
+    <style>
+      /* Classroom-only call canvas: keep empty call tiles hidden until Agora joins. */
+      #liveCallSection:not(.is-active) .streams-grid { display:none!important; }
+      #liveCallSection #joinControls { display:none!important; }
+      #liveCallSection { border:1px solid var(--la2-line,rgba(120,140,130,.2)); border-radius:22px; }
+      #liveCallSection .live-header { gap:14px; align-items:flex-start; }
+      #liveCallSection .live-badge { border-radius:999px; }
+      @media(max-width:640px){ #liveCallSection{padding:16px!important;margin:12px 0!important} #liveCallSection .live-header{flex-direction:column} }
+    </style>
 
-      <nav class="nav-links">
-        <a href="index.html" class="nav-link">Home</a>
-        <a href="classroom.html" class="nav-link active">Online Class</a>
-        <a href="./inbox.html" class="nav-link">Inbox &amp; AI</a>
-        <a href="home.html" class="btn sm">CBT Portal</a>
-      </nav>
-    </header>
+    <section class="glass" id="liveClassesPanel" style="margin:16px 0;padding:20px;border-radius:22px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+        <div><div class="pill">LIVE CLASSROOM</div><h2 style="margin:8px 0 4px;font-size:1.25rem;">Classes happening now</h2><p class="subtitle" style="margin:0;">Join a tutor's active class directly. No room code needed.</p></div>
+        <span class="status-note" id="liveClassesCount">Checking live classes…</span>
+      </div>
+      <div id="liveClassesList" style="display:grid;gap:10px;margin-top:16px;"><p class="subtitle">Loading live classes…</p></div>
+      <div id="tutorLiveControls" hidden style="margin-top:18px;padding-top:16px;border-top:1px solid var(--la2-line,rgba(120,140,130,.2));">
+        <label for="hostClassSelect" style="display:block;margin-bottom:8px;font-weight:700;">Start a class for students</label>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+          <select id="hostClassSelect" class="join-input" style="flex:1;min-width:180px;"><option value="">Choose a class</option></select>
+          <button type="button" class="btn" id="startLiveClassBtn">Start live class</button>
+          <button type="button" class="btn soft" id="endLiveClassBtn" hidden>End my live class</button>
+        </div>
+        <p class="subtitle" id="tutorLiveStatus" style="margin:8px 0 0;">Only tutors can start or end a live class.</p>
+        <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--la2-line,rgba(120,140,130,.2));">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><strong>Invite online students</strong><span class="subtitle" id="onlineMembersCount">Checking availability…</span></div>
+          <div id="onlineMembersList" style="display:grid;gap:8px;margin-top:10px;"><p class="subtitle">Online students who allow their status to be shown will appear here.</p></div>
+          <button type="button" class="btn" id="sendLiveInvitesBtn" style="margin-top:10px;" disabled>Invite selected students</button>
+          <p class="subtitle" id="liveInviteStatus" style="margin:7px 0 0;"></p>
+        </div>
+      </div>
+      <div id="incomingLiveInvites" hidden aria-live="polite" style="margin-top:14px;padding:14px;border:1px solid var(--la2-line,rgba(120,140,130,.2));border-radius:16px;"></div>
+    </section>
 
     <!-- LIVE AGORA VIDEO & VOICE CALL SECTION -->
     <section class="glass live-stage" id="liveCallSection">
@@ -663,7 +680,7 @@
           maxlength="40"
         />
         <input
-          type="text"
+          type="hidden"
           id="channelInput"
           class="join-input"
           value="LA2-Live-Classroom"
@@ -777,7 +794,15 @@
     import { db, auth } from "./firebase-config.js";
     import {
       collection,
-      getDocs
+      addDoc,
+      query,
+      where,
+      getDocs,
+      getDoc,
+      doc,
+      updateDoc,
+      serverTimestamp,
+      onSnapshot
     } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
     import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
@@ -787,9 +812,7 @@ function renderRichMath(el, rawText, { allowHtml = false } = {}) {
   const text = String(rawText ?? "");
   const mathTokens = [];
 
-  const pattern = /(\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\$[^$
-]+?\$|\\\([^
-]+?\\\))/g;
+  const pattern = new RegExp(String.raw`(\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\$[^$\n]+?\$|\\\([^\n]+?\\\))`, "g");
   const tokenized = text.replace(pattern, (match) => {
     const isDisplay = match.startsWith("$$") || match.startsWith("\\[");
     let expr = match;
@@ -808,8 +831,7 @@ function renderRichMath(el, rawText, { allowHtml = false } = {}) {
   } else {
     el.innerHTML = tokenized
       .replace(/&(?![a-zA-Z0-9#]+;)/g, "&amp;")
-      .replace(/
-/g, "<br>");
+      .replace(/\n/g, "<br>");
   }
 
   el.querySelectorAll("[data-math-idx]").forEach((node) => {
@@ -877,6 +899,194 @@ function renderRichMath(el, rawText, { allowHtml = false } = {}) {
         const fallbackName = user.displayName || (user.email ? user.email.split("@")[0] : "Student");
         studentNameInput.value = fallbackName;
       }
+    });
+
+    let signedInUser = null;
+    let isClassTutor = false;
+    let liveClassesUnsubscribe = null;
+    let myLiveClassId = "";
+    let currentLiveClassId = "";
+    let currentLiveClassUnsubscribe = null;
+    let onlineMembersUnsubscribe = null;
+    let incomingInvitesUnsubscribe = null;
+    let outgoingInvitesUnsubscribe = null;
+    const selectedInviteUids = new Set();
+    const onlineMembersList = document.getElementById("onlineMembersList");
+    const onlineMembersCount = document.getElementById("onlineMembersCount");
+    const sendLiveInvitesBtn = document.getElementById("sendLiveInvitesBtn");
+    const liveInviteStatus = document.getElementById("liveInviteStatus");
+    const incomingLiveInvites = document.getElementById("incomingLiveInvites");
+    const liveClassesList = document.getElementById("liveClassesList");
+    const liveClassesCount = document.getElementById("liveClassesCount");
+    const tutorLiveControls = document.getElementById("tutorLiveControls");
+    const hostClassSelect = document.getElementById("hostClassSelect");
+    const startLiveClassBtn = document.getElementById("startLiveClassBtn");
+    const endLiveClassBtn = document.getElementById("endLiveClassBtn");
+    const tutorLiveStatus = document.getElementById("tutorLiveStatus");
+
+    function safeText(value) {
+      return String(value ?? "").replace(/[&<>\"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'\"':"&quot;"}[ch]));
+    }
+    function fillTutorClassOptions() {
+      if (!hostClassSelect) return;
+      const previous = hostClassSelect.value;
+      hostClassSelect.innerHTML = '<option value="">Choose a class</option>' + allLessons.map(item =>
+        `<option value="${safeText(item.id)}">${safeText(item.title || item.name || item.subject || "Untitled class")}</option>`
+      ).join("");
+      if (previous && allLessons.some(item => item.id === previous)) hostClassSelect.value = previous;
+    }
+    function renderLiveClasses(snapshot) {
+      const active = snapshot.docs.map(item => ({id:item.id,...item.data()}))
+        .filter(item => item.liveStatus === "live" && item.liveChannel && item.liveHostUid);
+      const ownLive = active.find(item => item.liveHostUid === signedInUser?.uid);
+      if (ownLive && !myLiveClassId) myLiveClassId = ownLive.id;
+      if (!ownLive && myLiveClassId) myLiveClassId = "";
+      endLiveClassBtn.hidden = !myLiveClassId;
+      liveClassesCount.textContent = `${active.length} live ${active.length === 1 ? "class" : "classes"}`;
+      if (!active.length) {
+        liveClassesList.innerHTML = '<div class="lesson-card"><strong>No class is live right now</strong><p class="subtitle" style="margin:5px 0 0;">When a tutor starts a class, it will appear here with a Join button.</p></div>';
+        return;
+      }
+      liveClassesList.innerHTML = active.map(item => {
+        const title = item.title || item.name || item.subject || "Live class";
+        const host = item.liveHostName || "LA2 Tutor";
+        return `<article class="lesson-card" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;"><div style="min-width:0;flex:1;"><div class="live-badge" style="display:inline-flex;align-items:center;gap:7px;"><span class="live-dot active"></span> LIVE NOW</div><h3 style="margin:8px 0 3px;">${safeText(title)}</h3><p class="subtitle" style="margin:0;">Hosted by ${safeText(host)}</p></div><div style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" class="btn" data-join-live="${safeText(item.id)}" data-mode="video">Join video</button><button type="button" class="btn soft" data-join-live="${safeText(item.id)}" data-mode="voice">Join voice</button></div></article>`;
+      }).join("");
+      liveClassesList.querySelectorAll("[data-join-live]").forEach(button => button.addEventListener("click", () => {
+        const item = active.find(entry => entry.id === button.dataset.joinLive);
+        if (!item) return;
+        channelInput.value = item.liveChannel;
+        currentLiveClassId = item.id;
+        channelDisplay.textContent = `Live class: ${item.title || item.subject || "Class"}`;
+        joinLiveClass(button.dataset.mode !== "voice");
+      }));
+    }
+    async function refreshLiveClassPermissions(user) {
+      signedInUser = user || null;
+      isClassTutor = false;
+      if (liveClassesUnsubscribe) liveClassesUnsubscribe();
+      if (onlineMembersUnsubscribe) onlineMembersUnsubscribe();
+      if (incomingInvitesUnsubscribe) incomingInvitesUnsubscribe();
+      if (outgoingInvitesUnsubscribe) outgoingInvitesUnsubscribe();
+      if (!user) return;
+      try {
+        const profile = await getDoc(doc(db, "users", user.uid));
+        const role = profile.exists() ? String(profile.data().role || "student").toLowerCase() : "student";
+        isClassTutor = role === "tutor" || role === "admin" || user.email === "peterejidike53@gmail.com";
+        tutorLiveControls.hidden = !isClassTutor;
+        if (isClassTutor) watchOnlineMembers();
+      } catch (error) { console.warn("Unable to verify live-class role:", error); }
+      incomingInvitesUnsubscribe = onSnapshot(query(collection(db, "liveClassInvites"), where("recipientUid", "==", user.uid)), renderIncomingLiveInvites, error => console.warn("Live class invitations unavailable:", error));
+      if (isClassTutor) outgoingInvitesUnsubscribe = onSnapshot(query(collection(db, "liveClassInvites"), where("hostUid", "==", user.uid)), snapshot => {
+        const pending = snapshot.docs.filter(item => item.data().status === "pending").length;
+        if (liveInviteStatus) liveInviteStatus.textContent = pending ? `${pending} invitation${pending === 1 ? "" : "s"} awaiting a response.` : "Invitations are up to date.";
+      }, error => console.warn("Outgoing invitations unavailable:", error));
+      liveClassesUnsubscribe = onSnapshot(collection(db, "classes"), renderLiveClasses, error => {
+        console.warn("Live class list unavailable:", error);
+        liveClassesList.innerHTML = '<p class="subtitle">Live classes could not load. Please check your connection and try again.</p>';
+      });
+    }
+    function watchOnlineMembers() {
+      if (!isClassTutor || onlineMembersUnsubscribe) return;
+      onlineMembersUnsubscribe = onSnapshot(collection(db, "users"), snapshot => {
+        const now = Date.now();
+        const members = snapshot.docs.map(item => ({ uid:item.id, ...item.data() })).filter(person => {
+          const seen = person.lastSeenAt?.toMillis?.() || 0;
+          return person.uid !== signedInUser?.uid && person.showOnlineStatus === true && person.isOnline === true && seen && now - seen < 180000;
+        });
+        onlineMembersCount.textContent = `${members.length} online`;
+        if (!members.length) { onlineMembersList.innerHTML = '<p class="subtitle">No students are currently online with status visibility enabled.</p>'; sendLiveInvitesBtn.disabled = true; return; }
+        onlineMembersList.innerHTML = members.map(person => {
+          const name = person.displayName || person.fullName || person.username || "LA2 student";
+          return `<label style="display:flex;align-items:center;gap:10px;padding:9px 11px;border:1px solid var(--la2-line,rgba(120,140,130,.2));border-radius:12px;"><input type="checkbox" data-invite-uid="${safeText(person.uid)}" ${selectedInviteUids.has(person.uid) ? "checked" : ""} style="width:18px;height:18px;"><span style="min-width:0;flex:1;"><strong>${safeText(name)}</strong><small style="display:block;opacity:.7;">Online now</small></span><span class="live-dot active"></span></label>`;
+        }).join("");
+        onlineMembersList.querySelectorAll("[data-invite-uid]").forEach(input => input.addEventListener("change", () => {
+          if (input.checked) selectedInviteUids.add(input.dataset.inviteUid); else selectedInviteUids.delete(input.dataset.inviteUid);
+          sendLiveInvitesBtn.disabled = selectedInviteUids.size === 0 || !myLiveClassId;
+        }));
+        sendLiveInvitesBtn.disabled = selectedInviteUids.size === 0 || !myLiveClassId;
+      }, error => { console.warn("Online student list unavailable:", error); onlineMembersCount.textContent = "Unavailable"; });
+    }
+
+    async function sendSelectedLiveInvites() {
+      if (!isClassTutor || !signedInUser || !myLiveClassId || !selectedInviteUids.size) { liveInviteStatus.textContent = "Start your live class and select at least one online student first."; return; }
+      const activeClass = allLessons.find(item => item.id === myLiveClassId);
+      const channel = channelInput.value.trim();
+      if (!channel) { liveInviteStatus.textContent = "The live room is not ready yet."; return; }
+      sendLiveInvitesBtn.disabled = true;
+      let sent = 0;
+      try {
+        for (const recipientUid of [...selectedInviteUids]) {
+          await addDoc(collection(db, "liveClassInvites"), { hostUid:signedInUser.uid, hostName:getDisplayName(), recipientUid, classId:myLiveClassId, classTitle:activeClass?.title || activeClass?.subject || "Live class", channel, status:"pending", createdAt:serverTimestamp() });
+          sent++;
+        }
+        selectedInviteUids.clear();
+        liveInviteStatus.textContent = `Invitation${sent === 1 ? "" : "s"} sent to ${sent} student${sent === 1 ? "" : "s"}.`;
+        onlineMembersList.querySelectorAll("[data-invite-uid]").forEach(input => input.checked = false);
+      } catch (error) { console.error(error); liveInviteStatus.textContent = `Sent ${sent}; ${selectedInviteUids.size - sent} could not be invited. Check your connection and try again.`; }
+      finally { sendLiveInvitesBtn.disabled = selectedInviteUids.size === 0 || !myLiveClassId; }
+    }
+    sendLiveInvitesBtn?.addEventListener("click", sendSelectedLiveInvites);
+
+    function renderIncomingLiveInvites(snapshot) {
+      const pending = snapshot.docs.filter(item => item.data().status === "pending");
+      incomingLiveInvites.hidden = pending.length === 0;
+      if (!pending.length) { incomingLiveInvites.innerHTML = ""; return; }
+      incomingLiveInvites.innerHTML = `<strong>Incoming live class invitation${pending.length === 1 ? "" : "s"}</strong>` + pending.map(item => {
+        const invite = item.data();
+        return `<article style="padding:10px 0;border-top:1px solid var(--la2-line,rgba(120,140,130,.2));"><strong>${safeText(invite.hostName || "LA2 Tutor")}</strong><p class="subtitle" style="margin:3px 0 8px;">Invited you to ${safeText(invite.classTitle || "a live class")}</p><div style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" class="btn" data-accept-live-invite="${safeText(item.id)}">Join class</button><button type="button" class="btn soft" data-decline-live-invite="${safeText(item.id)}">Decline</button></div></article>`;
+      }).join("");
+      incomingLiveInvites.querySelectorAll("[data-accept-live-invite]").forEach(button => button.addEventListener("click", async () => {
+        const ref = doc(db, "liveClassInvites", button.dataset.acceptLiveInvite);
+        const found = snapshot.docs.find(item => item.id === button.dataset.acceptLiveInvite); if (!found) return;
+        const invite = found.data(); button.disabled = true;
+        try { await updateDoc(ref, { status:"accepted", respondedAt:serverTimestamp() }); currentLiveClassId = invite.classId || ""; channelInput.value = invite.channel; channelDisplay.textContent = `Joining ${invite.classTitle || "live class"}`; await joinLiveClass(true); }
+        catch (error) { console.error(error); button.disabled = false; alert("Could not join this live class. Please check your connection and try again."); }
+      }));
+      incomingLiveInvites.querySelectorAll("[data-decline-live-invite]").forEach(button => button.addEventListener("click", async () => {
+        button.disabled = true; try { await updateDoc(doc(db, "liveClassInvites", button.dataset.declineLiveInvite), { status:"declined", respondedAt:serverTimestamp() }); } catch (error) { console.warn(error); button.disabled = false; }
+      }));
+      if ("Notification" in window && Notification.permission === "granted" && document.visibilityState === "hidden") {
+        const newest = pending[pending.length - 1].data(); new Notification("LA2 live class invitation", { body:`${newest.hostName || "A tutor"} invited you to ${newest.classTitle || "a live class"}.` });
+      }
+    }
+
+    onAuthStateChanged(auth, user => {
+      if (user && !studentNameInput.value.trim()) studentNameInput.value = user.displayName || (user.email ? user.email.split("@")[0] : "Student");
+      refreshLiveClassPermissions(user);
+    });
+    startLiveClassBtn?.addEventListener("click", async () => {
+      if (!isClassTutor || !signedInUser) return;
+      const selected = allLessons.find(item => item.id === hostClassSelect.value);
+      if (!selected) { tutorLiveStatus.textContent = "Choose a class first."; return; }
+      const channel = `LA2Class_${selected.id}`.replace(/[^a-zA-Z0-9_-]/g, "").slice(0,48);
+      startLiveClassBtn.disabled = true;
+      try {
+        await updateDoc(doc(db, "classes", selected.id), { liveStatus:"live", liveChannel:channel, liveHostUid:signedInUser.uid, liveHostName:getDisplayName(), liveStartedAt:serverTimestamp() });
+        myLiveClassId = selected.id;
+        sendLiveInvitesBtn.disabled = selectedInviteUids.size === 0;
+        channelInput.value = channel;
+        endLiveClassBtn.hidden = false;
+        currentLiveClassId = selected.id;
+        tutorLiveStatus.textContent = `You are hosting ${selected.title || selected.subject || "this class"}. Students can join or accept your invitations.`;
+        await joinLiveClass(true);
+      } catch (error) { console.error(error); tutorLiveStatus.textContent = "Could not start the class. Check your tutor access and connection."; }
+      finally { startLiveClassBtn.disabled = false; }
+    });
+    endLiveClassBtn?.addEventListener("click", async () => {
+      if (!myLiveClassId || !signedInUser) return;
+      endLiveClassBtn.disabled = true;
+      try {
+        const endingClassId = myLiveClassId;
+        const ref = doc(db, "classes", endingClassId);
+        const current = await getDoc(ref);
+        if (current.exists() && current.data().liveHostUid === signedInUser.uid) await updateDoc(ref, { liveStatus:"ended", liveEndedAt:serverTimestamp() });
+        const pendingInvites = await getDocs(query(collection(db, "liveClassInvites"), where("hostUid", "==", signedInUser.uid)));
+        await Promise.all(pendingInvites.docs.filter(item => item.data().classId === endingClassId && item.data().status === "pending").map(item => updateDoc(item.ref, { status:"cancelled", respondedAt:serverTimestamp() })));
+        myLiveClassId = ""; currentLiveClassId = ""; endLiveClassBtn.hidden = true; tutorLiveStatus.textContent = "Your live class has ended.";
+        if (isJoined) await leaveLiveClass();
+      } catch (error) { console.error(error); tutorLiveStatus.textContent = "Could not end the class. Please try again."; }
+      finally { endLiveClassBtn.disabled = false; }
     });
 
     function getDisplayName() {
@@ -994,6 +1204,15 @@ function renderRichMath(el, rawText, { allowHtml = false } = {}) {
         await client.publish(tracksToPublish);
 
         isJoined = true;
+        document.getElementById("liveCallSection")?.classList.add("is-active");
+        if (currentLiveClassUnsubscribe) currentLiveClassUnsubscribe();
+        currentLiveClassUnsubscribe = null;
+        if (currentLiveClassId) {
+          const watchedClassId = currentLiveClassId;
+          currentLiveClassUnsubscribe = onSnapshot(doc(db, "classes", watchedClassId), room => {
+            if (isJoined && (!room.exists() || room.data().liveStatus !== "live")) leaveLiveClass();
+          }, error => console.warn("Live class end status could not be monitored:", error));
+        }
         micMuted = false;
         const name = getDisplayName();
         localInitials.textContent = getInitials(name);
@@ -1058,6 +1277,9 @@ function renderRichMath(el, rawText, { allowHtml = false } = {}) {
     }
 
     async function leaveLiveClass(keepStatusMessage = false) {
+      if (currentLiveClassUnsubscribe) currentLiveClassUnsubscribe();
+      currentLiveClassUnsubscribe = null;
+      currentLiveClassId = "";
       if (localAudioTrack) {
         localAudioTrack.stop();
         localAudioTrack.close();
@@ -1080,6 +1302,7 @@ function renderRichMath(el, rawText, { allowHtml = false } = {}) {
       streamsGrid.querySelectorAll('[id^="remote-card-"]').forEach((el) => el.remove());
 
       isJoined = false;
+      document.getElementById("liveCallSection")?.classList.remove("is-active");
       micMuted = false;
       camEnabled = false;
 
@@ -1292,6 +1515,7 @@ function renderRichMath(el, rawText, { allowHtml = false } = {}) {
         items.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
 
         allLessons = items;
+        fillTutorClassOptions();
 
         if (!allLessons.length) {
           viewerEmpty.innerHTML = `

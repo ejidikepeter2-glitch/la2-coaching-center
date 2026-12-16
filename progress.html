@@ -35,11 +35,10 @@
 </main>
 <script type="module">
 import {auth,db} from "./firebase-config.js";
-import {startIncomingCallAlerts} from "./incoming-call.js";
 import {onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import {collection,doc,getDoc,getDocs,query,where,setDoc,serverTimestamp,onSnapshot,updateDoc} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 const $=id=>document.getElementById(id);
-let user=null,profile={},results=[],subjectStats={},topicStats={},notifications=[],serverNotifications=[],notificationUnsubscribe=null,plan={},stopCallAlerts=null;
+let user=null,profile={},results=[],subjectStats={},topicStats={},notifications=[],serverNotifications=[],notificationUnsubscribe=null,plan={};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const dateValue=t=>{if(t&&typeof t.toDate==="function")return t.toDate();if(t&&t.seconds)return new Date(t.seconds*1000);return t?new Date(t):new Date(0)};
 function buildStats(){
@@ -173,6 +172,6 @@ function scheduleReminder(){
  const delay=when-now;if(delay>2147480000)return;
  setTimeout(()=>{try{new Notification("LA2 study reminder",{body:"Time for your planned revision. Open LA2 Coaching Center to continue."});}catch(e){console.warn("Notification unavailable",e);}},delay);
 }
-onAuthStateChanged(auth,async u=>{if(!u){location.replace("login.html?next=progress.html");return;}user=u;stopCallAlerts?.();stopCallAlerts=startIncomingCallAlerts({db,user:u});await load();scheduleReminder();});
+onAuthStateChanged(auth,async u=>{if(!u){location.replace("login.html?next=progress.html");return;}user=u;await load();scheduleReminder();});
 </script>  <script defer src="./theme.js"></script>
 </body></html>

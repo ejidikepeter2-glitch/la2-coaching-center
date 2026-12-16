@@ -306,7 +306,6 @@ html[data-theme] .notice.error{color:#b42318!important;background:#fff1f1!import
 
 
 /* Unified navigation follow-up: remove legacy navigation bars, retain page content. */
-html[data-theme] .social-header{display:none!important}
 html[data-theme] .profile-hero>.links{display:none!important}
 html[data-theme] .profile-hero{
   width:100%!important;
