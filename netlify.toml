@@ -29,3 +29,8 @@
   from = "/api/send-call-push"
   to = "/.netlify/functions/send-call-push"
   status = 200
+
+[[redirects]]
+  from = "/api/account-moderation"
+  to = "/.netlify/functions/account-moderation"
+  status = 200
