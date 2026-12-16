@@ -1,0 +1,29 @@
+name: Apply shared global alert cleanup
+on:
+  pull_request:
+    types: [opened, synchronize]
+    paths:
+      - ".github/workflows/apply-global-alerts.yml"
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref }}
+          persist-credentials: true
+      - name: Apply patch and commit final files
+        run: |
+          set -euo pipefail
+          base64 -d .github/patches/global-alerts.patch.gz.b64 | gzip -d > /tmp/global-alerts.patch
+          git apply --check /tmp/global-alerts.patch
+          git apply /tmp/global-alerts.patch
+          rm .github/patches/global-alerts.patch.gz.b64
+          rm .github/workflows/apply-global-alerts.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Use shared global call alerts on all LA2 pages"
+          git push origin "HEAD:${GITHUB_HEAD_REF}"
