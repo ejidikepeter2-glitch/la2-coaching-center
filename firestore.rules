@@ -424,7 +424,7 @@ service cloud.firestore {
       allow update, delete: if tutor();
     }
     match /pastQuestionAnswers/{questionId} {
-      allow read: if tutor();
+      allow read: if signedIn();
       allow create: if tutor() &&
         request.resource.data.keys().hasOnly(["correctOption","explanation","createdBy","createdAt"]) &&
         request.resource.data.correctOption in ["A","B","C","D"] &&
