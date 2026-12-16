@@ -1454,6 +1454,7 @@ function renderRichMath(el, rawText, { allowHtml = false } = {}) {
       streamsGrid.querySelectorAll('[id^="remote-card-"]').forEach((el) => el.remove());
 
       isJoined = false;
+      setButtonsBusy(false);
       document.getElementById("liveCallSection")?.classList.remove("is-active");
       micMuted = false;
       camEnabled = false;
