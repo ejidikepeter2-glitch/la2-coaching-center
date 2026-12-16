@@ -624,159 +624,103 @@
 
   <div class="wrap">
     <style>
-      /* Live Classroom call screen. Keep the existing Agora elements and handlers intact. */
-      #liveCallSection:not(.is-active) .streams-grid { display:none!important; }
-      #liveCallSection { border:1px solid var(--la2-line,rgba(120,140,130,.2)); border-radius:22px; }
-      #minimizeCallBtn[hidden], #inviteFromCallBtn[hidden] { display:none!important; }
-      body:has(#liveCallSection.is-active:not(.is-minimized)) { overflow:hidden!important; }
-      #liveCallSection.is-active:not(.is-minimized) {
-        position:fixed!important; inset:0!important; z-index:99999!important;
-        display:flex!important; flex-direction:column!important;
-        width:100vw!important; height:100vh!important; height:100dvh!important;
-        min-height:0!important; max-height:100dvh!important;
-        margin:0!important; border:0!important; border-radius:0!important;
-        overflow:hidden!important; overscroll-behavior:contain!important;
+      /* WhatsApp-inspired, mobile-first live call experience. */
+      #liveCallSection:not(.is-active) .streams-grid{display:none!important}
+      #liveCallSection{border:1px solid var(--la2-line,rgba(120,140,130,.2));border-radius:22px}
+      #minimizeCallBtn[hidden],#inviteFromCallBtn[hidden]{display:none!important}
+      body:has(#liveCallSection.is-active:not(.is-minimized)){overflow:hidden!important}
+      #liveCallSection.is-active:not(.is-minimized){
+        position:fixed!important;inset:0!important;z-index:99999!important;display:flex!important;
+        flex-direction:column!important;width:100vw!important;height:100vh!important;height:100dvh!important;
+        min-height:0!important;max-height:100dvh!important;margin:0!important;border:0!important;border-radius:0!important;
+        overflow:hidden!important;overscroll-behavior:contain!important;
         padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))!important;
-        box-sizing:border-box!important; gap:14px!important;
-        background:radial-gradient(ellipse at 50% 0%,#203d36 0%,#10221f 48%,#071310 100%)!important;
-        color:#f4fbf7!important; box-shadow:none!important;
+        box-sizing:border-box!important;gap:14px!important;
+        background:radial-gradient(ellipse at 50% -12%,#285448 0%,#142d27 43%,#071713 100%)!important;
+        color:#f5fff9!important;box-shadow:none!important
       }
-      #liveCallSection.is-active:not(.is-minimized) .live-header {
-        flex:0 0 auto; align-items:center!important; flex-direction:row!important;
-        flex-wrap:nowrap!important; gap:12px!important;
+      #liveCallSection.is-active:not(.is-minimized) .live-header{flex:0 0 auto;align-items:center!important;flex-direction:row!important;flex-wrap:nowrap!important;gap:12px!important}
+      #liveCallSection.is-active .live-header h2{color:#fff!important;font-size:1.08rem!important}
+      #liveCallSection.is-active .live-header .subtitle,#liveCallSection.is-active #channelDisplay{color:#b9d1c5!important}
+      #liveCallSection.is-active .live-badge{background:#ffffff12!important;border:1px solid #ffffff22!important;color:#d9f7e8!important}
+      #liveCallSection.is-active .live-dot.active{background:#25d366!important;box-shadow:0 0 0 4px #25d36628!important}
+      #liveCallSection.is-active #participantCount{color:#dcece3!important;background:#ffffff12!important;border:1px solid #ffffff20!important;border-radius:999px!important;padding:7px 12px!important;font-size:.78rem!important}
+      #liveCallSection.is-active #minimizeCallBtn,#liveCallSection.is-active #inviteFromCallBtn{flex:0 0 auto;min-height:40px;padding:7px 11px!important;background:#ffffff16!important;border:1px solid #ffffff30!important;color:#fff!important;box-shadow:none!important}
+      #liveCallSection.is-active .streams-grid{
+        flex:1 1 auto;min-height:0;width:100%;overflow:auto;display:grid!important;
+        grid-template-columns:repeat(auto-fit,minmax(min(44vw,320px),1fr));grid-auto-rows:minmax(0,1fr);
+        align-content:center;align-items:stretch;gap:10px;padding:2px
       }
-      #liveCallSection.is-active .live-header h2 { color:#fff!important; font-size:1.08rem!important; }
-      #liveCallSection.is-active .live-header .subtitle,
-      #liveCallSection.is-active #channelDisplay { color:#b8cec4!important; }
-      #liveCallSection.is-active .live-badge {
-        background:#ffffff12!important; border:1px solid #ffffff20!important; color:#d9f7e8!important;
+      #liveCallSection.is-active .stream-card{
+        min-width:0;min-height:0;height:100%;max-height:100%;aspect-ratio:4/5;
+        border:1px solid #ffffff26;border-radius:18px;background:linear-gradient(145deg,#29483f,#172d27);
+        box-shadow:0 8px 26px #0004;overflow:hidden
       }
-      #liveCallSection.is-active .live-dot.active {
-        background:#25d366!important; box-shadow:0 0 0 4px #25d36628!important;
+      #liveCallSection.is-active .stream-player{background:#101d19}
+      #liveCallSection.is-active .stream-player video{width:100%!important;height:100%!important;object-fit:cover!important}
+      #liveCallSection.is-active .stream-placeholder{
+        width:100%;height:100%;justify-content:center;gap:10px;
+        background:radial-gradient(circle at 50% 35%,#35564a,#1a3029 68%);color:#f5fff9;padding:14px
       }
-      #liveCallSection.is-active #participantCount {
-        color:#d5e6dd!important; background:#ffffff12!important; border:1px solid #ffffff18!important;
-        border-radius:999px!important; padding:8px 12px!important; font-size:.8rem!important;
+      #liveCallSection.is-active .stream-placeholder .status-note{color:#c1d8cc!important}
+      #liveCallSection.is-active .avatar-circle{
+        width:clamp(58px,9vw,88px);height:clamp(58px,9vw,88px);border:2px solid #ffffff38;
+        background:#ffffff18;color:#fff;font-size:clamp(1.1rem,3vw,1.7rem);box-shadow:0 8px 25px #0003
       }
-      #liveCallSection.is-active #minimizeCallBtn,
-      #liveCallSection.is-active #inviteFromCallBtn {
-        flex:0 0 auto; min-height:42px; padding:8px 12px!important;
-        background:#ffffff18!important; border:1px solid #ffffff35!important;
-        color:#fff!important; box-shadow:none!important;
+      #liveCallSection.is-active .stream-tag{
+        left:9px;bottom:9px;max-width:calc(100% - 18px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+        background:#071510c9;color:#fff;border:1px solid #ffffff20;backdrop-filter:blur(8px);
+        font-size:.72rem;padding:6px 10px
       }
-      #liveCallSection.is-active .streams-grid {
-        flex:1 1 auto; min-height:0; width:100%; overflow-y:auto;
-        display:grid!important; grid-template-columns:repeat(auto-fit,minmax(min(42vw,280px),1fr));
-        align-content:center; align-items:stretch; gap:10px;
+      #liveCallSection.is-active .call-controls{
+        flex:0 0 auto;width:100%;display:flex!important;justify-content:center;align-items:center;gap:10px;
+        padding:12px 10px max(12px,env(safe-area-inset-bottom));margin:0;background:#10251fdd;
+        border:1px solid #ffffff1b;border-radius:24px;flex-wrap:wrap;box-shadow:0 8px 28px #0003
       }
-      #liveCallSection.is-active .stream-card {
-        min-width:0; min-height:0; height:auto; aspect-ratio:4/5; max-height:48vh;
-        border:1px solid #ffffff24; border-radius:18px;
-        background:linear-gradient(145deg,#29483f,#172d27); box-shadow:0 8px 26px #0004;
+      #liveCallSection.is-active .call-controls button{
+        min-width:82px;min-height:54px;padding:9px 14px!important;border-radius:18px!important;
+        border:1px solid #ffffff20!important;background:#ffffff18!important;color:#fff!important;
+        box-shadow:none!important;font-size:.78rem!important;font-weight:700
       }
-      #liveCallSection.is-active .stream-player { background:#101d19; }
-      #liveCallSection.is-active .stream-player video {
-        width:100%!important; height:100%!important; object-fit:cover!important;
+      #liveCallSection.is-active #toggleMicBtn::before{content:"🎙";display:block;font-size:1.15rem;margin-bottom:3px}
+      #liveCallSection.is-active #toggleCamBtn::before{content:"▣";display:block;font-size:1.15rem;margin-bottom:3px}
+      #liveCallSection.is-active #leaveCallBtn{min-width:92px;background:#e53945!important;border-color:#e53945!important;color:#fff!important}
+      #liveCallSection.is-active #leaveCallBtn::before{content:"☎";display:block;font-size:1.15rem;margin-bottom:3px}
+      #liveCallSection.is-active.is-minimized{
+        position:fixed!important;inset:auto 12px max(12px,env(safe-area-inset-bottom)) auto!important;z-index:99999!important;
+        display:flex!important;flex-direction:column!important;width:min(360px,calc(100vw - 24px))!important;height:auto!important;
+        min-height:0!important;max-height:250px!important;margin:0!important;padding:10px!important;
+        border:1px solid #ffffff30!important;border-radius:18px!important;overflow:hidden!important;gap:8px!important;
+        box-shadow:0 12px 38px #000b!important;background:#10221ff5!important
       }
-      #liveCallSection.is-active .stream-placeholder {
-        width:100%; height:100%; justify-content:center; gap:10px;
-        background:radial-gradient(circle at 50% 35%,#35564a,#1a3029 68%);
-        color:#f5fff9; padding:14px;
+      #liveCallSection.is-active.is-minimized .live-header{flex:0 0 auto;align-items:center!important;flex-wrap:nowrap!important;gap:8px!important}
+      #liveCallSection.is-active.is-minimized .live-header h2,#liveCallSection.is-active.is-minimized .live-header .subtitle,#liveCallSection.is-active.is-minimized #channelDisplay{display:none!important}
+      #liveCallSection.is-active.is-minimized .live-badge{font-size:.68rem!important;padding:4px 8px!important}
+      #liveCallSection.is-active.is-minimized .streams-grid{display:grid!important;flex:0 0 auto;min-height:0;max-height:92px;overflow:hidden;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+      #liveCallSection.is-active.is-minimized .stream-card{min-height:0;height:84px;max-height:84px;aspect-ratio:16/9;border-radius:10px}
+      #liveCallSection.is-active.is-minimized .stream-tag{font-size:.6rem;padding:3px 6px;left:5px;bottom:5px}
+      #liveCallSection.is-active.is-minimized .stream-placeholder{gap:3px;padding:4px}
+      #liveCallSection.is-active.is-minimized .stream-placeholder .status-note{display:none}
+      #liveCallSection.is-active.is-minimized .avatar-circle{width:32px;height:32px;font-size:.8rem}
+      #liveCallSection.is-active.is-minimized .call-controls{flex:0 0 auto;padding:5px!important;margin:0!important;gap:5px!important;border-radius:12px!important;background:#ffffff0b!important}
+      #liveCallSection.is-active.is-minimized .call-controls button{min-width:0;min-height:34px!important;padding:5px 8px!important;font-size:.65rem!important}
+      #liveCallSection.is-active.is-minimized #participantCount{width:100%;text-align:center;order:5}
+      #liveCallSection.is-active.is-minimized #minimizeCallBtn,#liveCallSection.is-active.is-minimized #inviteFromCallBtn{min-height:34px!important;padding:5px 8px!important;font-size:.65rem!important}
+      @media(max-width:560px){
+        #liveCallSection.is-active:not(.is-minimized){gap:9px!important;padding-left:10px!important;padding-right:10px!important}
+        #liveCallSection.is-active:not(.is-minimized) .live-header{align-items:flex-start!important}
+        #liveCallSection.is-active:not(.is-minimized) .live-header>div:first-child{min-width:0}
+        #liveCallSection.is-active:not(.is-minimized) .live-header>div:last-child{gap:6px!important}
+        #liveCallSection.is-active:not(.is-minimized) .live-header #channelDisplay{display:none}
+        #liveCallSection.is-active:not(.is-minimized) .streams-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+        #liveCallSection.is-active:not(.is-minimized) .stream-card{min-height:0;aspect-ratio:3/4;max-height:100%;border-radius:14px}
+        #liveCallSection.is-active:not(.is-minimized) .call-controls{gap:6px;padding:9px 5px max(9px,env(safe-area-inset-bottom))}
+        #liveCallSection.is-active:not(.is-minimized) .call-controls button{min-width:68px;min-height:48px;padding:7px 8px!important;font-size:.68rem!important}
+        #liveCallSection.is-active:not(.is-minimized) #participantCount{width:100%;text-align:center;order:5}
       }
-      #liveCallSection.is-active .stream-placeholder .status-note { color:#c1d8cc!important; }
-      #liveCallSection.is-active .avatar-circle {
-        width:clamp(58px,9vw,88px); height:clamp(58px,9vw,88px);
-        border:2px solid #ffffff38; background:#ffffff18; color:#fff;
-        font-size:clamp(1.1rem,3vw,1.7rem); box-shadow:0 8px 25px #0003;
-      }
-      #liveCallSection.is-active .stream-tag {
-        left:9px; bottom:9px; max-width:calc(100% - 18px); overflow:hidden;
-        text-overflow:ellipsis; white-space:nowrap; background:#071510b8;
-        color:#fff; border:1px solid #ffffff20; backdrop-filter:blur(8px);
-        font-size:.72rem; padding:6px 10px;
-      }
-      #liveCallSection.is-active .call-controls {
-        flex:0 0 auto; width:100%; display:flex!important; justify-content:center;
-        align-items:center; gap:10px; padding:12px 10px max(12px,env(safe-area-inset-bottom));
-        margin:0; background:#ffffff0b; border:1px solid #ffffff16;
-        border-radius:22px; flex-wrap:wrap;
-      }
-      #liveCallSection.is-active .call-controls button {
-        min-height:50px; padding:9px 15px!important; border-radius:999px!important;
-        border:1px solid #ffffff20!important; background:#ffffff18!important;
-        color:#fff!important; box-shadow:none!important; font-size:.82rem!important;
-      }
-      #liveCallSection.is-active #toggleMicBtn::before { content:"🎙"; font-size:1.05rem; margin-right:7px; }
-      #liveCallSection.is-active #toggleCamBtn::before { content:"▣"; font-size:1.05rem; margin-right:7px; }
-      #liveCallSection.is-active #leaveCallBtn {
-        background:#e53945!important; border-color:#e53945!important; color:#fff!important;
-        padding-inline:22px!important;
-      }
-      #liveCallSection.is-active #leaveCallBtn::before { content:"☎"; font-size:1.05rem; margin-right:7px; }
-
-      /* Minimized call remains visible as a small picture-in-picture panel while browsing this page. */
-      #liveCallSection.is-active.is-minimized {
-        position:fixed!important; inset:auto 12px max(12px,env(safe-area-inset-bottom)) auto!important;
-        z-index:99999!important; display:flex!important; flex-direction:column!important;
-        width:min(380px,calc(100vw - 24px))!important; height:auto!important;
-        min-height:0!important; max-height:260px!important; margin:0!important;
-        padding:10px!important; border:1px solid #ffffff28!important; border-radius:18px!important;
-        overflow:hidden!important; gap:8px!important; box-shadow:0 12px 38px #000b!important;
-        background:#10221ff5!important;
-      }
-      #liveCallSection.is-active.is-minimized .live-header {
-        flex:0 0 auto; align-items:center!important; flex-wrap:nowrap!important; gap:8px!important;
-      }
-      #liveCallSection.is-active.is-minimized .live-header h2,
-      #liveCallSection.is-active.is-minimized .live-header .subtitle,
-      #liveCallSection.is-active.is-minimized #channelDisplay { display:none!important; }
-      #liveCallSection.is-active.is-minimized .live-badge { font-size:.68rem!important; padding:4px 8px!important; }
-      #liveCallSection.is-active.is-minimized .streams-grid {
-        display:grid!important; flex:0 0 auto; min-height:0; max-height:104px;
-        overflow:hidden; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px;
-      }
-      #liveCallSection.is-active.is-minimized .stream-card {
-        min-height:0; height:96px; max-height:96px; aspect-ratio:16/9; border-radius:10px;
-      }
-      #liveCallSection.is-active.is-minimized .stream-tag { font-size:.62rem; padding:3px 6px; left:5px; bottom:5px; }
-      #liveCallSection.is-active.is-minimized .stream-placeholder { gap:3px; padding:4px; }
-      #liveCallSection.is-active.is-minimized .stream-placeholder .status-note { display:none; }
-      #liveCallSection.is-active.is-minimized .avatar-circle { width:36px; height:36px; font-size:.9rem; }
-      #liveCallSection.is-active.is-minimized .call-controls {
-        flex:0 0 auto; padding:6px!important; margin:0!important; gap:6px!important;
-        border-radius:12px!important; background:#ffffff0b!important;
-      }
-      #liveCallSection.is-active.is-minimized .call-controls button {
-        min-height:38px!important; padding:6px 9px!important; font-size:.7rem!important;
-      }
-      #liveCallSection.is-active.is-minimized #participantCount { width:100%; text-align:center; order:5; }
-      #liveCallSection.is-active.is-minimized #minimizeCallBtn,
-      #liveCallSection.is-active.is-minimized #inviteFromCallBtn { min-height:36px!important; padding:6px 9px!important; font-size:.7rem!important; }
-      @media(max-width:560px) {
-        #liveCallSection.is-active:not(.is-minimized) { gap:10px!important; }
-        #liveCallSection.is-active:not(.is-minimized) .live-header { align-items:flex-start!important; }
-        #liveCallSection.is-active:not(.is-minimized) .live-header > div:first-child { min-width:0; }
-        #liveCallSection.is-active:not(.is-minimized) .live-header > div:last-child { gap:6px!important; }
-        #liveCallSection.is-active:not(.is-minimized) .live-header #channelDisplay { display:none; }
-        #liveCallSection.is-active:not(.is-minimized) .streams-grid {
-          grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px;
-        }
-        #liveCallSection.is-active:not(.is-minimized) .stream-card {
-          min-height:0; aspect-ratio:3/4; max-height:42vh; border-radius:14px;
-        }
-        #liveCallSection.is-active:not(.is-minimized) .call-controls {
-          gap:7px; padding:10px 6px max(10px,env(safe-area-inset-bottom));
-        }
-        #liveCallSection.is-active:not(.is-minimized) .call-controls button {
-          min-height:46px; padding:8px 10px!important; font-size:.73rem!important;
-        }
-        #liveCallSection.is-active:not(.is-minimized) #participantCount {
-          width:100%; text-align:center; order:5;
-        }
-      }
-      @media(max-width:350px) {
-        #liveCallSection.is-active:not(.is-minimized) .streams-grid { grid-template-columns:1fr; }
-        #liveCallSection.is-active:not(.is-minimized) .stream-card { aspect-ratio:16/10; max-height:38vh; }
+      @media(max-width:350px){
+        #liveCallSection.is-active:not(.is-minimized) .streams-grid{grid-template-columns:1fr}
+        #liveCallSection.is-active:not(.is-minimized) .stream-card{aspect-ratio:16/10}
       }
     </style>
 
@@ -1007,7 +951,10 @@ function renderRichMath(el, rawText, { allowHtml = false } = {}) {
       const resp = await fetch(`/api/agora-token?channelName=${encodeURIComponent(channelName)}`, {
         headers: { Authorization: "Bearer " + token }
       });
-      const data = await resp.json();
+      const responseText = await resp.text();
+      let data;
+      try { data = JSON.parse(responseText); }
+      catch { throw new Error("The call service returned an invalid response. Please check your connection and try again."); }
       if (!resp.ok || !data.token) {
         throw new Error(data.error || "Could not get live class token");
       }
@@ -1263,9 +1210,16 @@ function renderRichMath(el, rawText, { allowHtml = false } = {}) {
       participantCount.textContent = `Participants: ${total}`;
     }
 
+    let callBusy = false;
     function setButtonsBusy(busy) {
-      joinVideoBtn.disabled = busy;
-      joinVoiceBtn.disabled = busy;
+      callBusy = busy;
+      joinVideoBtn.disabled = busy || isJoined;
+      joinVoiceBtn.disabled = busy || isJoined;
+      document.querySelectorAll("[data-join-live]").forEach(button => {
+        button.disabled = busy || isJoined;
+      });
+      joinVideoBtn.setAttribute("aria-busy", String(busy));
+      joinVoiceBtn.setAttribute("aria-busy", String(busy));
     }
 
     async function ensureClient() {
@@ -1329,39 +1283,53 @@ function renderRichMath(el, rawText, { allowHtml = false } = {}) {
     }
 
     async function joinLiveClass(withVideo) {
-      if (isJoined) return;
+      if (isJoined || callBusy) return;
       const channelName = (channelInput.value.trim() || "LA2-Live-Classroom").replace(/[^a-zA-Z0-9_-]/g, "");
       if (!channelName) {
         callStatusLabel.textContent = "ENTER VALID ROOM NAME";
         return;
       }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        callStatusLabel.textContent = "DEVICE NOT SUPPORTED";
+        localPlaceholderText.textContent = "Your browser cannot access the microphone or camera. Open LA2 in an updated browser over HTTPS.";
+        return;
+      }
 
       setButtonsBusy(true);
-      callStatusLabel.textContent = "CONNECTING...";
+      callStatusLabel.textContent = withVideo ? "STARTING VIDEO CALL…" : "STARTING VOICE CALL…";
+      localPlaceholderText.textContent = "Allow microphone" + (withVideo ? " and camera" : "") + " access to join.";
 
       try {
-        const { appId, token } = await fetchAgoraCredentials(channelName);
-        const client = await ensureClient();
-        await client.join(appId, channelName, token, null);
-
-        localAudioTrack = await AgoraRTC.createMicrophoneAudioTrack();
+        if (!window.AgoraRTC) await window.LA2_AGORA_SDK_READY;
+        // Request device access directly from this button action before joining the channel.
+        localAudioTrack = await window.AgoraRTC.createMicrophoneAudioTrack({
+          encoderConfig: "speech_standard"
+        });
         const tracksToPublish = [localAudioTrack];
 
         if (withVideo) {
-          localVideoTrack = await AgoraRTC.createCameraVideoTrack();
+          localVideoTrack = await window.AgoraRTC.createCameraVideoTrack({
+            encoderConfig: "480p_1"
+          });
+          tracksToPublish.push(localVideoTrack);
+        }
+
+        const { appId, token } = await fetchAgoraCredentials(channelName);
+        const client = await ensureClient();
+        await client.join(appId, channelName, token, null);
+        isJoined = true;
+        await client.publish(tracksToPublish);
+
+        if (withVideo && localVideoTrack) {
           localVideoTrack.play("localPlayer");
           localPlaceholder.classList.add("hidden");
           camEnabled = true;
-          tracksToPublish.push(localVideoTrack);
         } else {
           camEnabled = false;
           localPlaceholder.classList.remove("hidden");
-          localPlaceholderText.textContent = "Voice Call Active (Camera Off)";
+          localPlaceholderText.textContent = "Voice call connected · Camera off";
         }
 
-        await client.publish(tracksToPublish);
-
-        isJoined = true;
         document.getElementById("liveCallSection")?.classList.add("is-active");
         liveCallSection.classList.remove("is-minimized");
         minimizeCallBtn.hidden = false;
@@ -1379,30 +1347,53 @@ function renderRichMath(el, rawText, { allowHtml = false } = {}) {
         localInitials.textContent = getInitials(name);
         localTag.textContent = `${name} (${withVideo ? "Video" : "Voice"})`;
         channelDisplay.textContent = `Channel: ${channelName}`;
-
         liveDot.classList.add("active");
-        callStatusLabel.textContent = withVideo ? "LIVE VIDEO CALL" : "LIVE VOICE CALL";
+        callStatusLabel.textContent = withVideo ? "VIDEO CALL CONNECTED" : "VOICE CALL CONNECTED";
         joinControls.classList.add("hidden");
         activeCallControls.classList.remove("hidden");
-
         toggleMicBtn.textContent = "Mute Mic";
         toggleCamBtn.textContent = camEnabled ? "Camera Off" : "Turn Camera On";
         updateParticipantLabel();
       } catch (err) {
-        console.error(err);
-        callStatusLabel.textContent = "CALL ERROR";
-        localPlaceholderText.textContent = err.message || "Could not access mic/camera";
-        await leaveLiveClass(true);
+        console.error("LA2 live call could not start:", err);
+        const message = err?.message || "Could not access your microphone or camera.";
+        callStatusLabel.textContent = "COULD NOT JOIN CALL";
+        localPlaceholder.classList.remove("hidden");
+        localPlaceholderText.textContent = message;
+        // Always release partially-created tracks and a channel connection after a failed attempt.
+        try { if (localAudioTrack) { localAudioTrack.stop(); localAudioTrack.close(); } } catch (_) {}
+        try { if (localVideoTrack) { localVideoTrack.stop(); localVideoTrack.close(); } } catch (_) {}
+        localAudioTrack = null;
+        localVideoTrack = null;
+        if (agoraClient) {
+          try {
+            if (agoraClient.connectionState !== "DISCONNECTED") await agoraClient.leave();
+          } catch (cleanupError) { console.warn("Call cleanup failed:", cleanupError); }
+        }
+        isJoined = false;
+        camEnabled = false;
+        micMuted = false;
+        activeCallControls.classList.add("hidden");
+        joinControls.classList.remove("hidden");
+        liveCallSection.classList.remove("is-active", "is-minimized");
+        minimizeCallBtn.hidden = true;
+        liveDot.classList.remove("active");
       } finally {
         setButtonsBusy(false);
       }
     }
 
     async function toggleMic() {
-      if (!localAudioTrack) return;
-      micMuted = !micMuted;
-      await localAudioTrack.setMuted(micMuted);
-      toggleMicBtn.textContent = micMuted ? "Unmute Mic" : "Mute Mic";
+      if (!localAudioTrack || !isJoined) return;
+      try {
+        const nextMuted = !micMuted;
+        await localAudioTrack.setMuted(nextMuted);
+        micMuted = nextMuted;
+        toggleMicBtn.textContent = micMuted ? "Unmute Mic" : "Mute Mic";
+      } catch (error) {
+        console.error("Microphone toggle failed:", error);
+        callStatusLabel.textContent = "MICROPHONE CONTROL FAILED";
+      }
     }
 
     async function toggleCamera() {
@@ -1451,7 +1442,7 @@ function renderRichMath(el, rawText, { allowHtml = false } = {}) {
         localVideoTrack.close();
         localVideoTrack = null;
       }
-      if (agoraClient && isJoined) {
+      if (agoraClient && agoraClient.connectionState !== "DISCONNECTED") {
         try {
           await agoraClient.leave();
         } catch {
@@ -1463,6 +1454,7 @@ function renderRichMath(el, rawText, { allowHtml = false } = {}) {
       streamsGrid.querySelectorAll('[id^="remote-card-"]').forEach((el) => el.remove());
 
       isJoined = false;
+      setButtonsBusy(false);
       document.getElementById("liveCallSection")?.classList.remove("is-active");
       micMuted = false;
       camEnabled = false;
