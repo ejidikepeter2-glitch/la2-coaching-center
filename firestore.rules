@@ -406,6 +406,7 @@ service cloud.firestore {
       allow read: if signedIn();
       allow create: if tutor() &&
         request.resource.data.keys().hasOnly(["exam","subject","year","topic","questionText","options","diagramUrl","coverUrl","sourceFile","sourcePage","sourceType","permissionStatus","published","createdBy","createdAt"]) &&
+        (!("coverUrl" in request.resource.data) || (request.resource.data.coverUrl is string && request.resource.data.coverUrl.size() <= 160000)) &&
         request.resource.data.exam in ["JAMB","WAEC","NECO"] &&
         request.resource.data.subject is string &&
         request.resource.data.year is string &&
