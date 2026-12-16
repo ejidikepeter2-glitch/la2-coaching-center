@@ -420,7 +420,7 @@ service cloud.firestore {
         request.resource.data.questionText.size() > 0 &&
         request.resource.data.options is map &&
         request.resource.data.createdBy == request.auth.uid &&
-        request.resource.data.permissionStatus == "admin-approved";
+        request.resource.data.permissionStatus == "permission-confirmed";
       allow update, delete: if tutor();
     }
     match /pastQuestionAnswers/{questionId} {
