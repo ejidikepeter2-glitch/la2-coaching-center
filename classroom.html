@@ -631,6 +631,83 @@
       #liveCallSection .live-header { gap:14px; align-items:flex-start; }
       #liveCallSection .live-badge { border-radius:999px; }
       @media(max-width:640px){ #liveCallSection{padding:16px!important;margin:12px 0!important} #liveCallSection .live-header{flex-direction:column} }
+
+      /* WhatsApp-inspired group-call presentation. Visual-only: existing Agora IDs and handlers stay unchanged. */
+      #liveCallSection.is-active{
+        background:radial-gradient(ellipse at 50% 0%,#203d36 0%,#10221f 48%,#071310 100%)!important;
+        color:#f4fbf7!important;border:1px solid #ffffff18!important;
+        border-radius:24px!important;padding:clamp(16px,3vw,28px)!important;
+        box-shadow:0 22px 65px #06120e55!important;gap:18px!important;
+      }
+      #liveCallSection.is-active .live-header{align-items:center!important;flex-direction:row!important}
+      #liveCallSection.is-active .live-header h2{color:#fff!important;font-size:1.15rem!important}
+      #liveCallSection.is-active .live-header .subtitle,
+      #liveCallSection.is-active #channelDisplay{color:#b8cec4!important}
+      #liveCallSection.is-active .live-badge{background:#ffffff12!important;border:1px solid #ffffff20!important;color:#d9f7e8!important}
+      #liveCallSection.is-active .live-dot.active{background:#25d366!important;box-shadow:0 0 0 4px #25d36628!important}
+      #liveCallSection.is-active #participantCount{
+        color:#d5e6dd!important;background:#ffffff12;border:1px solid #ffffff18;
+        border-radius:999px;padding:9px 13px;font-size:.8rem;
+      }
+      #liveCallSection.is-active .streams-grid{
+        width:100%;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));
+        gap:10px;align-items:stretch;
+      }
+      #liveCallSection.is-active .stream-card{
+        min-width:0;min-height:220px;aspect-ratio:4/5;max-height:520px;
+        border:1px solid #ffffff24;border-radius:18px;background:linear-gradient(145deg,#29483f,#172d27);
+        box-shadow:0 8px 26px #0004;
+      }
+      #liveCallSection.is-active .stream-player{background:#101d19}
+      #liveCallSection.is-active .stream-player video{
+        width:100%!important;height:100%!important;object-fit:cover!important;
+      }
+      #liveCallSection.is-active .stream-placeholder{
+        width:100%;height:100%;justify-content:center;gap:10px;
+        background:radial-gradient(circle at 50% 35%,#35564a,#1a3029 68%);
+        color:#f5fff9;padding:14px;
+      }
+      #liveCallSection.is-active .stream-placeholder .status-note{color:#c1d8cc!important}
+      #liveCallSection.is-active .avatar-circle{
+        width:clamp(58px,9vw,88px);height:clamp(58px,9vw,88px);
+        border:2px solid #ffffff38;background:#ffffff18;color:#fff;
+        font-size:clamp(1.1rem,3vw,1.7rem);box-shadow:0 8px 25px #0003;
+      }
+      #liveCallSection.is-active .stream-tag{
+        left:9px;bottom:9px;max-width:calc(100% - 18px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+        background:#071510b8;color:#fff;border:1px solid #ffffff20;
+        backdrop-filter:blur(8px);font-size:.72rem;padding:6px 10px;
+      }
+      #liveCallSection.is-active .call-controls{
+        width:100%;display:flex!important;justify-content:center;align-items:center;gap:12px;
+        padding:14px 10px 4px;margin:0;background:#ffffff0b;border:1px solid #ffffff16;
+        border-radius:22px;flex-wrap:wrap;
+      }
+      #liveCallSection.is-active .call-controls button{
+        min-height:54px;padding:10px 16px!important;border-radius:999px!important;
+        border:1px solid #ffffff20!important;background:#ffffff18!important;color:#fff!important;
+        box-shadow:none!important;font-size:.82rem!important;
+      }
+      #liveCallSection.is-active #toggleMicBtn::before{content:"🎙";font-size:1.05rem;margin-right:7px}
+      #liveCallSection.is-active #toggleCamBtn::before{content:"▣";font-size:1.05rem;margin-right:7px}
+      #liveCallSection.is-active #leaveCallBtn{
+        background:#e53945!important;border-color:#e53945!important;color:#fff!important;
+        padding-inline:22px!important;
+      }
+      #liveCallSection.is-active #leaveCallBtn::before{content:"☎";font-size:1.05rem;margin-right:7px}
+      @media(max-width:560px){
+        #liveCallSection.is-active{min-height:calc(100dvh - 24px);justify-content:flex-start}
+        #liveCallSection.is-active .live-header{align-items:flex-start!important}
+        #liveCallSection.is-active .streams-grid{gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+        #liveCallSection.is-active .stream-card{min-height:175px;aspect-ratio:3/4;border-radius:14px}
+        #liveCallSection.is-active .call-controls{position:sticky;bottom:8px;z-index:5;gap:8px;padding:12px 7px calc(12px + env(safe-area-inset-bottom));background:#0b1c17ed;backdrop-filter:blur(14px)}
+        #liveCallSection.is-active .call-controls button{min-height:50px;padding:9px 12px!important;font-size:.75rem!important}
+        #liveCallSection.is-active #participantCount{width:100%;text-align:center;order:4}
+      }
+      @media(max-width:350px){
+        #liveCallSection.is-active .streams-grid{grid-template-columns:1fr}
+        #liveCallSection.is-active .stream-card{aspect-ratio:16/10;min-height:190px}
+      }
     </style>
 
     <section class="glass" id="liveClassesPanel" style="margin:16px 0;padding:20px;border-radius:22px;">
