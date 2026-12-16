@@ -632,7 +632,43 @@
       #liveCallSection .live-badge { border-radius:999px; }
       @media(max-width:640px){ #liveCallSection{padding:16px!important;margin:12px 0!important} #liveCallSection .live-header{flex-direction:column} }
 
-      /* WhatsApp-inspired group-call presentation. Visual-only: existing Agora IDs and handlers stay unchanged. */
+      /* WhatsApp-style full-screen group call with minimize/return access to the classroom. */
+      body:has(#liveCallSection.is-active:not(.is-minimized)){overflow:hidden!important}
+      #liveCallSection.is-active:not(.is-minimized){
+        position:fixed!important;inset:0!important;z-index:99999!important;
+        width:100vw!important;height:100vh!important;height:100dvh!important;
+        min-height:100vh!important;min-height:100dvh!important;max-height:100dvh!important;
+        margin:0!important;border:0!important;border-radius:0!important;
+        overflow-y:auto!important;overscroll-behavior:contain!important;
+        padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))!important;
+        box-sizing:border-box!important;
+      }
+      #liveCallSection.is-active:not(.is-minimized) .streams-grid{
+        flex:1 0 auto;align-content:center;grid-template-columns:repeat(auto-fit,minmax(min(42vw,260px),1fr));
+      }
+      #liveCallSection.is-active:not(.is-minimized) .stream-card{min-height:clamp(190px,32vh,420px)}
+      #liveCallSection.is-active:not(.is-minimized) .live-header{flex-wrap:nowrap}
+      #liveCallSection.is-active:not(.is-minimized) #minimizeCallBtn{
+        flex:0 0 auto;min-height:42px;padding:8px 14px!important;
+        background:#ffffff20!important;border:1px solid #ffffff35!important;color:#fff!important;
+      }
+      #liveCallSection.is-active.is-minimized{
+        position:relative!important;inset:auto!important;z-index:auto!important;
+        width:auto!important;height:auto!important;min-height:0!important;max-height:none!important;
+        margin:12px 0!important;border-radius:18px!important;overflow:visible!important;
+        padding:14px!important;box-shadow:0 8px 28px #06120e30!important;
+      }
+      #liveCallSection.is-active.is-minimized .live-header{flex-wrap:wrap!important}
+      #liveCallSection.is-active.is-minimized .live-header h2,
+      #liveCallSection.is-active.is-minimized .live-header .subtitle,
+      #liveCallSection.is-active.is-minimized #channelDisplay,
+      #liveCallSection.is-active.is-minimized .streams-grid{display:none!important}
+      #liveCallSection.is-active.is-minimized .call-controls{
+        padding:8px!important;margin-top:8px!important;gap:7px!important;
+      }
+      #liveCallSection.is-active.is-minimized .call-controls button{min-height:42px!important;padding:7px 12px!important}
+      #liveCallSection.is-active.is-minimized #minimizeCallBtn{min-height:40px!important}
+      /* WhatsApp-inspired group-call presentation. Existing Agora IDs and handlers stay unchanged. */
       #liveCallSection.is-active{
         background:radial-gradient(ellipse at 50% 0%,#203d36 0%,#10221f 48%,#071310 100%)!important;
         color:#f4fbf7!important;border:1px solid #ffffff18!important;
@@ -745,7 +781,10 @@
           <h2 style="font-size: 1.25rem; margin-top: 6px;">Live Video &amp; Voice Class</h2>
           <p class="subtitle">Join with full video or choose Voice Call to save mobile data.</p>
         </div>
-        <span class="status-note" id="channelDisplay">Channel: LA2-Live-Classroom</span>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <span class="status-note" id="channelDisplay">Channel: LA2-Live-Classroom</span>
+          <button type="button" class="btn soft sm" id="minimizeCallBtn" hidden>Minimize call</button>
+        </div>
       </div>
 
       <div class="join-bar" id="joinControls">
@@ -1287,6 +1326,9 @@ function renderRichMath(el, rawText, { allowHtml = false } = {}) {
 
         isJoined = true;
         document.getElementById("liveCallSection")?.classList.add("is-active");
+        liveCallSection.classList.remove("is-minimized");
+        minimizeCallBtn.hidden = false;
+        minimizeCallBtn.textContent = "Minimize call";
         if (currentLiveClassUnsubscribe) currentLiveClassUnsubscribe();
         currentLiveClassUnsubscribe = null;
         if (currentLiveClassId) {
@@ -1398,6 +1440,8 @@ function renderRichMath(el, rawText, { allowHtml = false } = {}) {
 
       activeCallControls.classList.add("hidden");
       joinControls.classList.remove("hidden");
+      liveCallSection.classList.remove("is-active", "is-minimized");
+      minimizeCallBtn.hidden = true;
       updateParticipantLabel();
     }
 
@@ -1406,6 +1450,21 @@ function renderRichMath(el, rawText, { allowHtml = false } = {}) {
     toggleMicBtn.addEventListener("click", toggleMic);
     toggleCamBtn.addEventListener("click", toggleCamera);
     leaveCallBtn.addEventListener("click", () => leaveLiveClass(false));
+    const liveCallSection = document.getElementById("liveCallSection");
+    const minimizeCallBtn = document.getElementById("minimizeCallBtn");
+    function setCallMinimized(minimized) {
+      if (!liveCallSection || !isJoined) return;
+      liveCallSection.classList.toggle("is-minimized", minimized);
+      minimizeCallBtn.textContent = minimized ? "Return to call" : "Minimize call";
+      if (minimized) {
+        liveCallSection.scrollIntoView({ behavior:"smooth", block:"nearest" });
+      } else {
+        window.scrollTo({ top:0, behavior:"smooth" });
+      }
+    }
+    minimizeCallBtn.addEventListener("click", () => {
+      setCallMinimized(!liveCallSection.classList.contains("is-minimized"));
+    });
     window.addEventListener("beforeunload", () => {
       if (isJoined) leaveLiveClass(true);
     });
