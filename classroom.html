@@ -930,9 +930,11 @@ function renderRichMath(el, rawText, { allowHtml = false } = {}) {
     function fillTutorClassOptions() {
       if (!hostClassSelect) return;
       const previous = hostClassSelect.value;
-      hostClassSelect.innerHTML = '<option value="">Choose a class</option>' + allLessons.map(item =>
+      const options = allLessons.map(item =>
         `<option value="${safeText(item.id)}">${safeText(item.title || item.name || item.subject || "Untitled class")}</option>`
       ).join("");
+      hostClassSelect.innerHTML = '<option value="">Choose a class</option>' +
+        (options || '<option value="" disabled>No classes found — publish a class first</option>');
       if (previous && allLessons.some(item => item.id === previous)) hostClassSelect.value = previous;
     }
     function renderLiveClasses(snapshot) {
@@ -1054,6 +1056,9 @@ function renderRichMath(el, rawText, { allowHtml = false } = {}) {
     onAuthStateChanged(auth, user => {
       if (user && !studentNameInput.value.trim()) studentNameInput.value = user.displayName || (user.email ? user.email.split("@")[0] : "Student");
       refreshLiveClassPermissions(user);
+      // Load only after Firebase restores the signed-in session. The old
+      // startup call raced auth persistence and could leave this selector empty.
+      loadClassroom();
     });
     startLiveClassBtn?.addEventListener("click", async () => {
       if (!isClassTutor || !signedInUser) return;
@@ -1508,6 +1513,13 @@ function renderRichMath(el, rawText, { allowHtml = false } = {}) {
     searchInput.addEventListener("input", renderLessonList);
 
     async function loadClassroom() {
+      if (!auth.currentUser) {
+        hostClassSelect.innerHTML = '<option value="">Sign in to load classes</option>';
+        tutorLiveStatus.textContent = "Sign in to view classes available for live teaching.";
+        return;
+      }
+      hostClassSelect.innerHTML = '<option value="">Loading your classes…</option>';
+      tutorLiveStatus.textContent = "Loading available classes…";
       try {
         const snap = await getDocs(collection(db, "classes"));
         const items = [];
@@ -1516,6 +1528,9 @@ function renderRichMath(el, rawText, { allowHtml = false } = {}) {
 
         allLessons = items;
         fillTutorClassOptions();
+        tutorLiveStatus.textContent = allLessons.length
+          ? `${allLessons.length} class${allLessons.length === 1 ? "" : "es"} available. Choose one to start.`
+          : "No classes are available yet. Publish a class in Tutor Class Studio first.";
 
         if (!allLessons.length) {
           viewerEmpty.innerHTML = `
@@ -1532,6 +1547,8 @@ function renderRichMath(el, rawText, { allowHtml = false } = {}) {
           renderRichMath(viewerEmpty, viewerEmpty.innerHTML, { allowHtml: true });
         }
       } catch (err) {
+        hostClassSelect.innerHTML = '<option value="">Could not load classes</option>';
+        tutorLiveStatus.textContent = `Could not load classes: ${err.message || "Check your connection and sign-in permissions, then reload."}`;
         viewerEmpty.innerHTML = `
           <div class="pill">CONNECTION NOTICE</div>
           <h2 style="font-size: 1.25rem; margin-bottom: 8px;">Could Not Load Lessons</h2>
@@ -1539,8 +1556,6 @@ function renderRichMath(el, rawText, { allowHtml = false } = {}) {
         `;
       }
     }
-
-    loadClassroom();
   </script>
   <script defer src="./theme.js"></script>
 </body>
