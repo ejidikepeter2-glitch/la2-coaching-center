@@ -751,7 +751,8 @@
         <label for="hostClassSelect" style="display:block;margin-bottom:8px;font-weight:700;">Start a class for students</label>
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
           <select id="hostClassSelect" class="join-input" style="flex:1;min-width:180px;"><option value="">Choose a class</option></select>
-          <button type="button" class="btn" id="startLiveClassBtn">Start live class</button>
+          <button type="button" class="btn" id="startLiveVideoClassBtn">Start video class</button>
+          <button type="button" class="btn soft" id="startLiveVoiceClassBtn">Start voice class</button>
           <button type="button" class="btn soft" id="endLiveClassBtn" hidden>End my live class</button>
         </div>
         <p class="subtitle" id="tutorLiveStatus" style="margin:8px 0 0;">Only tutors can start or end a live class.</p>
@@ -1035,7 +1036,8 @@ function renderRichMath(el, rawText, { allowHtml = false } = {}) {
     const liveClassesCount = document.getElementById("liveClassesCount");
     const tutorLiveControls = document.getElementById("tutorLiveControls");
     const hostClassSelect = document.getElementById("hostClassSelect");
-    const startLiveClassBtn = document.getElementById("startLiveClassBtn");
+    const startLiveVideoClassBtn = document.getElementById("startLiveVideoClassBtn");
+    const startLiveVoiceClassBtn = document.getElementById("startLiveVoiceClassBtn");
     const endLiveClassBtn = document.getElementById("endLiveClassBtn");
     const tutorLiveStatus = document.getElementById("tutorLiveStatus");
 
@@ -1177,24 +1179,43 @@ function renderRichMath(el, rawText, { allowHtml = false } = {}) {
       // startup call raced auth persistence and could leave this selector empty.
       loadClassroom();
     });
-    startLiveClassBtn?.addEventListener("click", async () => {
-      if (!isClassTutor || !signedInUser) return;
+    async function startTutorLiveClass(withVideo, triggerButton) {
+      if (!isClassTutor || !signedInUser) { tutorLiveStatus.textContent = "Tutor access could not be verified. Please sign in again."; return; }
+      if (isJoined || callBusy) { tutorLiveStatus.textContent = "Leave your current call before starting another class."; return; }
       const selected = allLessons.find(item => item.id === hostClassSelect.value);
       if (!selected) { tutorLiveStatus.textContent = "Choose a class first."; return; }
-      const channel = `LA2Class_${selected.id}`.replace(/[^a-zA-Z0-9_-]/g, "").slice(0,48);
-      startLiveClassBtn.disabled = true;
+      const channel = ("LA2Class_" + selected.id).replace(/[^a-zA-Z0-9_-]/g, "").slice(0,48);
+      const buttons = [startLiveVideoClassBtn, startLiveVoiceClassBtn].filter(Boolean);
+      buttons.forEach(button => button.disabled = true);
+      if (triggerButton) triggerButton.setAttribute("aria-busy", "true");
+      let classMarkedLive = false;
       try {
         await updateDoc(doc(db, "classes", selected.id), { liveStatus:"live", liveChannel:channel, liveHostUid:signedInUser.uid, liveHostName:getDisplayName(), liveStartedAt:serverTimestamp() });
+        classMarkedLive = true;
         myLiveClassId = selected.id;
         sendLiveInvitesBtn.disabled = selectedInviteUids.size === 0;
         channelInput.value = channel;
-        endLiveClassBtn.hidden = false;
         currentLiveClassId = selected.id;
-        tutorLiveStatus.textContent = `You are hosting ${selected.title || selected.subject || "this class"}. Students can join or accept your invitations.`;
-        await joinLiveClass(true);
-      } catch (error) { console.error(error); tutorLiveStatus.textContent = "Could not start the class. Check your tutor access and connection."; }
-      finally { startLiveClassBtn.disabled = false; }
-    });
+        tutorLiveStatus.textContent = "Connecting your " + (withVideo ? "video" : "voice") + " class… Allow " + (withVideo ? "microphone and camera" : "microphone") + " access when prompted.";
+        const joined = await joinLiveClass(withVideo);
+        if (!joined) {
+          await updateDoc(doc(db, "classes", selected.id), { liveStatus:"ended", liveEndedAt:serverTimestamp() });
+          classMarkedLive = false; myLiveClassId = ""; currentLiveClassId = "";
+          endLiveClassBtn.hidden = true; sendLiveInvitesBtn.disabled = true;
+          tutorLiveStatus.textContent = "Could not connect the " + (withVideo ? "video" : "voice") + " class. It was not left marked as live. Check permissions and try again.";
+          return;
+        }
+        endLiveClassBtn.hidden = false;
+        tutorLiveStatus.textContent = "You are hosting " + (selected.title || selected.subject || "this class") + " by " + (withVideo ? "video" : "voice") + ". Students can now join or accept your invitations.";
+      } catch (error) {
+        console.error("Tutor live class start failed:", error);
+        if (classMarkedLive) { try { await updateDoc(doc(db, "classes", selected.id), { liveStatus:"ended", liveEndedAt:serverTimestamp() }); } catch (cleanupError) { console.warn("Could not clear failed live-class status:", cleanupError); } }
+        myLiveClassId = ""; currentLiveClassId = ""; endLiveClassBtn.hidden = true; sendLiveInvitesBtn.disabled = true;
+        tutorLiveStatus.textContent = error?.message || "Could not start the class. Check tutor access, microphone/camera permissions, and your connection.";
+      } finally { buttons.forEach(button => button.disabled = false); if (triggerButton) triggerButton.removeAttribute("aria-busy"); }
+    }
+    startLiveVideoClassBtn?.addEventListener("click", event => startTutorLiveClass(true, event.currentTarget));
+    startLiveVoiceClassBtn?.addEventListener("click", event => startTutorLiveClass(false, event.currentTarget));
     endLiveClassBtn?.addEventListener("click", async () => {
       if (!myLiveClassId || !signedInUser) return;
       endLiveClassBtn.disabled = true;
@@ -1371,6 +1392,7 @@ function renderRichMath(el, rawText, { allowHtml = false } = {}) {
         toggleMicBtn.textContent = "Mute Mic";
         toggleCamBtn.textContent = camEnabled ? "Camera Off" : "Turn Camera On";
         updateParticipantLabel();
+        return true;
       } catch (err) {
         console.error("LA2 live call could not start:", err);
         const message = err?.message || "Could not access your microphone or camera.";
@@ -1395,6 +1417,7 @@ function renderRichMath(el, rawText, { allowHtml = false } = {}) {
         liveCallSection.classList.remove("is-active", "is-minimized");
         minimizeCallBtn.hidden = true;
         liveDot.classList.remove("active");
+        return false;
       } finally {
         setButtonsBusy(false);
       }
