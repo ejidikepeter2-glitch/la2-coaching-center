@@ -15,6 +15,13 @@ service cloud.firestore {
          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ["tutor", "admin"])
       );
     }
+    function admin() {
+      return signedIn() && (
+        request.auth.token.email == "peterejidike53@gmail.com" ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "admin")
+      );
+    }
     function self(uid) { return signedIn() && request.auth.uid == uid; }
 
     match /users/{userId} {
@@ -22,7 +29,8 @@ service cloud.firestore {
       allow create: if self(userId) && !("deviceKeyHashes" in request.resource.data) && !("deviceRegisteredAt" in request.resource.data) &&
         ((!('role' in request.resource.data) || request.resource.data.role == "student") ||
          request.auth.token.email == "peterejidike53@gmail.com");
-      allow update: if tutor() || (self(userId) &&
+      // Tutors may update ordinary profile/preferences, but only admins may change account roles.
+      allow update: if (tutor() && (request.resource.data.role == resource.data.role || admin())) || (self(userId) &&
         request.resource.data.role == resource.data.role &&
         !request.resource.data.diff(resource.data).affectedKeys().hasAny(["deviceKeyHashes","deviceRegisteredAt"]));
       allow delete: if tutor();
