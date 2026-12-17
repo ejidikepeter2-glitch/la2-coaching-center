@@ -28,7 +28,7 @@ messaging.onBackgroundMessage((payload) => {
 });
 
 // Bump this when the static shell changes so clients install a fresh cache.
-const CACHE_NAME = "la2-coaching-v23";
+const CACHE_NAME = "la2-coaching-v24";
 const STATIC_ASSETS = [
   "/",
   "/index.html",
@@ -87,43 +87,32 @@ self.addEventListener("fetch", (event) => {
     (await cache.match(cacheKey)) || (await cache.match(request))
   );
 
-  // Navigation is cache-first: a slow carrier route must not replace a
-  // page the learner already opened with the generic connection-help screen.
-  // Refresh the cached page in the background so normal online use stays current.
+  // HTML navigation is network-first so users receive the latest importer and
+  // question-bank code. Keep a cached copy only as an offline fallback.
   if (isNavigation) {
     event.respondWith((async () => {
       const pathKey = new Request(url.origin + (url.pathname || "/"));
-      const cached = await cachePromise.then(async (cache) =>
-        (await cache.match(cacheKey)) ||
-        (await cache.match(pathKey)) ||
-        (await cache.match(request))
-      ).catch(() => null);
-
-      if (cached) {
-        fetch(request).then((response) => {
-          if (response && response.ok && response.type === "basic") {
-            cachePromise.then((cache) => cache.put(pathKey, response.clone())).catch(() => {});
-          }
-        }).catch(() => {});
-        return cached;
-      }
-
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 12000);
       try {
-        const response = await fetch(request, { signal: controller.signal });
+        const response = await fetch(request, { signal: controller.signal, cache: "no-store" });
         clearTimeout(timeout);
         if (response && response.ok && response.type === "basic") {
           cachePromise.then((cache) => cache.put(pathKey, response.clone())).catch(() => {});
         }
         if (response && response.ok) return response;
-        const helpPage = await cachePromise.then((cache) => cache.match("/network-help.html")).catch(() => null);
-        return helpPage || response;
+        const cached = await cachePromise.then((cache) =>
+          cache.match(cacheKey) || cache.match(pathKey) || cache.match(request)
+        ).catch(() => null);
+        return cached || response;
       } catch (error) {
         clearTimeout(timeout);
+        const cached = await cachePromise.then((cache) =>
+          cache.match(cacheKey) || cache.match(pathKey) || cache.match(request)
+        ).catch(() => null);
+        if (cached) return cached;
         const helpPage = await cachePromise.then((cache) => cache.match("/network-help.html")).catch(() => null);
-        if (helpPage) return helpPage;
-        return new Response("Connection is taking too long. Open LA2 Connection Help when you reconnect.", {
+        return helpPage || new Response("Connection is taking too long. Open LA2 Connection Help when you reconnect.", {
           status: 503,
           headers: { "Content-Type": "text/plain; charset=utf-8" }
         });
