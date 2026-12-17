@@ -4,6 +4,7 @@ import { getStorage } from "firebase-admin/storage";
 import { v2 as cloudinary } from "cloudinary";
 import { getFirestore } from "firebase-admin/firestore";
 import { assertAccountAllowed } from "./_account-access.js";
+import { randomUUID } from "node:crypto";
 
 
 function extractQuizReply(reply) {
@@ -78,7 +79,48 @@ function getAdmin() {
   return initializeApp({ credential: cert(JSON.parse(raw)), storageBucket: "jamb-cbt-mock.firebasestorage.app" });
 }
 
-async function saveBackgroundAIReply({ db, uid, threadId, requestId, reply }) {
+async function generateLA2Image({ app, uid, requestId, question, explanation }) {
+  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
+  const token = process.env.CLOUDFLARE_API_TOKEN;
+  if (!accountId || !token) throw new Error("Image generation is not configured yet. Add CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN to Vercel.");
+  const prompt = [
+    "Create a clear, scientifically accurate educational illustration for a Nigerian secondary-school student.",
+    "Use a clean textbook illustration, uncluttered light background, accurate proportions, clear visual hierarchy, and simple readable labels only where essential.",
+    "Do not include paragraphs, watermarks, logos, decorative borders, answer keys, multiple-choice options, or invented facts.",
+    "Learner request: " + String(question || "").slice(0, 900),
+    "Study context: " + String(explanation || "").replace(/LA2_[A-Z_]+:[\\s\\S]*/i, "").slice(0, 700)
+  ].join("\\n\\n").slice(0, 2000);
+  const endpoint = "https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(accountId) + "/ai/run/@cf/black-forest-labs/flux-1-schnell";
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json", "Accept": "application/json" },
+    body: JSON.stringify({ prompt, steps: 4 }),
+    signal: AbortSignal.timeout(30000)
+  });
+  const payload = await response.json().catch(() => ({}));
+  const imageBase64 = payload?.result?.image;
+  if (!response.ok || payload?.success === false || typeof imageBase64 !== "string" || !imageBase64) {
+    const detail = payload?.errors?.[0]?.message || payload?.messages?.[0] || "Cloudflare did not return an image.";
+    throw new Error(String(detail).slice(0, 300));
+  }
+  const buffer = Buffer.from(imageBase64, "base64");
+  if (!buffer.length || buffer.length > 10 * 1024 * 1024) throw new Error("The generated image was too large to save.");
+  const bucket = getStorage(app).bucket();
+  const safeRequestId = String(requestId || randomUUID()).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 100) || randomUUID();
+  const path = "ai-generated/" + uid + "/" + safeRequestId + ".jpg";
+  const downloadToken = randomUUID();
+  await bucket.file(path).save(buffer, {
+    resumable: false,
+    metadata: {
+      contentType: "image/jpeg",
+      cacheControl: "private, max-age=3600",
+      metadata: { firebaseStorageDownloadTokens: downloadToken, ownerUid: uid, generatedBy: "LA2 AI Tutor" }
+    }
+  });
+  return "https://firebasestorage.googleapis.com/v0/b/" + encodeURIComponent(bucket.name) + "/o/" + encodeURIComponent(path) + "?alt=media&token=" + downloadToken;
+}
+
+async function saveBackgroundAIReply({ db, uid, threadId, requestId, reply, imageUrl = "" }) {
   const now = new Date();
   if (threadId) {
     const threadRef = db.collection("inboxThreads").doc(threadId);
@@ -91,7 +133,7 @@ async function saveBackgroundAIReply({ db, uid, threadId, requestId, reply }) {
     participants.forEach(id => { unreadCounts[id] = id === uid ? 0 : Number(unreadCounts[id] || 0) + 1; });
     const preview = /^LA2_SESSION_QUIZ:/.test(reply) ? "✦ AI quiz shared" : "✦ AI: " + String(reply).slice(0, 160);
     const batch = db.batch();
-    batch.set(messageRef, { senderUid: uid, senderName: "LA2 AI Tutor", text: reply, createdAt: now, readBy: [uid], deliveredTo: [uid], aiGenerated: true, aiRequestId: requestId || "" });
+    batch.set(messageRef, { senderUid: uid, senderName: "LA2 AI Tutor", text: reply, createdAt: now, readBy: [uid], deliveredTo: [uid], aiGenerated: true, aiRequestId: requestId || "", ...(imageUrl ? { imageUrl } : {}) });
     const hiddenFor = Array.isArray(thread.hiddenFor) ? thread.hiddenFor.filter(id => !participants.includes(id)) : [];
     batch.update(threadRef, { lastMessage: preview, lastMessageAt: now, updatedAt: now, unreadCounts, hiddenFor });
     await batch.commit();
@@ -101,7 +143,7 @@ async function saveBackgroundAIReply({ db, uid, threadId, requestId, reply }) {
   const safeId = String(requestId || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 100);
   if (!safeId || safeId.length < 8) throw new Error("Invalid AI Tutor request identifier.");
   const replyRef = chatRef.doc(safeId + "_reply");
-  await replyRef.set({ role: "assistant", text: reply, createdAt: new Date(now.getTime() + 1), requestId: safeId }, { merge: true });
+  await replyRef.set({ role: "assistant", text: reply, createdAt: new Date(now.getTime() + 1), requestId: safeId, ...(imageUrl ? { imageUrl } : {}) }, { merge: true });
   return { messageId: replyRef.id };
 }
 
@@ -117,7 +159,7 @@ export default async function handler(req, res) {
       const snapshot = await getFirestore(app).collection("aiTutorChats").doc(decoded.uid).collection("messages").orderBy("createdAt", "asc").limit(80).get();
       const messages = snapshot.docs.map(item => {
         const value = item.data();
-        return { id: item.id, role: value.role, text: value.text || "", imageAttached: value.imageAttached === true, requestId: value.requestId || "", createdAt: value.createdAt?.toDate?.().toISOString?.() || null };
+        return { id: item.id, role: value.role, text: value.text || "", imageAttached: value.imageAttached === true, imageUrl: value.imageUrl || "", requestId: value.requestId || "", createdAt: value.createdAt?.toDate?.().toISOString?.() || null };
       });
       return res.status(200).json({ messages });
     }
@@ -326,6 +368,17 @@ xychart-beta
     const reply = data?.candidates?.[0]?.content?.parts?.map(part => part.text || "").join("").trim() || "";
     if (!reply) return res.status(502).json({ error: "No reply returned from AI." });
     let clientReply = reply;
+    let imageUrl = "";
+    let imageError = "";
+    const imageGenerationRequested = /\b(?:generate|create|make|draw|illustrate|show)\b[\s\S]{0,90}\b(?:image|picture|illustration|diagram|visual)\b|\b(?:image|picture|illustration|diagram)\b[\s\S]{0,90}\b(?:generate|create|make|draw|illustrate)\b/i.test(cleanMessage);
+    if (imageGenerationRequested) {
+      try {
+        imageUrl = await generateLA2Image({ app, uid: decoded.uid, requestId: aiRequestId, question: cleanMessage, explanation: reply });
+      } catch (error) {
+        imageError = error?.message || "The picture could not be generated right now.";
+        console.warn("LA2 educational image generation unavailable:", imageError);
+      }
+    }
     if (/LA2_QUIZ\s*:/i.test(reply)) {
       const quiz = extractQuizReply(reply);
       const threadId = typeof req.body?.threadId === "string" ? req.body.threadId : "";
@@ -376,10 +429,10 @@ xychart-beta
       clientReply = "LA2_SESSION_QUIZ:" + sessionRef.id;
     }
     if (background) {
-      const saved = await saveBackgroundAIReply({ db, uid: decoded.uid, threadId: requestedThreadId, requestId: aiRequestId, reply: clientReply });
-      return res.status(200).json({ reply: clientReply, backgroundSaved: true, messageId: saved.messageId });
+      const saved = await saveBackgroundAIReply({ db, uid: decoded.uid, threadId: requestedThreadId, requestId: aiRequestId, reply: clientReply, imageUrl });
+      return res.status(200).json({ reply: clientReply, imageUrl, imageError, backgroundSaved: true, messageId: saved.messageId });
     }
-    return res.status(200).json({ reply: clientReply });
+    return res.status(200).json({ reply: clientReply, imageUrl, imageError });
   } catch (err) {
     console.error("LA2 AI Tutor request failed:", err);
     return res.status(500).json({ error: err?.message || "Server error while contacting AI Tutor." });
