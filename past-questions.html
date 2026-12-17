@@ -76,18 +76,45 @@ function renderShelves(){
  $('list').querySelectorAll('.shelf-card').forEach(card=>{const open=()=>{activeShelf=card.dataset.shelf;currentPage=1;renderShelves();window.scrollTo({top:0,behavior:'smooth'});};card.addEventListener('click',open);card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}});});
 }
 function render(){renderShelves();}
-async function load(){ $("list").innerHTML='<div class="empty">Loading all question collections and subject filters… Please keep this page open.</div>';questions=[];answers={};lastQuestionDoc=null;hasMoreQuestions=true;currentPage=1;activeShelf=null;try{
- const base=collection(db,"pastQuestions");let cursor=null,total=0;
- while(true){
-  const pageQuery=cursor?query(base,orderBy("createdAt","desc"),startAfter(cursor),limit(LOAD_SIZE)):query(base,orderBy("createdAt","desc"),limit(LOAD_SIZE));
-  const snap=await getDocs(pageQuery);if(snap.empty)break;
-  const docs=snap.docs;const fresh=docs.map(d=>normalizeQuestion({id:d.id,...d.data()})).filter(q=>q.published===true);
-  questions.push(...fresh);Object.assign(answers,await fetchAnswersFor(docs));cursor=docs[docs.length-1];lastQuestionDoc=cursor;total+=fresh.length;
-  $("count").textContent="Loading complete subject and year lists… "+total+" questions checked";
-  if(docs.length<LOAD_SIZE)break;
+async function load(){
+ $("list").innerHTML='<div class="empty">Loading questions…</div>';
+ questions=[];answers={};lastQuestionDoc=null;hasMoreQuestions=true;currentPage=1;activeShelf=null;
+ try{
+  const base=collection(db,"pastQuestions");
+  // Show the first page immediately so students do not wait for the entire bank.
+  const first=await getDocs(query(base,orderBy("createdAt","desc"),limit(LOAD_SIZE)));
+  const firstDocs=first.docs;
+  questions=firstDocs.map(d=>normalizeQuestion({id:d.id,...d.data()})).filter(q=>q.published===true);
+  if(firstDocs.length)lastQuestionDoc=firstDocs[firstDocs.length-1];
+  hasMoreQuestions=firstDocs.length===LOAD_SIZE;
+  answers=await fetchAnswersFor(firstDocs);
+  fillFilters();render();
+  $("count").textContent=questions.length+" questions available";
+  // Complete the subject/year lists quietly in the background. Do not block the page
+  // or fetch answer documents for every historical question.
+  if(hasMoreQuestions){
+   (async()=>{
+    let cursor=lastQuestionDoc;
+    while(cursor){
+     const snap=await getDocs(query(base,orderBy("createdAt","desc"),startAfter(cursor),limit(LOAD_SIZE)));
+     if(snap.empty)break;
+     const docs=snap.docs;
+     const fresh=docs.map(d=>normalizeQuestion({id:d.id,...d.data()})).filter(q=>q.published===true);
+     questions.push(...fresh);
+     cursor=docs[docs.length-1];
+     fillFilters();render();
+     if(docs.length<LOAD_SIZE)break;
+    }
+    hasMoreQuestions=false;render();
+    $("count").textContent=questions.length+" questions available";
+   })().catch(error=>{console.warn("Background question index update failed:",error);});
+  }
+ }catch(e){
+  console.error(e);
+  $("list").innerHTML='<div class="empty">Could not load questions. Please check your connection and Firestore permissions, then refresh.</div>';
+  $("count").textContent="Question bank unavailable";
  }
- hasMoreQuestions=false;fillFilters();render();
- }catch(e){console.error(e);$("list").innerHTML='<div class="empty">Could not load all questions. Please check your connection and Firestore permissions, then refresh.</div>';$("count").textContent="Question bank unavailable";}}
+}
 ["exam","subject","year","search"].forEach(id=>$(id).addEventListener("input",()=>{currentPage=1;activeShelf=null;render();}));$("reload").addEventListener("click",load);onAuthStateChanged(auth,async user=>{
   if(!user){
     $("list").innerHTML='<div class="empty">Sign in to access the LA2 Past Questions Centre.</div>';
