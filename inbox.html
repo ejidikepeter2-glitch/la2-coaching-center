@@ -585,6 +585,7 @@ async function syncAIHistory(){
   // copies back into the conversation after a refresh or when the AI Tutor is reopened.
   aiHistory=remote.slice(-80);
   try{localStorage.setItem(aiStorageKey,JSON.stringify(aiHistory));}catch(e){}
+  renderThreads();
   if(active==="__ai__"){activeMessages=aiHistory.slice();renderAIHistory();}
  }catch(error){console.warn("Could not sync saved LA2 AI Tutor history:",error);}
 }
