@@ -565,7 +565,7 @@ function compactMessageContent(html,rawText){
  if(!long)return '<div class="message-content">'+html+'</div>';
  return '<div class="message-content is-collapsed">'+html+'</div><button type="button" class="message-expand" data-expand-message aria-expanded="false">Read more ↓</button>';
 }
-let aiTypingThread=null;
+let aiTypingThread=null,aiTutorTyping=false;
 function renderConversationMessages(arr,keepPosition=false,skipProfileLoad=false){
  const host=$("messages"),wasNearBottom=host.scrollHeight-host.scrollTop-host.clientHeight<140,oldHeight=host.scrollHeight,oldTop=host.scrollTop,thread=threads.find(t=>t.id===active),isGroup=!!thread?.groupName;
  const shouldStickToBottom=!keepPosition&&(wasNearBottom||forceChatBottom||keepLatestView);
@@ -793,7 +793,16 @@ function studentMessageHtml(raw){
  }
  return safe(text);
 }
-function renderAIHistory(){$("messages").innerHTML=aiHistory.map((m)=>{const content=m.audioBase64?audioMessageHtml(m):(m.role==="assistant"?formatAIMessage(m.text):safe(m.text));const compactable=!m.audioBase64&&!m.imageAttached&&!String(m.text||"").startsWith("LA2_QUIZ:")&&!String(m.text||"").startsWith("LA2_PDF:");return '<div class="bubble '+(m.role==="user"?"mine":"ai-bubble")+'">'+(m.role==="assistant"?'<div class="ai-tag">✦ LA2 AI TUTOR</div>':'')+(m.imageAttached?'<div class="ai-question-tag">📷 Question image sent to LA2 AI</div>':'')+(compactable?compactMessageContent(content,m.text||""):content)+generatedImageHtml(m.imageUrl)+(m.role==="assistant"?aiToolsHtml(m.text):'')+'<div class="message-actions"><button type="button" data-ai-delete-id="'+safe(m.id||"")+'" '+(m.id?"":"disabled title=\"Syncing message…\"")+'>Delete for me</button></div><div class="stamp">'+(m.role==="user"?"You":"LA2 AI")+' · '+safe(m.time||"")+'</div></div>';}).join("")||'<div class="empty">Welcome to LA2 AI Tutor. Let’s study together. Ask a JAMB, WAEC or NECO question, or attach a clear photo of it.</div>';wireVoicePlayers($("messages"));renderMathInMessages();hydrateSessionQuizzes($("messages"));$("messages").scrollTop=$("messages").scrollHeight;}
+function renderAIHistory(){
+ const messages=aiHistory.map((m)=>{
+  const content=m.audioBase64?audioMessageHtml(m):(m.role==="assistant"?formatAIMessage(m.text):safe(m.text));
+  const compactable=!m.audioBase64&&!m.imageAttached&&!String(m.text||"").startsWith("LA2_QUIZ:")&&!String(m.text||"").startsWith("LA2_PDF:");
+  return '<div class="bubble '+(m.role==="user"?"mine":"ai-bubble")+'">'+(m.role==="assistant"?'<div class="ai-tag">✦ LA2 AI TUTOR</div>':'')+(m.imageAttached?'<div class="ai-question-tag">📷 Question image sent to LA2 AI</div>':'')+(compactable?compactMessageContent(content,m.text||""):content)+generatedImageHtml(m.imageUrl)+(m.role==="assistant"?aiToolsHtml(m.text):'')+'<div class="message-actions"><button type="button" data-ai-delete-id="'+safe(m.id||"")+'" '+(m.id?"":"disabled title=\\"Syncing message…\\"")+'>Delete for me</button></div><div class="stamp">'+(m.role==="user"?"You":"LA2 AI")+' · '+safe(m.time||"")+'</div></div>';
+ }).join("");
+ const typing=aiTutorTyping?'<div class="ai-typing-row"><span class="ai-message-avatar" aria-label="LA2 AI profile">✦</span><div class="ai-typing-bubble" role="status" aria-label="LA2 AI Tutor is typing"><span>LA2 AI Tutor is typing</span><span class="ai-typing-dots" aria-hidden="true"><i></i><i></i><i></i></span></div></div>':"";
+ $("messages").innerHTML=(messages+typing)||'<div class="empty">Welcome to LA2 AI Tutor. Let’s study together. Ask a JAMB, WAEC or NECO question, or attach a clear photo of it.</div>';
+ wireVoicePlayers($("messages"));renderMathInMessages();hydrateSessionQuizzes($("messages"));$("messages").scrollTop=$("messages").scrollHeight;
+}
 let olderMessageCursor=null,loadingOlderMessages=false,hasOlderMessages=false,forceChatBottom=true,keepLatestView=true;
 async function loadOlderMessages(){
  if(active==="__ai__"||!active||!olderMessageCursor||loadingOlderMessages||!hasOlderMessages)return;
@@ -880,7 +889,7 @@ async function askAI(question,image=null){
  const prompt=question||(image?"Please read and solve the question in this photo.":"");
  if(!isDedicated){aiTypingThread=targetThread;if(active===targetThread)renderConversationMessages(activeMessages);}
  const context=(isDedicated?aiHistory:activeMessages).slice(-10).map(m=>({role:m.role==="assistant"||m.aiGenerated||m.senderUid&&m.senderUid!==me.uid?"model":"user",text:String(m.text||"").slice(0,1800)}));
- if(isDedicated){aiHistory.push({role:"user",id:requestId,text:prompt,imageAttached:!!image,time:new Date().toLocaleTimeString(),requestId});aiHistory=aiHistory.slice(-80);try{localStorage.setItem(aiStorageKey,JSON.stringify(aiHistory));}catch(e){}renderAIHistory();}
+ if(isDedicated){aiTutorTyping=true;aiHistory.push({role:"user",id:requestId,text:prompt,imageAttached:!!image,time:new Date().toLocaleTimeString(),requestId});aiHistory=aiHistory.slice(-80);try{localStorage.setItem(aiStorageKey,JSON.stringify(aiHistory));}catch(e){}renderAIHistory();}
  $("status").textContent="LA2 AI is reading your question…";
  try{
   const idToken=await me.getIdToken();
@@ -898,6 +907,7 @@ async function askAI(question,image=null){
   if(isDedicated){aiHistory.push({role:"assistant",text:failure,time:""});aiHistory=aiHistory.slice(-80);try{localStorage.setItem(aiStorageKey,JSON.stringify(aiHistory));}catch(storageError){}if(active===targetThread)renderAIHistory();}
   $("status").textContent="AI Tutor unavailable: "+e.message;
  }finally{
+  if(isDedicated){aiTutorTyping=false;if(active===targetThread)renderAIHistory();}
   if(!isDedicated&&aiTypingThread===targetThread){aiTypingThread=null;if(active===targetThread)renderConversationMessages(activeMessages);}
  }
 }
