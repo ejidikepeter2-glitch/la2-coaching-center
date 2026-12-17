@@ -86,6 +86,12 @@ input[type=file]{width:100%;max-width:100%;min-width:0;white-space:normal}
 <div class="field" style="grid-column:1/-1"><label for="coverFile">Collection cover image (optional)</label><input id="coverFile" type="file" accept="image/png,image/jpeg,image/webp"><div class="muted">Choose a cover for this paper. LA2 compresses it and stores it with the collection; no external storage service is needed.</div><img id="coverPreview" class="diagram hide" alt="Collection cover preview" style="max-height:150px;max-width:220px;object-fit:cover"><button id="clearCover" class="btn" type="button" style="margin-top:6px">Remove cover</button></div>
 </div>
 </section>
+<section class="card" style="border-color:#e4a0a0">
+<h2 style="margin:0 0 8px;color:#b42318">Delete a complete subject</h2>
+<p class="muted">This separate tutor-only action removes every past-question record for the selected examination and subject, across all years and topics, plus its linked answer keys. It does not delete other subjects or other examinations.</p>
+<div class="toolbar"><button id="deleteSubject" class="btn" type="button" style="background:#b42318;color:#fff;border-color:#b42318">Delete all questions in selected subject</button></div>
+<p class="muted" id="deleteSubjectStatus" role="status">Choose the examination and subject above before deleting.</p>
+</section>
 <section class="card">
 <h2 style="margin:0 0 14px">2 · Upload the paper</h2>
 <div class="drop"><strong>Choose PDF or image files</strong><div class="muted">PDF, PNG, JPG or WEBP · Processed in your browser. Nothing is uploaded to a third-party AI service.</div><input id="file" type="file" accept=".pdf,application/pdf,image/png,image/jpeg,image/webp" style="margin-top:13px"></div>
@@ -106,7 +112,7 @@ input[type=file]{width:100%;max-width:100%;min-width:0;white-space:normal}
 <script type="module">
 import {db,auth} from "./firebase-config.js";
 import {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import {collection,doc,writeBatch,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import {collection,doc,writeBatch,serverTimestamp,getDocs,query,where,limit} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 const $=id=>document.getElementById(id);let reviewPage=1;const REVIEW_PAGE_SIZE=20;let selectedFile=null,extracted=[],collectionCoverUrl="",pdfjs=window.pdfjsLib;
 if(pdfjs)pdfjs.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -168,6 +174,39 @@ function setupDiagramCrop(card,q){
  if("ResizeObserver" in window)new ResizeObserver(sizeCanvas).observe(stage);
 }
 function renderReview(){ $("review").classList.remove("hide");$("total").textContent=extracted.length;$("reviewInfo").textContent=extracted.length+" detected · Showing "+(extracted.length?((reviewPage-1)*REVIEW_PAGE_SIZE+1):0)+"–"+Math.min(reviewPage*REVIEW_PAGE_SIZE,extracted.length)+". Review and correct before saving.";const root=$("questions");const pageCount=Math.max(1,Math.ceil(extracted.length/REVIEW_PAGE_SIZE));reviewPage=Math.min(reviewPage,pageCount);const pageStart=(reviewPage-1)*REVIEW_PAGE_SIZE;const pageItems=extracted.slice(pageStart,pageStart+REVIEW_PAGE_SIZE);root.innerHTML='<div class="reviewPager"><button type="button" class="btn reviewPrev" '+(reviewPage===1?"disabled":"")+ '>Previous 20</button><span>Page '+reviewPage+' of '+pageCount+'</span><button type="button" class="btn reviewNext" '+(reviewPage===pageCount?"disabled":"")+ '>Next 20</button></div>'+pageItems.map((q,localIndex)=>{const i=pageStart+localIndex;return '<article class="question" data-index="'+i+'"><div class="qhead"><span class="qnum">QUESTION '+(i+1)+(q.needsReview?' · CHECK EXTRACTION':'')+'</span><label style="display:flex;gap:6px;align-items:center;font-size:12px"><input class="pick" type="checkbox" '+(q.selected?'checked':'')+' style="width:auto"> Include</label><button type="button" class="btn removeQuestion">Remove question</button></div><textarea class="questionText" aria-label="Question text">'+safe(q.questionText)+'</textarea><div class="options">'+["A","B","C","D","E"].map(k=>'<div class="option"><b>'+k+'.</b> <input class="opt'+k+'" value="'+safe(q.options[k]||"")+'" aria-label="Option '+k+'"></div>').join("")+'</div><div class="qtools"><div><label>Correct answer (optional)<select class="answer"><option value="">Not supplied / unknown</option>'+["A","B","C","D","E"].map(k=>'<option '+(q.correctOption===k?'selected':'')+'>'+k+'</option>').join("")+'</select></label></div><div><label>Topic<input class="topic" value="'+safe($("topic").value)+'"></label></div><div style="grid-column:1/-1"><label>Explanation (optional)<textarea class="explanation">'+safe(q.explanation||"")+'</textarea></label></div><div style="grid-column:1/-1"><label>Attach a diagram or crop for this question<input class="diagram" type="file" accept="image/*"></label><img class="diagramPreview '+(q.diagramUrl?'':'hide')+'" src="'+(q.diagramUrl||"")+'" alt="Question diagram preview"></div></div><div class="math-note">Extracted question preview (maths and science notation):</div><div class="mathPreview qtext"></div><div class="math-note">Original PDF page — drag around the diagram, then save it to this question:</div><div class="cropStage '+(q.sourcePageImage?'':'hide')+'"><img class="sourcePagePreview" src="'+(q.sourcePageImage||'')+'" alt="Original PDF page for cropping"><canvas class="cropOverlay" aria-label="Select diagram area by dragging"></canvas></div><div class="cropHelp '+(q.sourcePageImage?'':'hide')+'">Use your finger or mouse to select the diagram, then tap “Save diagram to this question”. Import the question to store the diagram and show it to students.</div><div class="cropActions"><button type="button" class="btn saveCrop" '+(q.sourcePageImage?'':'disabled')+'>Save diagram to this question</button><button type="button" class="btn resetCrop" '+(q.sourcePageImage?'':'disabled')+'>Clear selection</button></div></article>';}).join("")+'<div class="reviewPager"><button type="button" class="btn reviewPrev" '+(reviewPage===1?"disabled":"")+ '>Previous 20</button><span>Page '+reviewPage+' of '+pageCount+'</span><button type="button" class="btn reviewNext" '+(reviewPage===pageCount?"disabled":"")+ '>Next 20</button></div>';root.querySelectorAll(".reviewPrev").forEach(b=>b.addEventListener("click",()=>{reviewPage=Math.max(1,reviewPage-1);renderReview();}));root.querySelectorAll(".reviewNext").forEach(b=>b.addEventListener("click",()=>{reviewPage=Math.min(pageCount,reviewPage+1);renderReview();}));root.querySelectorAll(".question").forEach(card=>{const i=Number(card.dataset.index),q=extracted[i];card.querySelector(".removeQuestion").addEventListener("click",()=>{if(!confirm("Remove this detected question from the import review?"))return;extracted.splice(i,1);renderReview();status("Question removed from this import. It has not been saved to the question bank.","good");});const sync=()=>{q.selected=card.querySelector(".pick").checked;q.questionText=card.querySelector(".questionText").value;for(const k of ["A","B","C","D","E"]){const value=card.querySelector(".opt"+k).value;if(k==="E"&&!value.trim())delete q.options.E;else q.options[k]=value;}q.correctOption=card.querySelector(".answer").value;q.topic=card.querySelector(".topic").value;q.explanation=card.querySelector(".explanation").value;card.querySelector(".mathPreview").textContent=q.questionText+"\n"+Object.entries(q.options).map(([k,v])=>k+". "+v).join("\n");renderMath(card.querySelector(".mathPreview"));};card.querySelectorAll("input,textarea,select").forEach(el=>el.addEventListener("input",sync));card.querySelector(".diagram").addEventListener("change",async e=>{const f=e.target.files?.[0];if(!f)return;if(f.size>8*1024*1024){status("Diagram image is too large. Choose an image under 8 MB.","error");return;}q.diagramUrl=await new Promise(resolve=>{const img=new Image(),reader=new FileReader();reader.onload=()=>{img.onload=()=>{const c=document.createElement("canvas"),scale=Math.min(1,1200/img.width);c.width=img.width*scale;c.height=img.height*scale;c.getContext("2d").drawImage(img,0,0,c.width,c.height);let url=c.toDataURL("image/jpeg",.65);resolve(url.length<480000?url:"");};img.src=reader.result;};reader.readAsDataURL(f);});const preview=card.querySelector(".diagramPreview");preview.src=q.diagramUrl;preview.classList.toggle("hide",!q.diagramUrl);if(!q.diagramUrl)status("This diagram is too large for a Firestore record. Please crop or resize it first.","error");});setupDiagramCrop(card,q);sync();});}
+$("deleteSubject").addEventListener("click",async()=>{
+ const user=auth.currentUser,role=String(document.documentElement.dataset.la2AuthRole||"").toLowerCase();
+ if(!user||!["tutor","admin"].includes(role)){status("Tutor/admin access could not be verified. Refresh and sign in again.","error");return;}
+ const exam=$("exam").value,subject=$("subject").value,button=$("deleteSubject"),notice=$("deleteSubjectStatus");
+ const scope=exam+" — "+subject;
+ if(!confirm("DANGER: Delete EVERY "+subject+" past question under "+exam+"? This includes all years, topics, diagrams and linked answer keys. Other subjects and exams will remain."))return;
+ const typed=prompt("To confirm permanent deletion, type exactly:\n"+scope);
+ if(typed!==scope){notice.textContent="Deletion cancelled. The confirmation text did not match.";return;}
+ button.disabled=true;notice.textContent="Checking and deleting "+scope+"… Keep this page open.";
+ let deletedQuestions=0,deletedAnswers=0;
+ try{
+  // 200 question documents plus up to 200 answer documents stays below Firestore's 500-write batch limit.
+  while(true){
+   const found=await getDocs(query(collection(db,"pastQuestions"),where("exam","==",exam),where("subject","==",subject),limit(200)));
+   if(found.empty)break;
+   const batch=writeBatch(db);
+   for(const question of found.docs){
+    batch.delete(question.ref);
+    batch.delete(doc(db,"pastQuestionAnswers",question.id));
+   }
+   await batch.commit();
+   deletedQuestions+=found.size;deletedAnswers+=found.size;
+   notice.textContent="Deleted "+deletedQuestions+" "+subject+" questions so far…";
+  }
+  notice.textContent="Complete: deleted "+deletedQuestions+" "+scope+" question records and their linked answer-key records. No other subject or examination was targeted.";
+  status("Deleted "+deletedQuestions+" past questions for "+scope+".","good");
+  alert("Finished. Deleted "+deletedQuestions+" "+scope+" question records and their linked answer keys.");
+ }catch(error){
+  console.error("Whole-subject deletion failed:",error);
+  notice.textContent="Stopped after "+deletedQuestions+" questions. "+(error.code==="permission-denied"?"Firebase denied deletion. Check that tutor/admin Firestore rules are published.":error.message||"Please check your connection and try again.");
+  status(notice.textContent,"error");
+ }finally{button.disabled=false;}
+});
 $("file").addEventListener("change",e=>{selectedFile=e.target.files?.[0]||null;$("extract").disabled=!selectedFile;status(selectedFile?selectedFile.name+" selected.":"Select a document to begin.");});
 $("coverFile").addEventListener("change",async e=>{try{const f=e.target.files?.[0];if(!f)return;status("Preparing collection cover…");collectionCoverUrl=await compressCollectionCover(f);$("coverPreview").src=collectionCoverUrl;$("coverPreview").classList.remove("hide");status("Collection cover ready. It will be attached to the imported collection.","good");}catch(error){collectionCoverUrl="";$("coverPreview").classList.add("hide");status(error.message||"Could not prepare cover image.","error");e.target.value="";}});$("clearCover").addEventListener("click",()=>{collectionCoverUrl="";$("coverFile").value="";$("coverPreview").src="";$("coverPreview").classList.add("hide");status("Collection cover removed.");});
 $("clear").addEventListener("click",()=>{selectedFile=null;extracted=[];$("file").value="";$("review").classList.add("hide");$("extract").disabled=true;setProgress(0);status("Cleared. Select another document.");});
