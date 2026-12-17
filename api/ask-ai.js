@@ -88,8 +88,8 @@ async function generateLA2Image({ app, uid, requestId, question, explanation }) 
     "Use a clean textbook illustration, uncluttered light background, accurate proportions, clear visual hierarchy, and simple readable labels only where essential.",
     "Do not include paragraphs, watermarks, logos, decorative borders, answer keys, multiple-choice options, or invented facts.",
     "Learner request: " + String(question || "").slice(0, 900),
-    "Study context: " + String(explanation || "").replace(/LA2_[A-Z_]+:[\\s\\S]*/i, "").slice(0, 700)
-  ].join("\\n\\n").slice(0, 2000);
+    "Study context: " + String(explanation || "").replace(/LA2_[A-Z_]+:[\s\S]*/i, "").slice(0, 700)
+  ].join("\n\n").slice(0, 2000);
   const endpoint = "https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(accountId) + "/ai/run/@cf/black-forest-labs/flux-1-schnell";
   const response = await fetch(endpoint, {
     method: "POST",
@@ -105,7 +105,7 @@ async function generateLA2Image({ app, uid, requestId, question, explanation }) 
   }
   const buffer = Buffer.from(imageBase64, "base64");
   if (!buffer.length || buffer.length > 10 * 1024 * 1024) throw new Error("The generated image was too large to save.");
-  const bucket = getStorage(app).bucket();
+  const bucket = getStorage(app).bucket("jamb-cbt-mock.firebasestorage.app");
   const safeRequestId = String(requestId || randomUUID()).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 100) || randomUUID();
   const path = "ai-generated/" + uid + "/" + safeRequestId + ".jpg";
   const downloadToken = randomUUID();
