@@ -13,8 +13,18 @@
 <script type="module">
 import {db,auth} from "./firebase-config.js";
 import {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import {collection,getDocs,doc,getDoc,writeBatch,query,orderBy,limit,startAfter,where,documentId} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import {collection,getDocs,doc,getDoc,writeBatch,query,orderBy,limit,startAfter,where,documentId,Timestamp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 const $=id=>document.getElementById(id);let questions=[],answers={},canManage=false,currentPage=1,activeShelf=null,lastQuestionDoc=null,hasMoreQuestions=true,loadingMore=false;const PAGE_SIZE=10,LOAD_SIZE=50;
+const CACHE_DB="la2-past-questions-cache-v1",CACHE_STORE="questions",CACHE_STATE="state";let cacheDbPromise=null;
+function openQuestionCache(){if(cacheDbPromise)return cacheDbPromise;cacheDbPromise=new Promise((resolve,reject)=>{const request=indexedDB.open(CACHE_DB,1);request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains(CACHE_STORE))db.createObjectStore(CACHE_STORE,{keyPath:"id"});if(!db.objectStoreNames.contains(CACHE_STATE))db.createObjectStore(CACHE_STATE);};request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});return cacheDbPromise;}
+async function cacheAllQuestions(rows){if(!rows.length)return;const db=await openQuestionCache();await new Promise((resolve,reject)=>{const tx=db.transaction(CACHE_STORE,"readwrite"),store=tx.objectStore(CACHE_STORE);rows.forEach(row=>store.put(row));tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});}
+async function readCachedQuestions(){const db=await openQuestionCache();return new Promise((resolve,reject)=>{const req=db.transaction(CACHE_STORE,"readonly").objectStore(CACHE_STORE).getAll();req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>reject(req.error);});}
+async function readCacheState(){const db=await openQuestionCache();return new Promise((resolve,reject)=>{const req=db.transaction(CACHE_STATE,"readonly").objectStore(CACHE_STATE).get("scan");req.onsuccess=()=>resolve(req.result||{});req.onerror=()=>reject(req.error);});}
+async function saveCacheState(state){const db=await openQuestionCache();await new Promise((resolve,reject)=>{const tx=db.transaction(CACHE_STATE,"readwrite");tx.objectStore(CACHE_STATE).put(state,"scan");tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});}
+function cursorData(snapshot){const value=snapshot?.data()?.createdAt;if(!value||typeof value.toMillis!=="function")return null;return {seconds:value.seconds,nanoseconds:value.nanoseconds,id:snapshot.id};}
+function queryAfterCursor(base,cursor){return cursor?query(base,orderBy("createdAt","desc"),orderBy(documentId(),"desc"),startAfter(new Timestamp(cursor.seconds,cursor.nanoseconds),cursor.id),limit(LOAD_SIZE)):query(base,orderBy("createdAt","desc"),orderBy(documentId(),"desc"),limit(LOAD_SIZE));}
+async function persistQuestionDocs(docs){const rows=docs.map(d=>normalizeQuestion({id:d.id,...d.data()})).filter(q=>q.published===true);await cacheAllQuestions(rows);return rows;}
+function mergeQuestions(rows){const byId=new Map(questions.map(q=>[q.id,q]));rows.forEach(q=>byId.set(q.id,q));questions=[...byId.values()];}
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function math(el){if(!el||!window.renderMathInElement)return;window.renderMathInElement(el,{delimiters:[{left:"$$",right:"$$",display:true},{left:"\\[",right:"\\]",display:true},{left:"\\(",right:"\\)",display:false},{left:"$",right:"$",display:false}],throwOnError:false,ignoredTags:["script","style","textarea","pre","code"]});}
 function normalizeQuestion(q){
@@ -77,46 +87,41 @@ function renderShelves(){
 }
 function render(){renderShelves();}
 async function load(){
- $("list").innerHTML='<div class="empty">Loading questions…</div>';
- questions=[];answers={};lastQuestionDoc=null;hasMoreQuestions=true;currentPage=1;activeShelf=null;
+ $("list").innerHTML='<div class="empty">Opening your saved question collections…</div>';
+ questions=[];answers={};lastQuestionDoc=null;hasMoreQuestions=true;loadingMore=false;currentPage=1;activeShelf=null;
+ const base=collection(db,"pastQuestions");
  try{
-  const base=collection(db,"pastQuestions");
-  // Show the first page immediately so students do not wait for the entire bank.
-  const first=await getDocs(query(base,orderBy("createdAt","desc"),limit(LOAD_SIZE)));
-  const firstDocs=first.docs;
-  questions=firstDocs.map(d=>normalizeQuestion({id:d.id,...d.data()})).filter(q=>q.published===true);
-  if(firstDocs.length)lastQuestionDoc=firstDocs[firstDocs.length-1];
-  hasMoreQuestions=firstDocs.length===LOAD_SIZE;
-  answers=await fetchAnswersFor(firstDocs);
-  fillFilters();render();
-  $("count").textContent=questions.length+" questions available";
-  // Complete the subject/year lists quietly in the background. Do not block the page
-  // or fetch answer documents for every historical question.
-  if(hasMoreQuestions){
-   loadingMore=true;
-   (async()=>{
-    let cursor=lastQuestionDoc;
-    while(cursor){
-     const snap=await getDocs(query(base,orderBy("createdAt","desc"),startAfter(cursor),limit(LOAD_SIZE)));
-     if(snap.empty)break;
-     const docs=snap.docs;
-     const fresh=docs.map(d=>normalizeQuestion({id:d.id,...d.data()})).filter(q=>q.published===true);
-     questions.push(...fresh);
-     cursor=docs[docs.length-1];lastQuestionDoc=cursor;
-     fillFilters();render();
-     if(docs.length<LOAD_SIZE)break;
-    }
-    hasMoreQuestions=false;loadingMore=false;render();
-    $("count").textContent=questions.length+" questions available";
-   })().catch(error=>{loadingMore=false;console.warn("Background question index update failed:",error);});
+  const [cached,state]=await Promise.all([readCachedQuestions(),readCacheState()]);
+  if(cached.length){questions=cached;fillFilters();render();$("count").textContent=questions.length+" saved questions · checking for updates…";}
+  const latest=await getDocs(query(base,orderBy("createdAt","desc"),orderBy(documentId(),"desc"),limit(LOAD_SIZE)));
+  if(!latest.empty){
+   const rows=await persistQuestionDocs(latest.docs);mergeQuestions(rows);
+   lastQuestionDoc=latest.docs[latest.docs.length-1];
+   Object.assign(answers,await fetchAnswersFor(latest.docs));
   }
+  fillFilters();render();
+  if(state?.complete){hasMoreQuestions=false;$("count").textContent=questions.length+" saved questions · up to date";return;}
+  loadingMore=true;$("count").textContent=questions.length+" saved questions · updating in background…";
+  (async()=>{
+   let cursor=state?.cursor||null;
+   while(true){
+    const snap=await getDocs(queryAfterCursor(base,cursor));
+    if(snap.empty){await saveCacheState({complete:true,cursor});break;}
+    const docs=snap.docs,rows=await persistQuestionDocs(docs);mergeQuestions(rows);
+    cursor=cursorData(docs[docs.length-1]);
+    await saveCacheState({complete:docs.length<LOAD_SIZE,cursor});
+    fillFilters();render();
+    if(docs.length<LOAD_SIZE)break;
+   }
+   hasMoreQuestions=false;loadingMore=false;fillFilters();render();$("count").textContent=questions.length+" saved questions · up to date";
+   try{if(navigator.storage?.persist)await navigator.storage.persist();}catch(_){}
+  })().catch(error=>{loadingMore=false;console.warn("Background question cache update failed:",error);$("count").textContent=questions.length+" saved questions · update paused; will resume next visit";});
  }catch(e){
-  console.error(e);
-  $("list").innerHTML='<div class="empty">Could not load questions. Please check your connection and Firestore permissions, then refresh.</div>';
-  $("count").textContent="Question bank unavailable";
+  console.error("Past Questions cache/load failed:",e);
+  if(questions.length){$("count").textContent=questions.length+" saved questions · offline copy";render();}
+  else{$("list").innerHTML='<div class="empty">Could not load questions yet. Check your connection and refresh. Your saved question collections will appear here when available.</div>';$("count").textContent="Question bank unavailable";}
  }
-}
-["exam","subject","year","search"].forEach(id=>$(id).addEventListener("input",()=>{currentPage=1;activeShelf=null;render();}));$("reload").addEventListener("click",load);onAuthStateChanged(auth,async user=>{
+}["exam","subject","year","search"].forEach(id=>$(id).addEventListener("input",()=>{currentPage=1;activeShelf=null;render();}));$("reload").addEventListener("click",load);onAuthStateChanged(auth,async user=>{
   if(!user){
     $("list").innerHTML='<div class="empty">Sign in to access the LA2 Past Questions Centre.</div>';
     $("count").textContent="Sign in required";
