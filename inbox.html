@@ -33,6 +33,13 @@ body{background:var(--la2-bg,#f4f6f8)!important}.wrap{max-width:1200px;padding:0
 @media(min-width:721px){.layout:not(.show-chat) .chatpanel{display:flex}}
 
   
+
+/* WhatsApp-style AI replies inside regular conversations */
+.chat-ai-bubble{align-self:flex-start!important;width:fit-content!important;max-width:min(82%,560px)!important;padding:11px 13px!important;border-radius:15px!important;font-size:14px!important;line-height:1.55!important;background:var(--surface,#edf2ef)!important;border:1px solid var(--border,#dce6e0)!important;color:var(--text,#20352b)!important;white-space:normal!important;overflow-wrap:anywhere}
+.chat-ai-bubble .ai-tag{font-size:10px;font-weight:800;letter-spacing:.04em;color:#16865c;margin-bottom:5px}
+.chat-ai-bubble .ai-answer-content{line-height:1.6}.chat-ai-bubble .ai-answer-content p{margin:.45em 0;line-height:1.6}.chat-ai-bubble .ai-answer-content h2,.chat-ai-bubble .ai-answer-content h3,.chat-ai-bubble .ai-answer-content h4{font-size:1.04em;margin:.75em 0 .35em}
+.ai-typing-bubble{align-self:flex-start;display:flex;align-items:center;gap:9px;width:max-content;max-width:78%;padding:12px 15px;border-radius:15px;background:var(--surface,#edf2ef);border:1px solid var(--border,#dce6e0);color:var(--muted,#718078);font-size:12px}
+.ai-typing-dots{display:inline-flex;align-items:center;gap:4px}.ai-typing-dots i{width:6px;height:6px;border-radius:50%;background:#16865c;display:block;animation:la2Typing 1.15s infinite ease-in-out}.ai-typing-dots i:nth-child(2){animation-delay:.15s}.ai-typing-dots i:nth-child(3){animation-delay:.3s}@keyframes la2Typing{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-5px);opacity:1}}
 /* Study-first AI tutor layout */
 .ai-bubble{align-self:stretch!important;width:100%;max-width:100%!important;padding:clamp(16px,3vw,25px)!important;border-radius:18px!important;font-size:clamp(15.5px,2.2vw,17px)!important;line-height:1.75!important;white-space:normal!important;overflow-wrap:anywhere}
 .ai-bubble .ai-answer-content{max-width:100%;line-height:1.78}
@@ -520,6 +527,7 @@ function compactMessageContent(html,rawText){
  if(!long)return '<div class="message-content">'+html+'</div>';
  return '<div class="message-content is-collapsed">'+html+'</div><button type="button" class="message-expand" data-expand-message aria-expanded="false">Read more ↓</button>';
 }
+let aiTypingThread=null;
 function renderConversationMessages(arr,keepPosition=false,skipProfileLoad=false){
  const host=$("messages"),wasNearBottom=host.scrollHeight-host.scrollTop-host.clientHeight<140,oldHeight=host.scrollHeight,oldTop=host.scrollTop,thread=threads.find(t=>t.id===active),isGroup=!!thread?.groupName;
  const shouldStickToBottom=!keepPosition&&(wasNearBottom||forceChatBottom||keepLatestView);
@@ -530,10 +538,10 @@ function renderConversationMessages(arr,keepPosition=false,skipProfileLoad=false
   const compactable=!m.callEvent&&!m.mediaUrl&&!m.audioBase64&&!deleted&&!String(m.text||"").startsWith("LA2_QUIZ:")&&!String(m.text||"").startsWith("LA2_PDF:");const displayedContent=compactable?compactMessageContent(content,m.text||''):content;
   const actions=!m.callEvent&&!deleted?'<div class="message-actions"><button type="button" data-share-message="'+safe(m.id)+'">Share</button><button type="button" data-message-delete-menu="'+safe(m.id)+'">Delete</button></div>':'';
   const editButton=!deleted&&m.senderUid===me.uid&&!m.aiGenerated&&!m.audioBase64&&!m.mediaUrl&&!m.systemMessage?'<button class="message-edit" type="button" data-edit-message="'+safe(m.id)+'">Edit</button>':'';
-  const bubble='<div class="bubble '+(m.aiGenerated?'ai-bubble ':'')+(m.senderUid===me.uid?'mine':'')+'">'+(m.aiGenerated?'<div class="ai-tag">✦ LA2 AI TUTOR</div>':'')+displayedContent+(m.editedAt&&!deleted?'<span class="edited-label">edited</span>':'')+actions+editButton+'<div class="stamp">'+safe(m.aiGenerated?'AI Tutor':m.senderUid===me.uid?'You':m.senderName)+' · '+safe(fmt(m.createdAt))+(deleted?'':' '+messageTicksHtml(m))+'</div></div>';
+  const bubble='<div class="bubble '+(m.aiGenerated?'chat-ai-bubble ':'')+(m.senderUid===me.uid?'mine':'')+'">'+(m.aiGenerated?'<div class="ai-tag">✦ LA2 AI</div>':'')+displayedContent+(m.editedAt&&!deleted?'<span class="edited-label">edited</span>':'')+actions+editButton+'<div class="stamp">'+safe(m.aiGenerated?'AI Tutor':m.senderUid===me.uid?'You':m.senderName)+' · '+safe(fmt(m.createdAt))+(deleted?'':' '+messageTicksHtml(m))+'</div></div>';
   if(isGroup&&!m.aiGenerated&&m.senderUid){const mine=m.senderUid===me.uid,name=(groupProfileCache[m.senderUid]?.displayName||m.senderName||(mine?"You":"LA2 student"));return '<div class="group-message-row '+(mine?'mine':'')+'">'+(mine?'':groupMessageAvatar(m.senderUid,thread))+'<div class="group-message-body"><span class="group-message-name">'+safe(name)+'</span>'+bubble+'</div>'+(mine?groupMessageAvatar(m.senderUid,thread):'')+'</div>';}
   return bubble;
- }).join("")||'<div class="empty">Say hello to start this conversation.</div>';
+ }).join("")+(aiTypingThread===active?'<div class="ai-typing-bubble" role="status" aria-label="LA2 AI is typing"><span>LA2 AI is typing</span><span class="ai-typing-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>':"")||'<div class="empty">Say hello to start this conversation.</div>';
  arr.filter(m=>m.aiGenerated).forEach(m=>{const bubble=[...$("messages").querySelectorAll(".ai-bubble")].find(el=>!el.querySelector(".ai-tools"));if(bubble)bubble.insertAdjacentHTML("beforeend",aiToolsHtml(m.text||""));});
  wireVoicePlayers($("messages"));renderMathInMessages();hydrateSessionQuizzes($("messages"));if(keepPosition){$("messages").scrollTop=oldTop+($("messages").scrollHeight-oldHeight);}else if(shouldStickToBottom){
   const stickToLatest=()=>{if(keepLatestView){host.scrollTop=host.scrollHeight;}};
@@ -826,6 +834,7 @@ async function askAI(question,image=null){
  if(!active||!me)return;
  const targetThread=active,isDedicated=targetThread==="__ai__",requestId="ai_"+Date.now()+"_"+Math.random().toString(36).slice(2,10);
  const prompt=question||(image?"Please read and solve the question in this photo.":"");
+ if(!isDedicated){aiTypingThread=targetThread;if(active===targetThread)renderConversationMessages(activeMessages);}
  const context=(isDedicated?aiHistory:activeMessages).slice(-10).map(m=>({role:m.role==="assistant"||m.aiGenerated||m.senderUid&&m.senderUid!==me.uid?"model":"user",text:String(m.text||"").slice(0,1800)}));
  if(isDedicated){aiHistory.push({role:"user",id:requestId,text:prompt,imageAttached:!!image,time:new Date().toLocaleTimeString(),requestId});aiHistory=aiHistory.slice(-80);try{localStorage.setItem(aiStorageKey,JSON.stringify(aiHistory));}catch(e){}renderAIHistory();}
  $("status").textContent="LA2 AI is reading your question…";
@@ -844,6 +853,8 @@ async function askAI(question,image=null){
   const failure="Sorry, LA2 AI is temporarily unavailable: "+e.message+" Please try again shortly.";
   if(isDedicated){aiHistory.push({role:"assistant",text:failure,time:""});aiHistory=aiHistory.slice(-80);try{localStorage.setItem(aiStorageKey,JSON.stringify(aiHistory));}catch(storageError){}if(active===targetThread)renderAIHistory();}
   $("status").textContent="AI Tutor unavailable: "+e.message;
+ }finally{
+  if(!isDedicated&&aiTypingThread===targetThread){aiTypingThread=null;if(active===targetThread)renderConversationMessages(activeMessages);}
  }
 }
 async function send(){
