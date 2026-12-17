@@ -81,8 +81,8 @@ input[type=file]{width:100%;max-width:100%;min-width:0;white-space:normal}
 <div class="grid">
 <div class="field"><label for="exam">Examination</label><select id="exam"><option>JAMB</option><option>WAEC</option><option>NECO</option></select></div>
 <div class="field"><label for="subject">Subject</label><select id="subject"><option>English Language</option><option>Mathematics</option><option>Biology</option><option>Chemistry</option><option>Physics</option><option>Economics</option><option>Government</option><option>Literature in English</option><option>Commerce</option><option>Accounting</option><option>Agricultural Science</option><option>Geography</option><option>Other</option></select></div>
-<div class="field"><label for="year">Year / collection label</label><input id="year" inputmode="numeric" placeholder="e.g. 2024 or LA2 Practice Set 1"></div>
-<div class="field"><label for="topic">Topic (optional)</label><input id="topic" placeholder="e.g. Algebra"></div>
+<div class="field"><label for="year">Year / collection label (e.g. 2000)</label><input id="year" inputmode="text" placeholder="Enter 2000 here"></div>
+<div class="field"><label for="topic">Topic (optional, e.g. Practice question)</label><input id="topic" placeholder="Enter Practice question here"></div>
 <div class="field" style="grid-column:1/-1"><label for="coverFile">Collection cover image (optional)</label><input id="coverFile" type="file" accept="image/png,image/jpeg,image/webp"><div class="muted">Choose a cover for this paper. LA2 compresses it and stores it with the collection; no external storage service is needed.</div><img id="coverPreview" class="diagram hide" alt="Collection cover preview" style="max-height:150px;max-width:220px;object-fit:cover"><button id="clearCover" class="btn" type="button" style="margin-top:6px">Remove cover</button></div>
 </div>
 </section>
