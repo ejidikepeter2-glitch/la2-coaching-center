@@ -79,10 +79,11 @@ function getAdmin() {
   return initializeApp({ credential: cert(JSON.parse(raw)), storageBucket: "jamb-cbt-mock.firebasestorage.app" });
 }
 
-async function generateLA2Image({ app, uid, requestId, question, explanation }) {
+async function generateLA2Image({ uid, requestId, question, explanation }) {
   const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
   const token = process.env.CLOUDFLARE_API_TOKEN;
   if (!accountId || !token) throw new Error("Image generation is not configured yet. Add CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN to Vercel.");
+  if (!process.env.CLOUDINARY_URL) throw new Error("Image saving is not configured. CLOUDINARY_URL is required.");
   const prompt = [
     "Create a clear, scientifically accurate educational illustration for a Nigerian secondary-school student.",
     "Use a clean textbook illustration, uncluttered light background, accurate proportions, clear visual hierarchy, and simple readable labels only where essential.",
@@ -105,19 +106,17 @@ async function generateLA2Image({ app, uid, requestId, question, explanation }) 
   }
   const buffer = Buffer.from(imageBase64, "base64");
   if (!buffer.length || buffer.length > 10 * 1024 * 1024) throw new Error("The generated image was too large to save.");
-  const bucket = getStorage(app).bucket("jamb-cbt-mock.firebasestorage.app");
+  cloudinary.config({ secure: true });
   const safeRequestId = String(requestId || randomUUID()).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 100) || randomUUID();
-  const path = "ai-generated/" + uid + "/" + safeRequestId + ".jpg";
-  const downloadToken = randomUUID();
-  await bucket.file(path).save(buffer, {
-    resumable: false,
-    metadata: {
-      contentType: "image/jpeg",
-      cacheControl: "private, max-age=3600",
-      metadata: { firebaseStorageDownloadTokens: downloadToken, ownerUid: uid, generatedBy: "LA2 AI Tutor" }
-    }
+  const uploaded = await cloudinary.uploader.upload("data:image/jpeg;base64," + imageBase64, {
+    folder: "la2-ai-generated/" + uid,
+    public_id: safeRequestId,
+    resource_type: "image",
+    overwrite: true,
+    unique_filename: false
   });
-  return "https://firebasestorage.googleapis.com/v0/b/" + encodeURIComponent(bucket.name) + "/o/" + encodeURIComponent(path) + "?alt=media&token=" + downloadToken;
+  if (!uploaded?.secure_url) throw new Error("Cloud image storage did not return a usable image URL.");
+  return uploaded.secure_url;
 }
 
 async function saveBackgroundAIReply({ db, uid, threadId, requestId, reply, imageUrl = "" }) {
@@ -373,7 +372,7 @@ xychart-beta
     const imageGenerationRequested = /\b(?:generate|create|make|draw|illustrate|show)\b[\s\S]{0,90}\b(?:image|picture|illustration|diagram|visual)\b|\b(?:image|picture|illustration|diagram)\b[\s\S]{0,90}\b(?:generate|create|make|draw|illustrate)\b/i.test(cleanMessage);
     if (imageGenerationRequested) {
       try {
-        imageUrl = await generateLA2Image({ app, uid: decoded.uid, requestId: aiRequestId, question: cleanMessage, explanation: reply });
+        imageUrl = await generateLA2Image({ uid: decoded.uid, requestId: aiRequestId, question: cleanMessage, explanation: reply });
       } catch (error) {
         imageError = error?.message || "The picture could not be generated right now.";
         console.warn("LA2 educational image generation unavailable:", imageError);
