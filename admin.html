@@ -317,6 +317,17 @@
       body { padding: 11px; }
       .glass { padding: 15px; border-radius: 15px; }
     }
+
+    /* Focused glassmorphic admin workspace */
+    .admin-workspace{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:13px;margin:18px 0 22px}
+    .admin-workspace-card{appearance:none;text-align:left;display:flex;align-items:center;gap:13px;min-height:94px;padding:17px;border-radius:18px;border:1px solid var(--la2-line);background:linear-gradient(145deg,color-mix(in srgb,var(--la2-panel) 86%,white),var(--la2-panel-soft));color:var(--la2-text);box-shadow:0 10px 28px rgba(10,45,30,.08),inset 0 1px 0 rgba(255,255,255,.55);cursor:pointer;transition:transform .18s,border-color .18s,box-shadow .18s}
+    .admin-workspace-card:hover,.admin-workspace-card:focus-visible{transform:translateY(-2px);border-color:var(--la2-accent);box-shadow:0 14px 32px rgba(10,45,30,.13);outline:none}
+    .admin-workspace-card .workspace-icon{width:43px;height:43px;display:grid;place-items:center;flex:none;border-radius:14px;background:color-mix(in srgb,var(--la2-accent) 13%,var(--la2-panel));color:var(--la2-accent);font-size:1.2rem}
+    .admin-workspace-card strong{display:block;font-size:.94rem}.admin-workspace-card small{display:block;color:var(--la2-muted);font-size:.76rem;line-height:1.4;margin-top:4px}
+    .admin-workspace-title{font-size:.76rem;letter-spacing:.13em;text-transform:uppercase;font-weight:850;color:var(--la2-muted);margin:18px 2px 9px}
+    .admin-panel-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;flex-wrap:wrap}
+    .admin-panel-toolbar .btn{min-width:105px}
+    @media(max-width:520px){.admin-workspace{grid-template-columns:1fr 1fr;gap:9px}.admin-workspace-card{min-height:88px;padding:12px;gap:9px}.admin-workspace-card .workspace-icon{width:36px;height:36px;border-radius:11px}.admin-workspace-card strong{font-size:.82rem}.admin-workspace-card small{font-size:.7rem}}
   </style>
   <link rel="stylesheet" href="./theme.css">
 </head>
@@ -946,6 +957,7 @@
 
       document.getElementById("userLabel").textContent = "Tutor Account: " + (user.email || "Verified tutor");
       panelBox.classList.remove("hidden");
+      initAdminWorkspace();
       initMainExamAndSync();
       const showRestrictedAccountsBtn=document.getElementById("showRestrictedAccountsBtn");
       showRestrictedAccountsBtn?.addEventListener("click",async()=>{
@@ -1348,6 +1360,62 @@
   }
 
   document.getElementById("loadAllBtn").addEventListener("click", refreshAll);
+  // Present existing management tools as focused, one-at-a-time workspaces.
+  function initAdminWorkspace(){
+    const host=document.getElementById("panelBox");
+    const overview=host?.querySelector(".admin-overview");
+    if(!host||!overview||host.dataset.workspaceReady==="1")return;
+    host.dataset.workspaceReady="1";
+    const panels=[...host.querySelectorAll(":scope > .glass")].filter(el=>
+      Boolean(overview.compareDocumentPosition(el)&Node.DOCUMENT_POSITION_FOLLOWING) &&
+      el!==overview
+    );
+    if(!panels.length)return;
+    const menu=document.createElement("section");
+    menu.id="adminWorkspaceMenu";
+    menu.innerHTML='<div class="admin-workspace-title">Management workspace</div><div class="admin-workspace" role="navigation" aria-label="Management sections"></div>';
+    const grid=menu.querySelector(".admin-workspace");
+    const icons=["⚙","✚","▤","🏆","🛡","📣","👥"];
+    panels.forEach((panel,index)=>{
+      const heading=panel.querySelector(".section-head");
+      const title=(heading?.textContent||"Management").replace(/\s+/g," ").trim();
+      const description=[
+        "Configure exam access, timing and results.",
+        "Create and publish questions with diagrams.",
+        "Review and manage saved question content.",
+        "Check candidate submissions and rankings.",
+        "Review reports and protect member accounts.",
+        "Handle feedback and platform issues.",
+        "Manage restrictions and account safety."
+      ][index]||"Open this management tool.";
+      const button=document.createElement("button");
+      button.type="button";button.className="admin-workspace-card";
+      button.innerHTML='<span class="workspace-icon" aria-hidden="true"></span><span><strong></strong><small></small></span>';
+      button.querySelector(".workspace-icon").textContent=icons[index]||"▣";
+      button.querySelector("strong").textContent=title;
+      button.querySelector("small").textContent=description;
+      button.addEventListener("click",()=>{
+        menu.classList.add("hidden");
+        panels.forEach(p=>p.classList.add("hidden"));
+        panel.classList.remove("hidden");
+        panel.scrollIntoView({behavior:"smooth",block:"start"});
+      });
+      grid.appendChild(button);
+      panel.classList.add("hidden");
+      const toolbar=document.createElement("div");
+      toolbar.className="admin-panel-toolbar";
+      const label=document.createElement("strong");label.textContent=title;
+      const back=document.createElement("button");back.type="button";back.className="btn ghost sm";back.textContent="← All sections";
+      back.addEventListener("click",()=>{
+        panel.classList.add("hidden");menu.classList.remove("hidden");
+        menu.scrollIntoView({behavior:"smooth",block:"start"});
+      });
+      toolbar.append(label,back);
+      panel.insertBefore(toolbar,panel.firstChild);
+    });
+    overview.insertAdjacentElement("afterend",menu);
+  }
+
 </script>
   <script defer src="./theme.js"></script>
 </body>
