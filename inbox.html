@@ -34,6 +34,15 @@ body{background:var(--la2-bg,#f4f6f8)!important}.wrap{max-width:1200px;padding:0
 
   
 
+
+/* AI sender avatar and aligned chat rows */
+.ai-message-row{display:flex;align-items:flex-end;gap:8px;align-self:flex-start;width:100%;max-width:100%;min-width:0}
+.ai-message-avatar{width:32px;height:32px;flex:0 0 32px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#d9f7e9,#9edfc2);color:#08784f;border:1px solid rgba(17,124,85,.22);box-shadow:0 2px 8px rgba(10,55,35,.12);font-size:15px;font-weight:900}
+.ai-message-row .chat-ai-bubble{margin:0;min-width:0}
+.ai-message-row .chat-ai-bubble .stamp{text-align:left}
+.ai-typing-row{display:flex;align-items:flex-end;gap:8px;align-self:flex-start;max-width:100%}
+.ai-typing-row .ai-typing-bubble{margin:0}
+@media(max-width:520px){.ai-message-avatar{width:29px;height:29px;flex-basis:29px;font-size:14px}.ai-message-row .chat-ai-bubble{max-width:min(82%,560px)!important}}
 /* WhatsApp-style AI replies inside regular conversations */
 .chat-ai-bubble{align-self:flex-start!important;width:fit-content!important;max-width:min(82%,560px)!important;padding:11px 13px!important;border-radius:15px!important;font-size:14px!important;line-height:1.55!important;background:var(--surface,#edf2ef)!important;border:1px solid var(--border,#dce6e0)!important;color:var(--text,#20352b)!important;white-space:normal!important;overflow-wrap:anywhere}
 .chat-ai-bubble .ai-tag{font-size:10px;font-weight:800;letter-spacing:.04em;color:#16865c;margin-bottom:5px}
@@ -540,8 +549,8 @@ function renderConversationMessages(arr,keepPosition=false,skipProfileLoad=false
   const editButton=!deleted&&m.senderUid===me.uid&&!m.aiGenerated&&!m.audioBase64&&!m.mediaUrl&&!m.systemMessage?'<button class="message-edit" type="button" data-edit-message="'+safe(m.id)+'">Edit</button>':'';
   const bubble='<div class="bubble '+(m.aiGenerated?'chat-ai-bubble ':'')+(m.senderUid===me.uid?'mine':'')+'">'+(m.aiGenerated?'<div class="ai-tag">✦ LA2 AI</div>':'')+displayedContent+(m.editedAt&&!deleted?'<span class="edited-label">edited</span>':'')+actions+editButton+'<div class="stamp">'+safe(m.aiGenerated?'AI Tutor':m.senderUid===me.uid?'You':m.senderName)+' · '+safe(fmt(m.createdAt))+(deleted?'':' '+messageTicksHtml(m))+'</div></div>';
   if(isGroup&&!m.aiGenerated&&m.senderUid){const mine=m.senderUid===me.uid,name=(groupProfileCache[m.senderUid]?.displayName||m.senderName||(mine?"You":"LA2 student"));return '<div class="group-message-row '+(mine?'mine':'')+'">'+(mine?'':groupMessageAvatar(m.senderUid,thread))+'<div class="group-message-body"><span class="group-message-name">'+safe(name)+'</span>'+bubble+'</div>'+(mine?groupMessageAvatar(m.senderUid,thread):'')+'</div>';}
-  return bubble;
- }).join("")+(aiTypingThread===active?'<div class="ai-typing-bubble" role="status" aria-label="LA2 AI is typing"><span>LA2 AI is typing</span><span class="ai-typing-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>':"")||'<div class="empty">Say hello to start this conversation.</div>';
+  return m.aiGenerated?'<div class="ai-message-row"><span class="ai-message-avatar" aria-label="LA2 AI profile">✦</span>'+bubble+'</div>':bubble;
+ }).join("")+(aiTypingThread===active?'<div class="ai-typing-row"><span class="ai-message-avatar" aria-label="LA2 AI profile">✦</span><div class="ai-typing-bubble" role="status" aria-label="LA2 AI is typing"><span>LA2 AI is typing</span><span class="ai-typing-dots" aria-hidden="true"><i></i><i></i><i></i></span></div></div>':"")||'<div class="empty">Say hello to start this conversation.</div>';
  arr.filter(m=>m.aiGenerated).forEach(m=>{const bubble=[...$("messages").querySelectorAll(".ai-bubble")].find(el=>!el.querySelector(".ai-tools"));if(bubble)bubble.insertAdjacentHTML("beforeend",aiToolsHtml(m.text||""));});
  wireVoicePlayers($("messages"));renderMathInMessages();hydrateSessionQuizzes($("messages"));if(keepPosition){$("messages").scrollTop=oldTop+($("messages").scrollHeight-oldHeight);}else if(shouldStickToBottom){
   const stickToLatest=()=>{if(keepLatestView){host.scrollTop=host.scrollHeight;}};
