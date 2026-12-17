@@ -93,6 +93,7 @@ async function load(){
   // Complete the subject/year lists quietly in the background. Do not block the page
   // or fetch answer documents for every historical question.
   if(hasMoreQuestions){
+   loadingMore=true;
    (async()=>{
     let cursor=lastQuestionDoc;
     while(cursor){
@@ -101,13 +102,13 @@ async function load(){
      const docs=snap.docs;
      const fresh=docs.map(d=>normalizeQuestion({id:d.id,...d.data()})).filter(q=>q.published===true);
      questions.push(...fresh);
-     cursor=docs[docs.length-1];
+     cursor=docs[docs.length-1];lastQuestionDoc=cursor;
      fillFilters();render();
      if(docs.length<LOAD_SIZE)break;
     }
-    hasMoreQuestions=false;render();
+    hasMoreQuestions=false;loadingMore=false;render();
     $("count").textContent=questions.length+" questions available";
-   })().catch(error=>{console.warn("Background question index update failed:",error);});
+   })().catch(error=>{loadingMore=false;console.warn("Background question index update failed:",error);});
   }
  }catch(e){
   console.error(e);
