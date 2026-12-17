@@ -529,7 +529,7 @@ function formatAIMessage(text){
  };
  for(let i=0;i<lines.length;i++){
   const line=lines[i],t=line.trim();
-  if(t.startsWith(String.fromCharCode(96).repeat(3))){flushAll();if(code){if(isMermaidCodeBlock(codeLanguage,codeLines)){blocks.push('<figure class="ai-mermaid-figure"><pre class="ai-mermaid-source" hidden>'+safe(normalizeMermaidSource(codeLanguage,codeLines))+'</pre><div class="ai-mermaid-render" aria-live="polite">Preparing diagram…</div><figcaption>Study diagram · pinch to zoom</figcaption></figure>');}else{const diagram=chemicalEquationDiagram(codeLines)||rightTriangleDiagram(codeLines);blocks.push(diagram||("<pre><code>"+safe(codeLines.join("\n"))+"</code></pre>"));}codeLines=[];code=false;codeLanguage="";}else{code=true;codeLanguage=(t.slice(3).trim().split(/\s+/)[0]||"").toLowerCase();}continue;}
+  if(t.startsWith(String.fromCharCode(96).repeat(3))){flushAll();if(code){if(isMermaidCodeBlock(codeLanguage,codeLines)){/* Mermaid diagrams temporarily hidden while AI-generated pictures are restored. */}else{const diagram=chemicalEquationDiagram(codeLines)||rightTriangleDiagram(codeLines);blocks.push(diagram||("<pre><code>"+safe(codeLines.join("\n"))+"</code></pre>"));}codeLines=[];code=false;codeLanguage="";}else{code=true;codeLanguage=(t.slice(3).trim().split(/\s+/)[0]||"").toLowerCase();}continue;}
   if(code){codeLines.push(line);continue;}
   if(t.includes("|")&&i+1<lines.length&&isTableRule(lines[i+1])){
    flushAll();const header=splitTableRow(t),rule=lines[++i],rows=[];
@@ -544,7 +544,7 @@ function formatAIMessage(text){
   if(b||o){flushPara();const typ=o?"ol":"ul";if(listType&&listType!==typ)flushList();listType=typ;listItems.push((b||o)[1]);continue;}
   flushList();para.push(t);
  }
- if(code){if(isMermaidCodeBlock(codeLanguage,codeLines)){blocks.push('<figure class="ai-mermaid-figure"><pre class="ai-mermaid-source" hidden>'+safe(normalizeMermaidSource(codeLanguage,codeLines))+'</pre><div class="ai-mermaid-render" aria-live="polite">Preparing diagram…</div><figcaption>Study diagram · pinch or scroll to explore</figcaption></figure>');}else{const diagram=chemicalEquationDiagram(codeLines)||rightTriangleDiagram(codeLines);blocks.push(diagram||("<pre><code>"+safe(codeLines.join("\n"))+"</code></pre>"));}}
+ if(code){if(isMermaidCodeBlock(codeLanguage,codeLines)){/* Mermaid diagrams temporarily hidden while AI-generated pictures are restored. */}else{const diagram=chemicalEquationDiagram(codeLines)||rightTriangleDiagram(codeLines);blocks.push(diagram||("<pre><code>"+safe(codeLines.join("\n"))+"</code></pre>"));}}
  flushAll();return '<div class="ai-answer-content">'+blocks.join("")+"</div>";
 }
 const fmt=t=>{try{return t?.toDate?t.toDate().toLocaleString():t?new Date(t).toLocaleString():"";}catch{return ""}};
@@ -641,7 +641,7 @@ async function syncAIHistory(){
  }catch(error){console.warn("Could not sync saved LA2 AI Tutor history:",error);}
 }
 function openAIThread(){active="__ai__";$("attachChatMedia").hidden=true;$("attachAIImage").hidden=false;$("layout").classList.add("show-chat");$("voiceCall").disabled=true;$("videoCall").disabled=true;$("recordVoice").disabled=true;$("chatName").textContent="LA2 AI Tutor";$("chatAvatar").textContent="✦";$("chatStatus").textContent="Your personal study assistant · private to your account";$("messageInput").disabled=false;$("sendBtn").disabled=false;$("recordVoice").disabled=false;renderThreads();if(unsubMessages){unsubMessages();unsubMessages=null;}activeMessages=aiHistory.slice();renderAIHistory();syncAIHistory();$("messageInput").placeholder="Type @AI and your question, or attach a photo…";$("status").textContent="Ask a question or mention @AI in a friend chat.";}
-function generatedImageHtml(url){const value=String(url||"");if(!/^https:\/\/firebasestorage\.googleapis\.com\//i.test(value))return "";return '<figure class="ai-generated-image"><img src="'+safe(value)+'" alt="AI-generated educational illustration" loading="lazy"><figcaption>AI-generated study illustration · Check labels against your lesson notes.</figcaption></figure>';}
+function generatedImageHtml(url){const value=String(url||"");if(!/^https:\/\/(?:firebasestorage\.googleapis\.com|res\.cloudinary\.com)\//i.test(value))return "";return '<figure class="ai-generated-image"><img src="'+safe(value)+'" alt="AI-generated educational illustration" loading="lazy"><figcaption>AI-generated study illustration · Check labels against your lesson notes.</figcaption></figure>';}
 function aiToolsHtml(text){if(/LA2_SESSION_QUIZ:[A-Za-z0-9_-]+/.test(String(text||"")))return "";return '<div class="ai-tools"><button type="button" data-ai-action="copy" data-ai-text="'+safe(text)+'">▢ Copy</button><button type="button" data-ai-action="speak" data-ai-text="'+safe(text)+'">🔊 Listen</button></div>';}
 let la2MathLoader=null;
 function loadLa2Math(){
