@@ -1008,7 +1008,7 @@
           </div>
           <h2>Trusted by <span>Exam Candidates</span></h2>
         </div>
-        <a href="about.html" class="btn soft sm">Meet the Creator →</a>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><a href="about.html" class="btn soft sm">Meet the Creator →</a><a href="tutor-studio.html" class="btn gold sm" data-tutor-only="true" style="display:none">Tutor Studio →</a></div>
       </div>
 
       <div class="filter-pills" id="trackFilters">
@@ -1021,56 +1021,10 @@
       <div class="reviews-grid" id="liveReviewsGrid"></div>
 
       <!-- Hidden unless signed in as an authorized Tutor/Admin -->
-      <form class="tutor-panel" id="tutorTestimonialForm" style="display: none;">
-        <div class="tutor-panel-head">
-          <div style="font-weight: 800; font-size: 0.96rem; color: #fde68a;">
-            Tutor Studio: Publish Verified Student Testimonial
-          </div>
-          <span class="pill" style="border-color: rgba(251, 191, 36, 0.45); color: #fde68a;">TUTOR ONLY</span>
-        </div>
-
-        <div class="tutor-form-grid">
-          <input type="text" id="reviewName" placeholder="Student name (e.g. Chinedu O.)" required />
-          <input type="text" id="reviewBadge" placeholder="Score / Badge (e.g. JAMB Mock: 312 / 400)" required />
-          <select id="reviewTrack" aria-label="Exam track">
-            <option value="JAMB / UTME">JAMB / UTME</option>
-            <option value="WAEC">WAEC</option>
-            <option value="Study & AI">Study &amp; AI</option>
-          </select>
-        </div>
-
-        <div class="photo-upload-row">
-          <div class="gold-avatar-ring">
-            <div class="gold-avatar-fallback" id="photoPreviewBox">LA2</div>
-          </div>
-          <div style="flex: 1; min-width: 220px; display: flex; flex-direction: column; gap: 8px;">
-            <label for="studentPhotoFile" style="font-size: 0.8rem; font-weight: 700; color: #fde68a;">
-              Upload Student Picture (Gold Frame Preview)
-            </label>
-            <input type="file" id="studentPhotoFile" accept="image/*" />
-            <input type="url" id="studentPhotoUrl" placeholder="Or paste student photo URL (optional)" />
-          </div>
-        </div>
-
-        <textarea id="reviewQuote" rows="2" placeholder="Write the student's testimonial..." required></textarea>
-
-        <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
-          <span class="review-status" id="reviewStatus">Only verified tutors can publish testimonials.</span>
-          <button type="submit" class="btn gold sm" id="reviewSubmitBtn">Publish Gold Testimonial</button>
-        </div>
-
-        <div class="tutor-role-box">
-          <div style="font-weight: 800; font-size: 0.9rem; color: #fde68a;">
-            Manage Tutor Permissions (By Registered Email)
-          </div>
-          <div class="tutor-role-row">
-            <input type="email" id="manageTutorEmail" placeholder="Enter registered user's email (e.g. tutor@gmail.com)" style="flex: 1; min-width: 220px;" />
-            <button type="button" class="btn gold sm" id="promoteTutorBtn">Make Tutor</button>
-            <button type="button" class="btn soft sm" id="demoteStudentBtn">Set as Student</button>
-          </div>
-          <span class="review-status" id="roleManageStatus">User must sign in at least once before changing their role.</span>
-        </div>
-      </form>
+      <div class="student-notice" id="studentReadOnlyNotice">
+        <span>Testimonials are curated and published by <strong>LA2 Tutors</strong> to keep results authentic and spam-free.</span>
+        <a href="https://wa.me/2349116384042?text=Hello%20LA2%20Tutor%2C%20I%20would%20like%20to%20share%20my%20exam%20result%20for%20the%20testimonials%20board." target="_blank" rel="noopener" class="btn soft sm">Submit Result to Tutor</a>
+      </div>
 
       <div class="student-notice" id="studentReadOnlyNotice">
         <span>Testimonials are curated and published by <strong>LA2 Tutors</strong> to keep results authentic and spam-free.</span>
