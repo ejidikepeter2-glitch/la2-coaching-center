@@ -35,6 +35,15 @@ body{background:var(--la2-bg,#f4f6f8)!important}.wrap{max-width:1200px;padding:0
   
 
 
+
+/* WhatsApp-style sender profile placement for private chats */
+.direct-message-row{display:flex;align-items:flex-end;gap:7px;max-width:100%;width:100%;min-width:0}
+.direct-message-row.mine{justify-content:flex-end}
+.direct-message-content{display:flex;flex-direction:column;align-items:flex-start;max-width:min(78%,560px);min-width:0}
+.direct-message-content .bubble{max-width:100%;width:fit-content}
+.direct-message-row.mine .direct-message-content{align-items:flex-end}
+.direct-message-row .group-message-avatar{width:30px;height:30px;flex-basis:30px}
+@media(max-width:520px){.direct-message-row{gap:6px}.direct-message-row .group-message-avatar{width:27px;height:27px;flex-basis:27px}.direct-message-content{max-width:calc(100% - 35px)}}
 /* AI sender avatar and aligned chat rows */
 .ai-message-row{display:flex;align-items:flex-end;gap:8px;align-self:flex-start;width:100%;max-width:100%;min-width:0}
 .ai-message-avatar{width:32px;height:32px;flex:0 0 32px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#d9f7e9,#9edfc2);color:#08784f;border:1px solid rgba(17,124,85,.22);box-shadow:0 2px 8px rgba(10,55,35,.12);font-size:15px;font-weight:900}
@@ -525,7 +534,6 @@ function groupMessageAvatar(uid,thread){
  return '<span class="group-message-avatar">'+(photo?'<img src="'+safe(photo)+'" alt="'+safe(name)+'">':safe(name.trim().slice(0,2).toUpperCase()||"LA"))+'</span>';
 }
 function loadGroupMessageProfiles(arr,threadId){
- const thread=threads.find(t=>t.id===threadId);if(!thread?.groupName)return;
  const ids=[...new Set(arr.filter(m=>m.senderUid&&!m.aiGenerated&&!m.systemMessage).map(m=>m.senderUid))].filter(uid=>!Object.prototype.hasOwnProperty.call(groupProfileCache,uid));
  if(!ids.length)return;
  Promise.all(ids.map(async uid=>{try{const snap=await getDoc(doc(db,"publicProfiles",uid));groupProfileCache[uid]=snap.exists()?snap.data():{};}catch(e){groupProfileCache[uid]={};}})).then(()=>{if(active===threadId)renderConversationMessages(activeMessages,true,true);});
@@ -549,7 +557,9 @@ function renderConversationMessages(arr,keepPosition=false,skipProfileLoad=false
   const editButton=!deleted&&m.senderUid===me.uid&&!m.aiGenerated&&!m.audioBase64&&!m.mediaUrl&&!m.systemMessage?'<button class="message-edit" type="button" data-edit-message="'+safe(m.id)+'">Edit</button>':'';
   const bubble='<div class="bubble '+(m.aiGenerated?'chat-ai-bubble ':'')+(m.senderUid===me.uid?'mine':'')+'">'+(m.aiGenerated?'<div class="ai-tag">✦ LA2 AI</div>':'')+displayedContent+(m.editedAt&&!deleted?'<span class="edited-label">edited</span>':'')+actions+editButton+'<div class="stamp">'+safe(m.aiGenerated?'AI Tutor':m.senderUid===me.uid?'You':m.senderName)+' · '+safe(fmt(m.createdAt))+(deleted?'':' '+messageTicksHtml(m))+'</div></div>';
   if(isGroup&&!m.aiGenerated&&m.senderUid){const mine=m.senderUid===me.uid,name=(groupProfileCache[m.senderUid]?.displayName||m.senderName||(mine?"You":"LA2 student"));return '<div class="group-message-row '+(mine?'mine':'')+'">'+(mine?'':groupMessageAvatar(m.senderUid,thread))+'<div class="group-message-body"><span class="group-message-name">'+safe(name)+'</span>'+bubble+'</div>'+(mine?groupMessageAvatar(m.senderUid,thread):'')+'</div>';}
-  return m.aiGenerated?'<div class="ai-message-row"><span class="ai-message-avatar" aria-label="LA2 AI profile">✦</span>'+bubble+'</div>':bubble;
+  if(m.aiGenerated)return '<div class="ai-message-row"><span class="ai-message-avatar" aria-label="LA2 AI profile">✦</span>'+bubble+'</div>';
+  if(m.senderUid)return '<div class="direct-message-row '+(m.senderUid===me.uid?'mine':'')+'">'+(m.senderUid===me.uid?'<div class="direct-message-content">'+bubble+'</div>'+groupMessageAvatar(m.senderUid,thread):groupMessageAvatar(m.senderUid,thread)+'<div class="direct-message-content">'+bubble+'</div>')+'</div>';
+  return bubble;
  }).join("")+(aiTypingThread===active?'<div class="ai-typing-row"><span class="ai-message-avatar" aria-label="LA2 AI profile">✦</span><div class="ai-typing-bubble" role="status" aria-label="LA2 AI is typing"><span>LA2 AI is typing</span><span class="ai-typing-dots" aria-hidden="true"><i></i><i></i><i></i></span></div></div>':"")||'<div class="empty">Say hello to start this conversation.</div>';
  arr.filter(m=>m.aiGenerated).forEach(m=>{const bubble=[...$("messages").querySelectorAll(".ai-bubble")].find(el=>!el.querySelector(".ai-tools"));if(bubble)bubble.insertAdjacentHTML("beforeend",aiToolsHtml(m.text||""));});
  wireVoicePlayers($("messages"));renderMathInMessages();hydrateSessionQuizzes($("messages"));if(keepPosition){$("messages").scrollTop=oldTop+($("messages").scrollHeight-oldHeight);}else if(shouldStickToBottom){
