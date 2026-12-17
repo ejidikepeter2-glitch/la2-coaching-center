@@ -1,5 +1,5 @@
 import {
-  collection, query, where, onSnapshot, doc, updateDoc, limit
+  collection, query, where, onSnapshot, doc, getDoc, updateDoc, limit
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const RING_WINDOW_MS = 45000;
@@ -14,7 +14,27 @@ export function startIncomingCallAlerts({ db, user, isSuppressed = () => false }
   let stopped = false;
   let ringContext = null;
   let ringTimer = null;
-  const stopRinging = () => { if (ringTimer) clearInterval(ringTimer); ringTimer = null; try { if (navigator.vibrate) navigator.vibrate(0); } catch {} };
+  let ringtonePreference = "classic";
+  let customRingtoneAudio = null;
+  let customRingtoneUrl = "";
+  const stopRinging = () => { if (ringTimer) clearInterval(ringTimer); ringTimer = null; if (customRingtoneAudio) { customRingtoneAudio.pause(); customRingtoneAudio.currentTime = 0; } try { if (navigator.vibrate) navigator.vibrate(0); } catch {} };
+  const loadRingtonePreference = async () => {
+    try { const profile = await getDoc(doc(db, "users", user.uid)); const value = profile.exists() ? profile.data()?.callRingtone : ""; if (["classic","gentle","pulse","digital","bell","marimba","chime","custom","silent"].includes(value)) ringtonePreference = value; } catch (error) { console.debug("LA2 ringtone preference unavailable:", error?.message || error); }
+  };
+  const getCustomRingtoneBlob = () => new Promise((resolve, reject) => {
+    const request = indexedDB.open("la2-call-ringtones-v1", 1);
+    request.onupgradeneeded = () => { if (!request.result.objectStoreNames.contains("files")) request.result.createObjectStore("files", { keyPath: "uid" }); };
+    request.onsuccess = () => { const dbHandle = request.result; const read = dbHandle.transaction("files", "readonly").objectStore("files").get(user.uid); read.onsuccess = () => resolve(read.result?.blob || null); read.onerror = () => reject(read.error); };
+    request.onerror = () => reject(request.error);
+  });
+  const playCustomRingtone = async () => {
+    if (customRingtoneAudio && !customRingtoneAudio.paused) return;
+    try { const blob = await getCustomRingtoneBlob(); if (!blob) { ringtonePreference = "classic"; return; }
+      if (customRingtoneUrl) URL.revokeObjectURL(customRingtoneUrl);
+      customRingtoneUrl = URL.createObjectURL(blob); customRingtoneAudio = new Audio(customRingtoneUrl); customRingtoneAudio.loop = true; customRingtoneAudio.volume = 0.95;
+      await customRingtoneAudio.play();
+    } catch (error) { console.debug("LA2 custom ringtone could not play:", error?.message || error); }
+  };
   const ringOnce = () => {
     if (document.visibilityState !== "visible" || !(activeId || activeInviteId) || isSuppressed() || remoteExamActive) return;
     try {
@@ -22,18 +42,24 @@ export function startIncomingCallAlerts({ db, user, isSuppressed = () => false }
       if (!AudioCtx) return;
       if (!ringContext) ringContext = new AudioCtx();
       if (ringContext.state === "suspended") ringContext.resume().catch(() => {});
-      const now = ringContext.currentTime;
-      [660, 520].forEach((hz, index) => {
-        const oscillator = ringContext.createOscillator();
-        const gain = ringContext.createGain();
-        const start = now + index * 0.22;
-        oscillator.frequency.value = hz; oscillator.type = "sine";
-        gain.gain.setValueAtTime(0.0001, start);
-        gain.gain.exponentialRampToValueAtTime(0.075, start + 0.025);
-        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.18);
-        oscillator.connect(gain); gain.connect(ringContext.destination);
-        oscillator.start(start); oscillator.stop(start + 0.2);
-      });
+      if (ringtonePreference === "silent") return;
+      if (ringtonePreference === "custom") { playCustomRingtone(); }
+      else {
+        const patterns = { classic:[660,520], gentle:[523,659], pulse:[740,0,587], digital:[880,660,880], bell:[784,659,523], marimba:[523,659,784], chime:[659,784,988] };
+        const now = ringContext.currentTime;
+        (patterns[ringtonePreference] || patterns.classic).forEach((hz, index) => {
+          if (!hz) return;
+          const oscillator = ringContext.createOscillator();
+          const gain = ringContext.createGain();
+          const start = now + index * 0.22;
+          oscillator.frequency.value = hz; oscillator.type = ringtonePreference === "bell" ? "triangle" : "sine";
+          gain.gain.setValueAtTime(0.0001, start);
+          gain.gain.exponentialRampToValueAtTime(0.075, start + 0.025);
+          gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.18);
+          oscillator.connect(gain); gain.connect(ringContext.destination);
+          oscillator.start(start); oscillator.stop(start + 0.2);
+        });
+      }
       if (navigator.vibrate) navigator.vibrate([250, 120, 250]);
     } catch (error) { console.debug("LA2 incoming call tone unavailable:", error); }
   };
@@ -87,6 +113,7 @@ export function startIncomingCallAlerts({ db, user, isSuppressed = () => false }
     hide();
   };
   window.addEventListener("la2:exam-started", suppressForExam);
+  loadRingtonePreference();
   const stopExamStatus = onSnapshot(doc(db, "users", user.uid), snapshot => {
     remoteExamActive = snapshot.exists() && snapshot.data()?.isTakingExam === true;
     if (remoteExamActive) {
