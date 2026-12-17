@@ -106,7 +106,7 @@ async function saveBackgroundAIReply({ db, uid, threadId, requestId, reply }) {
 }
 
 export default async function handler(req, res) {
-  if (req.method !== "POST" && req.method !== "GET") return res.status(405).json({ error: "Method not allowed" });
+  if (req.method !== "POST" && req.method !== "GET" && req.method !== "DELETE") return res.status(405).json({ error: "Method not allowed" });
   try {
     const idToken = (req.headers.authorization || "").startsWith("Bearer ") ? req.headers.authorization.slice(7) : "";
     if (!idToken) return res.status(401).json({ error: "Please sign in before using the AI Tutor." });
@@ -120,6 +120,17 @@ export default async function handler(req, res) {
         return { id: item.id, role: value.role, text: value.text || "", imageAttached: value.imageAttached === true, requestId: value.requestId || "", createdAt: value.createdAt?.toDate?.().toISOString?.() || null };
       });
       return res.status(200).json({ messages });
+    }
+    if (req.method === "DELETE") {
+      const messageId = String(req.body?.messageId || "").trim();
+      if (!/^[A-Za-z0-9_-]{8,120}$/.test(messageId)) {
+        return res.status(400).json({ error: "A valid AI message ID is required." });
+      }
+      const messageRef = getFirestore(app).collection("aiTutorChats").doc(decoded.uid).collection("messages").doc(messageId);
+      const messageSnap = await messageRef.get();
+      if (!messageSnap.exists) return res.status(404).json({ error: "This AI message was already deleted or no longer exists." });
+      await messageRef.delete();
+      return res.status(200).json({ deleted: true, messageId });
     }
     const { message = "", subject = "General", history = [], image = null } = req.body || {};
     const cleanMessage = String(message || "").trim();
