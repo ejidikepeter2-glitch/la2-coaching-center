@@ -56,15 +56,7 @@ function extractQuizReply(reply) {
     console.error("Gemini quiz JSON needed repair but remained invalid:", error?.message || error);
     throw new Error("The AI returned quiz data that could not be read safely. Please try generating it once more.");
   }
-  if (Array.isArray(quiz.questions)) {
-    // Remove generated visuals unless the question itself clearly depends on one.
-    for (const question of quiz.questions) {
-      if (!question || typeof question.question !== "string" ||
-          !/\b(graph|plot|sketch|draw|diagram|figure|illustrat|circuit|molecular structure|cell structure|label(?:led|ed)|shown (?:below|above)|coordinate|triangle|angle|geometry|map|flowchart|life cycle|food web|anatomy|ray diagram|electric circuit|supply and demand)\b/i.test(question.question)) {
-        if (question && Object.prototype.hasOwnProperty.call(question, "diagram")) delete question.diagram;
-      }
-    }
-  }
+  // Preserve relevant model-provided diagrams for the quiz renderer.
   if (!Array.isArray(quiz.questions) || !quiz.questions.length || quiz.questions.length > 50 ||
       quiz.questions.some(q => !q || typeof q.question !== "string" || !Array.isArray(q.options) || q.options.length !== 4 ||
         !Number.isInteger(Number(q.answerIndex)) || Number(q.answerIndex) < 0 || Number(q.answerIndex) > 3)) {
