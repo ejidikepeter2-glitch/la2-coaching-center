@@ -277,6 +277,11 @@ html[data-theme] .la2-quiz .katex,html[data-theme] .la2-quiz .katex *{color:inhe
 @media(max-height:650px){.incoming-card{padding-top:22px!important}.incoming-card>div:first-child{margin-bottom:20px!important}.incoming-card .avatar{width:112px!important;height:112px!important;min-width:112px!important;min-height:112px!important;margin-bottom:16px!important}.incoming-actions{margin-bottom:16px!important;padding-top:18px!important}}
 @media(prefers-reduced-motion:reduce){.incoming-actions button{animation:none!important;transition:none!important}}
 
+
+/* Keep the conversation list fixed while the message history scrolls inside its own box. */
+@media(min-width:721px){.layout{height:calc(100dvh - 190px)}.chatpanel.chat{height:100%;min-height:0}}
+.messages{flex:1 1 0%;min-height:0;max-height:none;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+@media(max-width:720px){.layout{height:calc(100dvh - 102px)}.chatpanel.chat{height:100%;min-height:0}.messages{min-height:0;max-height:none}}
 </style>
   <script type="module" src="./auth-guard.js"></script>
 </head>
