@@ -16,7 +16,9 @@ function publicQuiz(data) {
     questions: (data.questions || []).map(q => ({
       question: String(q.question || ""),
       options: q.options.map(option => String(option)),
-      diagram: typeof q.diagram === "string" ? q.diagram.slice(0, 5000) : ""
+      diagram: typeof q.diagram === "string" ? q.diagram.slice(0, 5000) : "",
+      imageUrl: /^https:\/\/(?:firebasestorage\.googleapis\.com|res\.cloudinary\.com)\//i.test(String(q.imageUrl || "")) ? String(q.imageUrl).slice(0, 2000) : "",
+      imageError: String(q.imageError || "").slice(0, 260)
     }))
   };
 }
