@@ -393,15 +393,16 @@ xychart-beta
         let diagram = typeof q.diagram === "string" ? q.diagram :
           (typeof q.diagram?.source === "string" ? q.diagram.source :
           (typeof q.diagram?.mermaid === "string" ? q.diagram.mermaid : ""));
-        diagram = String(diagram || "").trim()
-          .replace(/^```(?:mermaid)?\s*/i, "")
-          .replace(/\s*```$/i, "");
-        return {
-          question: String(q.question).slice(0, 3000),
-          options: q.options.map(option => String(option).slice(0, 1000)),
-          diagram: diagram.slice(0, 5000)
-        };
+        diagram = String(diagram || "").trim().replace(/^```(?:mermaid)?\s*/i, "").replace(/\s*```$/i, "");
+        return { question: String(q.question).slice(0, 3000), options: q.options.map(option => String(option).slice(0, 1000)), diagram: diagram.slice(0, 5000), imageUrl: "" };
       });
+      // Generate real AI pictures for up to three questions where a visual helps.
+      const visualQuestionPattern = /\b(graph|plot|sketch|draw|diagram|figure|illustrat|circuit|molecular|cell|anatomy|body system|genetics|life cycle|food web|map|flowchart|structure|label(?:led|ed)|triangle|angle|geometry|ray|optics|apparatus|organ|external features|parts of|supply and demand)\b/i;
+      const imageTargets = safeQuestions.map((question, index) => ({ question, index })).filter(item => item.question.diagram || visualQuestionPattern.test(item.question.question)).slice(0, 3);
+      await Promise.all(imageTargets.map(async item => {
+        try { item.question.imageUrl = await generateLA2Image({ uid: decoded.uid, requestId: aiRequestId + "-quiz-" + (item.index + 1), question: item.question.question + (item.question.diagram ? "\nVisual guide: " + item.question.diagram : ""), explanation: "Create one accurate educational picture for this quiz question. Do not include answer choices, answer keys, or the correct answer." }); }
+        catch (error) { console.warn("LA2 quiz picture generation unavailable:", error?.message || error); }
+      }));
       const answerKey = quiz.questions.map(q => ({
         answerIndex: Number(q.answerIndex),
         explanation: String(q.explanation || "").slice(0, 2000)
