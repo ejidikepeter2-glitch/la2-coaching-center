@@ -271,6 +271,14 @@ async function startLA2PageGuard() {
         return;
       }
 
+      try { await user.reload(); } catch (verificationRefreshError) { console.warn("Could not refresh email verification state:", verificationRefreshError); }
+      if (user.email && user.emailVerified !== true) {
+        sessionStorage.setItem("la2_verification_message", "Email activation is required before opening LA2. Check your inbox for the verification link, then sign in again.");
+        await signOut(auth).catch(() => {});
+        window.location.replace("login.html?verify=1");
+        return;
+      }
+
       try {
         const restrictionRef = firestore.doc(db, "accountRestrictions", user.uid);
         const restrictionSnap = await firestore.getDoc(restrictionRef);
