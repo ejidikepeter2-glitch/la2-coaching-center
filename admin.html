@@ -394,6 +394,32 @@
         <div><label for="staffRoleFilter">Filter by role</label><select id="staffRoleFilter"><option value="all">All roles</option><option value="student">Students</option><option value="admin">Admins</option><option value="moderator">Moderators</option><option value="class_rep">Class Reps</option><option value="class_assistant_rep">Class Assistant Reps</option></select></div>
       </div>
       <div id="staffRoleList"><p class="muted">Loading member roles…</p></div>
+      <div class="glass-inner" style="padding:14px;margin-top:16px">
+        <div class="section-head">Assign Class Reps to specific classes</div>
+        <p class="muted">A Class Rep can host only classes assigned here. An Assistant Rep receives scoped class-notice permission. Changing a member back to Student removes their class assignments.</p>
+        <div class="grid-2" style="margin:12px 0">
+          <div><label for="classStaffUser">Staff member</label><select id="classStaffUser"><option value="">Loading staff…</option></select></div>
+          <div><label for="classStaffClass">Class</label><select id="classStaffClass"><option value="">Loading classes…</option></select></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="assignClassStaffBtn">Assign to class</button><button type="button" class="btn ghost" id="refreshClassAssignmentsBtn">Refresh assignments</button></div>
+        <div id="classStaffAssignmentsList" style="margin-top:12px"><p class="muted">Loading assignments…</p></div>
+      </div>
+    </section>
+    <section class="glass" id="advancedModerationPanel" style="margin-bottom:18px">
+      <div class="section-head">Warnings & content moderation</div>
+      <p class="muted">Issue a documented warning to a member, or remove supported content with a protected restore copy. These actions are recorded in moderation history.</p>
+      <div class="grid-2" style="margin:12px 0">
+        <div><label for="warningTargetUid">Member UID</label><input id="warningTargetUid" placeholder="Paste the member UID"></div>
+        <div><label for="warningReason">Warning reason</label><input id="warningReason" maxlength="500" placeholder="Explain the guideline concern"></div>
+      </div>
+      <button type="button" class="btn" id="issueWarningBtn">Issue warning</button>
+      <div class="grid-2" style="margin:16px 0 12px">
+        <div><label for="moderationContentCollection">Content collection</label><select id="moderationContentCollection"><option value="announcements">Announcements</option><option value="libraryBooks">Library books</option><option value="pastQuestions">Past questions</option><option value="testimonials">Testimonials</option><option value="classes">Classes</option><option value="lessons">Lessons</option></select></div>
+        <div><label for="moderationContentId">Content document ID</label><input id="moderationContentId" placeholder="Paste the document ID"></div>
+      </div>
+      <div><label for="moderationContentReason">Removal reason</label><input id="moderationContentReason" maxlength="500" placeholder="Explain why this content should be removed"></div>
+      <button type="button" class="btn danger" id="removeModeratedContentBtn" style="margin-top:10px">Remove content (save restore copy)</button>
+      <div style="margin-top:16px"><strong>Recently removed content</strong><div id="removedContentList" style="margin-top:8px"><p class="muted">Loading removed content…</p></div></div>
     </section>
     <!-- EXAM SETUP & MAIN LEADERBOARD CONTROL -->
     <div class="glass" id="profileReportsPanel" style="margin-bottom:18px">
@@ -682,8 +708,52 @@
       render();
       document.getElementById("staffRoleSearch")?.addEventListener("input",render);
       document.getElementById("staffRoleFilter")?.addEventListener("change",render);
+      loadClassAssignmentData();
     } catch(error){list.textContent="Could not load staff roles: "+error.message;}
   }
+
+  async function loadClassAssignmentData() {
+    const userSelect=document.getElementById("classStaffUser"),classSelect=document.getElementById("classStaffClass"),list=document.getElementById("classStaffAssignmentsList");
+    if(!userSelect||!classSelect||!list)return;
+    try{
+      const data=await roleManagementRequest({action:"class-data"});
+      const staff=(data.users||[]).filter(u=>["class_rep","class_assistant_rep"].includes(u.role));
+      userSelect.innerHTML='<option value="">Choose staff member</option>'+staff.map(u=>'<option value="'+String(u.uid).replace(/["&<>]/g,"")+'" data-role="'+u.role+'">'+String(u.displayName||u.email||u.uid).replace(/[&<>"]/g,"")+' · '+u.role.replace(/_/g," ")+'</option>').join("");
+      classSelect.innerHTML='<option value="">Choose class</option>'+(data.classes||[]).map(x=>'<option value="'+String(x.id).replace(/["&<>]/g,"")+'">'+String(x.title||x.id).replace(/[&<>"]/g,"")+'</option>').join("");
+      const esc=v=>String(v||"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+      const assignments=data.assignments||[];
+      list.innerHTML=assignments.length?assignments.map(a=>'<div class="glass-inner" style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;padding:10px;margin:6px 0"><span><strong>'+esc(a.userName||a.userEmail||a.userUid)+'</strong><small class="muted" style="display:block">'+esc(a.classTitle||a.classId)+' · '+esc(String(a.role||"").replace(/_/g," "))+'</small></span><button class="btn ghost sm remove-class-staff" data-uid="'+esc(a.userUid)+'" data-class-id="'+esc(a.classId)+'">Remove</button></div>').join(""):'<p class="muted">No class staff assignments yet.</p>';
+      list.querySelectorAll(".remove-class-staff").forEach(button=>button.addEventListener("click",async()=>{if(!confirm("Remove this staff member from the selected class?"))return;button.disabled=true;try{const out=await roleManagementRequest({action:"remove-class",uid:button.dataset.uid,classId:button.dataset.classId});alert(out.message);await loadClassAssignmentData();}catch(e){alert(e.message);button.disabled=false;}}));
+    }catch(error){list.textContent="Could not load class assignments: "+error.message;}
+  }
+  document.getElementById("assignClassStaffBtn")?.addEventListener("click",async()=>{
+    const uid=document.getElementById("classStaffUser")?.value,classId=document.getElementById("classStaffClass")?.value,choice=document.getElementById("classStaffUser")?.selectedOptions?.[0],role=choice?.dataset.role;
+    if(!uid||!classId||!role){alert("Choose a Class Rep or Assistant Rep and a class.");return;}
+    const button=document.getElementById("assignClassStaffBtn");button.disabled=true;
+    try{const out=await roleManagementRequest({action:"assign-class",uid,classId,role});alert(out.message);await loadClassAssignmentData();}catch(e){alert(e.message);}finally{button.disabled=false;}
+  });
+  document.getElementById("refreshClassAssignmentsBtn")?.addEventListener("click",loadClassAssignmentData);
+
+  async function loadRemovedContent() {
+    const list=document.getElementById("removedContentList");if(!list)return;
+    try{const out=await moderationRequest({action:"list-removed-content"});const items=out.items||[];const esc=v=>String(v||"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+      list.innerHTML=items.length?items.map(x=>'<div class="glass-inner" style="padding:10px;margin:6px 0;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><span><strong>'+esc(x.collection)+' / '+esc(x.contentId)+'</strong><small class="muted" style="display:block">'+esc(x.reason)+' · '+esc(x.status)+'</small></span>'+(x.status==="removed"?'<button class="btn ghost sm restore-moderated-content" data-record-id="'+esc(x.id)+'">Restore</button>':'<span class="muted">Restored</span>')+'</div>').join(""):'<p class="muted">No content has been removed.</p>';
+      list.querySelectorAll(".restore-moderated-content").forEach(button=>button.addEventListener("click",async()=>{if(!confirm("Restore this content to its original collection?"))return;button.disabled=true;try{const out=await moderationRequest({action:"restore-content",recordId:button.dataset.recordId});alert(out.message);await loadRemovedContent();}catch(e){alert(e.message);button.disabled=false;}}));
+    }catch(e){list.textContent="Could not load content moderation history: "+e.message;}
+  }
+  document.getElementById("issueWarningBtn")?.addEventListener("click",async()=>{
+    const targetUid=document.getElementById("warningTargetUid").value.trim(),reason=document.getElementById("warningReason").value.trim();
+    if(!targetUid||reason.length<5){alert("Enter a member UID and a warning reason of at least 5 characters.");return;}
+    const button=document.getElementById("issueWarningBtn");button.disabled=true;
+    try{const out=await moderationRequest({action:"warn",targetUid,reason});alert(out.message);document.getElementById("warningReason").value="";}catch(e){alert(e.message);}finally{button.disabled=false;}
+  });
+  document.getElementById("removeModeratedContentBtn")?.addEventListener("click",async()=>{
+    const collection=document.getElementById("moderationContentCollection").value,contentId=document.getElementById("moderationContentId").value.trim(),reason=document.getElementById("moderationContentReason").value.trim();
+    if(!contentId||reason.length<5){alert("Enter the content document ID and a reason of at least 5 characters.");return;}
+    if(!confirm("Remove this content? A protected restore copy will be saved."))return;
+    const button=document.getElementById("removeModeratedContentBtn");button.disabled=true;
+    try{const out=await moderationRequest({action:"remove-content",collection,contentId,reason});alert(out.message);document.getElementById("moderationContentId").value="";document.getElementById("moderationContentReason").value="";await loadRemovedContent();}catch(e){alert(e.message);}finally{button.disabled=false;}
+  });
 
   function reportDate(value) {
     const date = value?.toDate ? value.toDate() : value?.seconds ? new Date(value.seconds*1000) : value ? new Date(value) : null;
@@ -708,7 +778,7 @@
         const reason=window.prompt("Optional note for lifting this restriction:","Restriction lifted after review.");
         if(reason===null)return;
         button.disabled=true;button.textContent="Lifting…";
-        try{const result=await moderationRequest({action:"lift",targetUid:button.dataset.uid,reason});alert(result.message);await loadAccountModeration();await loadProfileReports();}
+        try{const result=await moderationRequest({action:"lift",targetUid:button.dataset.uid,reason});alert(result.message);await loadAccountModeration();await loadProfileReports();await loadRemovedContent();}
         catch(error){alert(error.message);button.disabled=false;button.textContent="Lift restriction / unban";}
       }));
     } catch(error) { list.textContent="Could not load moderation records: "+error.message; }
