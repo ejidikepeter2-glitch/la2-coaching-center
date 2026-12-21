@@ -35,7 +35,7 @@ const TUTOR_EMAILS = ["peterejidike53@gmail.com"];
 
 function isTutorRole(role) {
   const value = String(role || "").trim().toLowerCase();
-  return value === "super_admin" || value === "admin" || value === "tutor";
+  return value === "super_admin" || value === "admin";
 }
 function isModeratorRole(role) {
   return isTutorRole(role) || String(role || "").trim().toLowerCase() === "moderator";
