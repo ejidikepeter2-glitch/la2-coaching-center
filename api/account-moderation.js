@@ -63,12 +63,8 @@ export default async function handler(req, res) {
     const token = (req.headers.authorization || "").startsWith("Bearer ") ? req.headers.authorization.slice(7) : "";
     if (!token) return res.status(401).json({ error: "Please sign in with an LA2 administrator account." });
     const decoded = await auth.verifyIdToken(token);
-    const actorSnap = await db.collection("users").doc(decoded.uid).get();
-    const actorRole = clean(actorSnap.data()?.role).toLowerCase();
-    const isSuperAdmin = clean(decoded.email).toLowerCase() === ADMIN_EMAIL;
-    const isAdmin = isSuperAdmin || actorRole === "admin";
-    if (!isAdmin) return res.status(403).json({ error: "Only the Super Admin or an Admin can manage account restrictions." });
 
+    // Every signed-in member may register only their own device hash.
     if (action === "register-device") {
       const hash = clean(body.deviceKeyHash);
       if (!/^[a-f0-9]{64}$/.test(hash)) return res.status(400).json({ error: "Invalid device registration." });
@@ -79,6 +75,13 @@ export default async function handler(req, res) {
       }, { merge: true });
       return res.status(200).json({ success: true });
     }
+
+    const actorSnap = await db.collection("users").doc(decoded.uid).get();
+    const actorRole = clean(actorSnap.data()?.role).toLowerCase();
+    const isSuperAdmin = clean(decoded.email).toLowerCase() === ADMIN_EMAIL;
+    const isAdmin = isSuperAdmin || actorRole === "admin";
+    const isModerator = isAdmin || actorRole === "moderator";
+    if (!isModerator) return res.status(403).json({ error: "Only authorized LA2 moderators can manage moderation records." });
 
     if (action === "list") {
       const snap = await db.collection("accountRestrictions").limit(300).get();
@@ -174,6 +177,8 @@ export default async function handler(req, res) {
       const snap = await db.collection("contentModeration").orderBy("removedAt","desc").limit(100).get();
       return res.status(200).json({items:snap.docs.map(d=>{const x=d.data();return {id:d.id,collection:x.collection,contentId:x.contentId,reason:x.reason||"",status:x.status||"",removedByEmail:x.removedByEmail||"",removedAt:x.removedAt?.toDate?x.removedAt.toDate().toISOString():null};})});
     }
+
+    if (!isAdmin) return res.status(403).json({ error: "Only the Super Admin or an Admin can apply or lift account restrictions." });
 
     const targetUid = clean(body.targetUid);
     if (!targetUid || targetUid.length > 128 || targetUid.includes("/")) return res.status(400).json({ error: "A valid reported account is required." });
