@@ -1067,7 +1067,7 @@ function renderRichMath(el, rawText, { allowHtml = false } = {}) {
       try{
         const snap=await getDocs(query(collection(db,"classStaffNotices"),where("classId","==",classId)));
         const items=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0)).slice(0,20);
-        list.innerHTML=items.length?items.map(item=>'<article style="padding:10px;border-radius:12px;background:var(--glass,rgba(255,255,255,.7))"><strong>'+safeText(item.authorName||"Class staff")+'</strong><p style="margin:5px 0 0;white-space:pre-wrap">'+safeText(item.message||"")+'</p></article>').join(""):'<p class="subtitle">No notices have been posted for this class.</p>';
+        list.innerHTML=items.length?items.map(item=>'<article style="padding:10px;border-radius:12px;background:var(--glass,rgba(255,255,255,.7))"><strong data-user-uid="'+safeText(item.authorUid||"")+'">'+safeText(item.authorName||"Class staff")+'</strong><p style="margin:5px 0 0;white-space:pre-wrap">'+safeText(item.message||"")+'</p></article>').join(""):'<p class="subtitle">No notices have been posted for this class.</p>';
       }catch(error){list.textContent="Could not load class notices: "+error.message;}
     }
     document.getElementById("classNoticeClass")?.addEventListener("change",loadClassNotices);
