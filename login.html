@@ -511,7 +511,7 @@
         let activationRequired = false;
         try {
           const activationProfile = await getDoc(doc(db, "publicProfiles", user.uid));
-          activationRequired = activationProfile.exists() && activationProfile.data().activationRequired === true;
+          activationRequired = (activationProfile.exists() && activationProfile.data().activationRequired === true) || sessionStorage.getItem("la2_signup_activation_pending") === "1";
           if (!activationProfile.exists() && (user.providerData || []).some(provider => provider.providerId === "google.com")) {
             await setDoc(doc(db, "publicProfiles", user.uid), { uid:user.uid, displayName:user.displayName||user.email.split("@")[0], role:"student", profileVisible:true, showOnlineStatus:false, allowFriendRequests:true, activationRequired:true, updatedAt:serverTimestamp() }, { merge:true });
             activationRequired = true;
@@ -528,6 +528,7 @@
           return false;
         }
       }
+      sessionStorage.removeItem("la2_signup_activation_pending");
       if (!(await checkAccountModeration(user.email,user))) return false;
       isRedirecting = true;
       sessionStorage.removeItem("la2_auth_next");
@@ -688,6 +689,7 @@
           if (password !== confirmPassword) throw new Error("Your passwords do not match.");
           if (!acceptTermsInput.checked) throw new Error("Please confirm the student account agreement before continuing.");
           await checkAccountModeration(email);
+          sessionStorage.setItem("la2_signup_activation_pending", "1");
           const cred = await createUserWithEmailAndPassword(auth, email, password);
           await updateProfile(cred.user, { displayName: name });
           const profileData = {uid:cred.user.uid,displayName:name,role:"student",activationRequired:true,school:schoolNameInput.value.trim(),classLevel:classLevelInput.value.trim(),subjects:subjectInterestsInput.value.split(",").map(x=>x.trim()).filter(Boolean).slice(0,12),profileVisible:true,showOnlineStatus:false,allowFriendRequests:true,photoURL:"",updatedAt:serverTimestamp()};
