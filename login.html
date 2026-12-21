@@ -508,6 +508,11 @@
       if (!user) return false;
       try { await user.reload(); } catch (refreshError) { console.warn("Could not refresh account verification status:", refreshError); }
       if (user.email && user.emailVerified !== true) {
+        const lastSent = Number(sessionStorage.getItem("la2_verify_sent_at") || 0);
+        if (Date.now() - lastSent >= 60000) {
+          try { await sendEmailVerification(user); sessionStorage.setItem("la2_verify_sent_at", String(Date.now())); }
+          catch (verificationError) { console.warn("Activation email send failed:", verificationError); }
+        }
         showMessage("Your LA2 account is not activated yet. Open the verification link sent to " + user.email + ", then return and sign in again.");
         document.getElementById("resendVerificationBtn").hidden = false;
         return false;
