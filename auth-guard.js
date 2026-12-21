@@ -60,6 +60,38 @@ function applyRoleVisibility(role) {
   });
 }
 
+function installLA2RoleBadges(db, firestore) {
+  const labels={super_admin:"SUPER ADMIN",admin:"ADMIN",moderator:"MODERATOR",class_rep:"CLASS REP",class_assistant_rep:"ASSISTANT REP"};
+  const cache=new Map();
+  const style=document.createElement("style");
+  style.textContent='.la2-role-badge{display:inline-flex;align-items:center;vertical-align:middle;margin-inline-start:5px;padding:2px 6px;border-radius:999px;font-size:9px;line-height:1.4;font-weight:800;letter-spacing:.035em;background:#e8f1ff;color:#174ea6;border:1px solid #c8dcff;white-space:nowrap}.la2-role-badge[data-role="super_admin"]{background:#fff0c2;color:#754b00;border-color:#f0d27b}.la2-role-badge[data-role="admin"]{background:#e8e0ff;color:#4c2695;border-color:#d2c3ff}.la2-role-badge[data-role="moderator"]{background:#dff5ec;color:#12613e;border-color:#b8e7d2}.la2-role-badge[data-role="class_rep"],.la2-role-badge[data-role="class_assistant_rep"]{background:#e5f3f7;color:#15566b;border-color:#c5e3eb}';
+  document.head.appendChild(style);
+  const decorate=async(element,uid,knownRole)=>{
+    if(!element||!uid||element.querySelector(":scope > .la2-role-badge"))return;
+    try{
+      let role=knownRole||cache.get(uid);
+      if(!role){
+        const snap=await firestore.getDoc(firestore.doc(db,"publicProfiles",uid));
+        role=snap.exists()?String(snap.data()?.role||"student").toLowerCase():"student";
+        cache.set(uid,role);
+      }
+      const label=labels[role];
+      if(!label||!element.isConnected)return;
+      const badge=document.createElement("span");
+      badge.className="la2-role-badge";badge.dataset.role=role;badge.textContent=label;
+      badge.setAttribute("aria-label",label);
+      element.appendChild(badge);
+    }catch(error){console.warn("LA2 role badge lookup skipped:",error?.message||error);}
+  };
+  const scan=root=>{
+    if(root?.nodeType===1&&(root.matches?.("[data-user-uid],[data-la2-role-uid]")))decorate(root,root.dataset.userUid||root.dataset.la2RoleUid,root.dataset.userRole);
+    root?.querySelectorAll?.("[data-user-uid],[data-la2-role-uid]").forEach(el=>decorate(el,el.dataset.userUid||el.dataset.la2RoleUid,el.dataset.userRole));
+  };
+  window.LA2DecorateRoleBadge=(element,uid,role)=>decorate(element,uid,role);
+  scan(document);
+  new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(node=>scan(node)))).observe(document.body,{childList:true,subtree:true});
+}
+
 async function getVerifiedRole(user, db, firestore) {
   const email = String(user.email || "").trim().toLowerCase();
   const isOwner = TUTOR_EMAILS.some(candidate => candidate.toLowerCase() === email);
@@ -280,6 +312,7 @@ async function startLA2PageGuard() {
       }
 
       applyRoleVisibility(role);
+      installLA2RoleBadges(db, firestore);
       document.documentElement.style.visibility = "visible";
 
       initializeOptionalProfileAndPresence(
