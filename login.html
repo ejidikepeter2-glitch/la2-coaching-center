@@ -533,6 +533,11 @@
       sessionStorage.removeItem("la2_account_restriction_message");
       showMessage(pendingRestrictionMessage);
     }
+    const pendingVerificationMessage = sessionStorage.getItem("la2_verification_message");
+    if (pendingVerificationMessage) {
+      sessionStorage.removeItem("la2_verification_message");
+      showMessage(pendingVerificationMessage);
+    }
 
     document.getElementById("resendVerificationBtn").addEventListener("click", async () => {
       const user = auth.currentUser;
