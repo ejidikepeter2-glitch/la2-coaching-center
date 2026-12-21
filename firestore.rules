@@ -28,6 +28,19 @@ service cloud.firestore {
     function classStaff() {
       return moderator() || userRole() in ["class_rep", "class_assistant_rep"];
     }
+    // Class assignments are written only by the Super Admin through the Admin SDK API.
+    function classStaffAssignmentId(classId) {
+      return classId + "_" + request.auth.uid;
+    }
+    function assignedClassStaff(classId) {
+      return signedIn() &&
+        userRole() in ["class_rep", "class_assistant_rep"] &&
+        exists(/databases/$(database)/documents/classStaffAssignments/$(classStaffAssignmentId(classId))) &&
+        get(/databases/$(database)/documents/classStaffAssignments/$(classStaffAssignmentId(classId))).data.userUid == request.auth.uid;
+    }
+    function assignedClassRep(classId) {
+      return assignedClassStaff(classId) && userRole() == "class_rep";
+    }
     // New role assignments use super_admin/admin/moderator/class_rep/class_assistant_rep.
     function self(uid) { return signedIn() && request.auth.uid == uid; }
 
@@ -106,12 +119,40 @@ service cloud.firestore {
     }
     match /classes/{docId} {
       allow read: if signedIn();
-      allow create, update, delete: if platformAdmin();
+      allow create, delete: if platformAdmin();
+      // Class Reps may only start/end live sessions for their assigned class.
+      allow update: if platformAdmin() ||
+        (assignedClassRep(docId) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(["liveStatus","liveChannel","liveHostUid","liveHostName","liveStartedAt","liveEndedAt"]) &&
+          ((resource.data.liveStatus != "live" && request.resource.data.liveStatus == "live" && request.resource.data.liveHostUid == request.auth.uid) ||
+           (resource.data.liveHostUid == request.auth.uid && request.resource.data.liveStatus == "ended")));
+    }
+
+    match /classStaffAssignments/{assignmentId} {
+      allow read: if signedIn() &&
+        (resource.data.userUid == request.auth.uid || platformAdmin() || moderator());
+      allow create, update, delete: if false;
+    }
+    match /classStaffNotices/{noticeId} {
+      allow read: if signedIn();
+      allow create: if signedIn() &&
+        request.resource.data.authorUid == request.auth.uid &&
+        request.resource.data.classId is string &&
+        assignedClassStaff(request.resource.data.classId) &&
+        request.resource.data.message is string &&
+        request.resource.data.message.size() > 0 &&
+        request.resource.data.message.size() <= 1000 &&
+        request.resource.data.keys().hasOnly(["classId","authorUid","authorName","authorRole","message","createdAt"]);
+      allow update, delete: if platformAdmin();
+    }
+    match /contentModeration/{recordId} {
+      allow read: if moderator();
+      allow create, update, delete: if false;
     }
 
     // Live-class invitations are separate from private Inbox call sessions.
     match /liveClassInvites/{inviteId} {
-      allow create: if platformAdmin() &&
+      allow create: if (platformAdmin() || assignedClassRep(request.resource.data.classId)) &&
         request.resource.data.hostUid == request.auth.uid &&
         request.resource.data.recipientUid is string &&
         request.resource.data.recipientUid != request.auth.uid &&
