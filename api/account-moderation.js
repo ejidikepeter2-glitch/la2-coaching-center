@@ -61,13 +61,10 @@ export default async function handler(req, res) {
     }
 
     const token = (req.headers.authorization || "").startsWith("Bearer ") ? req.headers.authorization.slice(7) : "";
-    if (!token) return res.status(401).json({ error: "Please sign in as an LA2 tutor or admin." });
+    if (!token) return res.status(401).json({ error: "Please sign in with an LA2 administrator account." });
     const decoded = await auth.verifyIdToken(token);
-    const actorSnap = await db.collection("users").doc(decoded.uid).get();
-    const actorRole = clean(actorSnap.data()?.role).toLowerCase();
-    const isTutor = ["tutor", "admin"].includes(actorRole) || clean(decoded.email).toLowerCase() === ADMIN_EMAIL;
-    if (!isTutor) return res.status(403).json({ error: "Only LA2 tutors and admins can manage account restrictions." });
 
+    // Every signed-in member may register only their own device hash.
     if (action === "register-device") {
       const hash = clean(body.deviceKeyHash);
       if (!/^[a-f0-9]{64}$/.test(hash)) return res.status(400).json({ error: "Invalid device registration." });
@@ -78,6 +75,13 @@ export default async function handler(req, res) {
       }, { merge: true });
       return res.status(200).json({ success: true });
     }
+
+    const actorSnap = await db.collection("users").doc(decoded.uid).get();
+    const actorRole = clean(actorSnap.data()?.role).toLowerCase();
+    const isSuperAdmin = clean(decoded.email).toLowerCase() === ADMIN_EMAIL;
+    const isAdmin = isSuperAdmin || actorRole === "admin";
+    const isModerator = isAdmin || actorRole === "moderator";
+    if (!isModerator) return res.status(403).json({ error: "Only authorized LA2 moderators can manage moderation records." });
 
     if (action === "list") {
       const snap = await db.collection("accountRestrictions").limit(300).get();
@@ -97,6 +101,85 @@ export default async function handler(req, res) {
       return res.status(200).json({ restrictions: items, history });
     }
 
+    const allowedContentCollections = new Set(["announcements","libraryBooks","pastQuestions","testimonials","classes","lessons"]);
+    const safeId = value => {
+      const id = clean(value);
+      return id && id.length <= 128 && !id.includes("/") ? id : "";
+    };
+
+    if (action === "warn" || action === "list-warnings") {
+      const uid = safeId(body.targetUid);
+      if (!uid) return res.status(400).json({ error: "A valid account is required." });
+      if (action === "list-warnings") {
+        const snap = await db.collection("userWarnings").doc(uid).collection("items").orderBy("createdAt", "desc").limit(50).get();
+        return res.status(200).json({ warnings: snap.docs.map(d => ({ id:d.id, ...d.data(), createdAt:d.data().createdAt?.toDate ? d.data().createdAt.toDate().toISOString() : null })) });
+      }
+      const reason = clean(body.reason).slice(0,500);
+      if (reason.length < 5) return res.status(400).json({ error: "Enter a warning reason of at least 5 characters." });
+      const targetAuth = await auth.getUser(uid);
+      const targetSnap = await db.collection("users").doc(uid).get();
+      const targetRole = clean(targetSnap.data()?.role).toLowerCase();
+      if (clean(targetAuth.email).toLowerCase() === ADMIN_EMAIL || targetRole === "super_admin" || (targetRole === "admin" && !isSuperAdmin)) {
+        return res.status(403).json({ error: "This administrator account is protected." });
+      }
+      const warningRef = db.collection("userWarnings").doc(uid).collection("items").doc();
+      await warningRef.set({ targetUid:uid, targetEmail:clean(targetAuth.email).toLowerCase(), reason, status:"active", issuedBy:decoded.uid, issuedByEmail:clean(decoded.email).toLowerCase(), createdAt:FieldValue.serverTimestamp() });
+      await db.collection("moderationActions").add({ targetUid:uid,targetEmail:targetAuth.email||"",action:"warning_issued",reason,performedBy:decoded.uid,performedByEmail:clean(decoded.email).toLowerCase(),createdAt:FieldValue.serverTimestamp() });
+      return res.status(200).json({ success:true,message:"Warning issued and saved to the member's moderation record.",warningId:warningRef.id });
+    }
+
+    if (action === "remove-content") {
+      const collectionName = clean(body.collection);
+      const contentId = safeId(body.contentId);
+      const reason = clean(body.reason).slice(0,500);
+      if (!allowedContentCollections.has(collectionName) || !contentId) return res.status(400).json({ error:"Choose a supported content collection and valid content ID." });
+      if (reason.length < 5) return res.status(400).json({ error:"Enter a reason of at least 5 characters." });
+      const contentRef = db.collection(collectionName).doc(contentId);
+      const contentSnap = await contentRef.get();
+      if (!contentSnap.exists) return res.status(404).json({ error:"That content item could not be found." });
+      const originalData = contentSnap.data();
+      const recordRef = db.collection("contentModeration").doc();
+      await recordRef.set({
+        collection:collectionName,contentId,reason,status:"removed",originalData,
+        removedBy:decoded.uid,removedByEmail:clean(decoded.email).toLowerCase(),
+        removedAt:FieldValue.serverTimestamp(),restoredAt:null
+      });
+      await contentRef.delete();
+      await db.collection("moderationActions").add({
+        action:"content_removed",contentCollection:collectionName,contentId,contentRecordId:recordRef.id,
+        reason,performedBy:decoded.uid,performedByEmail:clean(decoded.email).toLowerCase(),createdAt:FieldValue.serverTimestamp()
+      });
+      return res.status(200).json({success:true,message:"Content removed. A protected restore record was saved.",recordId:recordRef.id});
+    }
+
+    if (action === "restore-content") {
+      const recordId = safeId(body.recordId);
+      if (!recordId) return res.status(400).json({error:"A valid moderation record is required."});
+      const recordRef = db.collection("contentModeration").doc(recordId);
+      const recordSnap = await recordRef.get();
+      if (!recordSnap.exists || recordSnap.data()?.status !== "removed") return res.status(404).json({error:"No restorable removed content was found."});
+      const record = recordSnap.data();
+      if (!allowedContentCollections.has(record.collection) || !safeId(record.contentId) || !record.originalData) return res.status(409).json({error:"The saved content record is incomplete or unsupported."});
+      const targetRef = db.collection(record.collection).doc(record.contentId);
+      const targetSnap = await targetRef.get();
+      if (targetSnap.exists) return res.status(409).json({error:"A content item with this ID already exists. Nothing was overwritten."});
+      await targetRef.set(record.originalData);
+      await recordRef.update({status:"restored",restoredAt:FieldValue.serverTimestamp(),restoredBy:decoded.uid});
+      await db.collection("moderationActions").add({
+        action:"content_restored",contentCollection:record.collection,contentId:record.contentId,contentRecordId:recordId,
+        reason:clean(body.reason).slice(0,500)||"Content restored after review.",performedBy:decoded.uid,
+        performedByEmail:clean(decoded.email).toLowerCase(),createdAt:FieldValue.serverTimestamp()
+      });
+      return res.status(200).json({success:true,message:"Content restored successfully."});
+    }
+
+    if (action === "list-removed-content") {
+      const snap = await db.collection("contentModeration").orderBy("removedAt","desc").limit(100).get();
+      return res.status(200).json({items:snap.docs.map(d=>{const x=d.data();return {id:d.id,collection:x.collection,contentId:x.contentId,reason:x.reason||"",status:x.status||"",removedByEmail:x.removedByEmail||"",removedAt:x.removedAt?.toDate?x.removedAt.toDate().toISOString():null};})});
+    }
+
+    if (!isAdmin) return res.status(403).json({ error: "Only the Super Admin or an Admin can apply or lift account restrictions." });
+
     const targetUid = clean(body.targetUid);
     if (!targetUid || targetUid.length > 128 || targetUid.includes("/")) return res.status(400).json({ error: "A valid reported account is required." });
     if (targetUid === decoded.uid) return res.status(400).json({ error: "You cannot restrict your own account." });
@@ -105,8 +188,10 @@ export default async function handler(req, res) {
     if (!targetSnap.exists) return res.status(404).json({ error: "The reported account could not be found." });
     const target = targetSnap.data() || {};
     const targetEmail = clean(target.email).toLowerCase();
-    if (targetEmail === ADMIN_EMAIL || ["tutor","admin"].includes(clean(target.role).toLowerCase())) {
-      return res.status(403).json({ error: "Tutor and admin accounts are protected from this action." });
+    const targetRole = clean(target.role).toLowerCase();
+    if (targetEmail === ADMIN_EMAIL || targetRole === "super_admin" ||
+        (targetRole === "admin" && !isSuperAdmin)) {
+      return res.status(403).json({ error: "This administrator account is protected. Only the Super Admin can manage other administrator accounts." });
     }
     const restrictionRef = db.collection("accountRestrictions").doc(targetUid);
     const existing = await restrictionRef.get();

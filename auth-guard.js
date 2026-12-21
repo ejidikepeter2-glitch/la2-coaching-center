@@ -2,14 +2,14 @@
 // Firebase session and role in the background. Firestore rules and API
 // endpoints remain the authority for access to protected data and actions.
 
-const pageRequiresTutor =
-  (document.documentElement.dataset.requireRole || "").trim().toLowerCase() === "tutor";
+const requiredRole = (document.documentElement.dataset.requireRole || "").trim().toLowerCase();
+const pageRequiresTutor = requiredRole === "tutor" || requiredRole === "admin";
 
 // Tutor-only controls stay hidden until the verified role is known.
 const roleGuardStyle = document.createElement("style");
 roleGuardStyle.id = "la2-role-guard";
 roleGuardStyle.textContent =
-  'html:not([data-la2-auth-role="tutor"]):not([data-la2-auth-role="admin"]) [data-tutor-only="true"]{display:none!important}';
+  'html:not([data-la2-auth-role="super_admin"]):not([data-la2-auth-role="admin"]) [data-tutor-only="true"]{display:none!important} html:not([data-la2-auth-role="super_admin"]):not([data-la2-auth-role="admin"]):not([data-la2-auth-role="moderator"]) [data-moderator-only="true"]{display:none!important} html:not([data-la2-auth-role="super_admin"]):not([data-la2-auth-role="admin"]):not([data-la2-auth-role="moderator"]):not([data-la2-auth-role="class_rep"]):not([data-la2-auth-role="class_assistant_rep"]) [data-class-staff-only="true"]{display:none!important}';
 document.head.appendChild(roleGuardStyle);
 
 // Ordinary signed-in pages must not wait for Firebase's network modules or
@@ -35,63 +35,95 @@ const TUTOR_EMAILS = ["peterejidike53@gmail.com"];
 
 function isTutorRole(role) {
   const value = String(role || "").trim().toLowerCase();
-  return value === "tutor" || value === "admin";
+  return value === "super_admin" || value === "admin";
+}
+function isModeratorRole(role) {
+  return isTutorRole(role) || String(role || "").trim().toLowerCase() === "moderator";
+}
+function isClassStaffRole(role) {
+  return isModeratorRole(role) || ["class_rep","class_assistant_rep"].includes(String(role || "").trim().toLowerCase());
 }
 
 function applyRoleVisibility(role) {
   const normalized = String(role || "student").trim().toLowerCase();
   const tutorAllowed = isTutorRole(normalized);
-  document.documentElement.dataset.la2AuthRole = tutorAllowed
-    ? normalized
-    : "student";
+  document.documentElement.dataset.la2AuthRole = normalized;
 
   document.querySelectorAll('[data-tutor-only="true"]').forEach((element) => {
     element.style.display = tutorAllowed ? "" : "none";
   });
+  document.querySelectorAll('[data-moderator-only="true"]').forEach((element) => {
+    element.style.display = isModeratorRole(normalized) ? "" : "none";
+  });
+  document.querySelectorAll('[data-class-staff-only="true"]').forEach((element) => {
+    element.style.display = isClassStaffRole(normalized) ? "" : "none";
+  });
+}
+
+function installLA2RoleBadges(db, firestore) {
+  const labels={super_admin:"SUPER ADMIN",admin:"ADMIN",moderator:"MODERATOR",class_rep:"CLASS REP",class_assistant_rep:"ASSISTANT REP"};
+  const cache=new Map();
+  const style=document.createElement("style");
+  style.textContent='.la2-role-badge{display:inline-flex;align-items:center;vertical-align:middle;margin-inline-start:5px;padding:2px 6px;border-radius:999px;font-size:9px;line-height:1.4;font-weight:800;letter-spacing:.035em;background:#e8f1ff;color:#174ea6;border:1px solid #c8dcff;white-space:nowrap}.la2-role-badge[data-role="super_admin"]{background:#fff0c2;color:#754b00;border-color:#f0d27b}.la2-role-badge[data-role="admin"]{background:#e8e0ff;color:#4c2695;border-color:#d2c3ff}.la2-role-badge[data-role="moderator"]{background:#dff5ec;color:#12613e;border-color:#b8e7d2}.la2-role-badge[data-role="class_rep"],.la2-role-badge[data-role="class_assistant_rep"]{background:#e5f3f7;color:#15566b;border-color:#c5e3eb}';
+  document.head.appendChild(style);
+  const decorate=async(element,uid,knownRole)=>{
+    if(!element||!uid||element.querySelector(":scope > .la2-role-badge"))return;
+    try{
+      let role=knownRole||cache.get(uid);
+      if(!role){
+        const snap=await firestore.getDoc(firestore.doc(db,"publicProfiles",uid));
+        role=snap.exists()?String(snap.data()?.role||"student").toLowerCase():"student";
+        cache.set(uid,role);
+      }
+      const label=labels[role];
+      if(!label||!element.isConnected)return;
+      const badge=document.createElement("span");
+      badge.className="la2-role-badge";badge.dataset.role=role;badge.textContent=label;
+      badge.setAttribute("aria-label",label);
+      element.appendChild(badge);
+    }catch(error){console.warn("LA2 role badge lookup skipped:",error?.message||error);}
+  };
+  const scan=root=>{
+    if(root?.nodeType===1&&(root.matches?.("[data-user-uid],[data-la2-role-uid]")))decorate(root,root.dataset.userUid||root.dataset.la2RoleUid,root.dataset.userRole);
+    root?.querySelectorAll?.("[data-user-uid],[data-la2-role-uid]").forEach(el=>decorate(el,el.dataset.userUid||el.dataset.la2RoleUid,el.dataset.userRole));
+  };
+  window.LA2DecorateRoleBadge=(element,uid,role)=>decorate(element,uid,role);
+  scan(document);
+  new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(node=>scan(node)))).observe(document.body,{childList:true,subtree:true});
 }
 
 async function getVerifiedRole(user, db, firestore) {
   const email = String(user.email || "").trim().toLowerCase();
-  const whitelistedTutor = TUTOR_EMAILS.some(
-    (candidate) => candidate.toLowerCase() === email
-  );
+  const isOwner = TUTOR_EMAILS.some(candidate => candidate.toLowerCase() === email);
   const userRef = firestore.doc(db, "users", user.uid);
-
+  const desiredOwnerRole = "super_admin";
   try {
     const snapshot = await firestore.getDoc(userRef);
-
-    if (snapshot.exists()) {
-      const data = snapshot.data() || {};
-      const dbRole = String(data.role || "student").trim().toLowerCase();
-
-      if (whitelistedTutor && !isTutorRole(dbRole)) {
-        await firestore.setDoc(
-          userRef,
-          { role: "tutor", email: user.email || "" },
-          { merge: true }
-        );
-        return "tutor";
+    if (isOwner) {
+      if (snapshot.exists()) {
+        if (String(snapshot.data()?.role || "").toLowerCase() !== desiredOwnerRole) {
+          await firestore.setDoc(userRef,{role:desiredOwnerRole,email:user.email||""},{merge:true});
+        }
+      } else {
+        await firestore.setDoc(userRef,{
+          uid:user.uid,email:user.email||"",displayName:user.displayName||"",role:desiredOwnerRole,
+          createdAt:firestore.serverTimestamp()
+        });
       }
-
-      if (!whitelistedTutor && !isTutorRole(dbRole)) {
-        return "student";
-      }
-
-      return isTutorRole(dbRole) ? "tutor" : "student";
+      return desiredOwnerRole;
     }
-
-    const initialRole = whitelistedTutor ? "tutor" : "student";
-    await firestore.setDoc(userRef, {
-      uid: user.uid,
-      email: user.email || "",
-      displayName: user.displayName || "",
-      role: initialRole,
-      createdAt: firestore.serverTimestamp()
-    });
-    return initialRole;
-  } catch (error) {
-    console.error("LA2 role verification failed:", error);
-    return whitelistedTutor ? "tutor" : "student";
+    if (!snapshot.exists()) {
+      await firestore.setDoc(userRef,{
+        uid:user.uid,email:user.email||"",displayName:user.displayName||"",role:"student",
+        createdAt:firestore.serverTimestamp()
+      });
+      return "student";
+    }
+    const role=String(snapshot.data()?.role||"student").trim().toLowerCase();
+    return ["admin","moderator","class_rep","class_assistant_rep"].includes(role) ? role : "student";
+  } catch(error) {
+    console.error("LA2 role verification failed:",error);
+    return isOwner ? desiredOwnerRole : "student";
   }
 }
 
@@ -280,6 +312,7 @@ async function startLA2PageGuard() {
       }
 
       applyRoleVisibility(role);
+      installLA2RoleBadges(db, firestore);
       document.documentElement.style.visibility = "visible";
 
       initializeOptionalProfileAndPresence(

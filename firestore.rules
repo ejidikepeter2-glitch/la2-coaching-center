@@ -8,32 +8,59 @@ service cloud.firestore {
          (!get(/databases/$(database)/documents/accountRestrictions/$(request.auth.uid)).data.get("permanent", false) &&
           get(/databases/$(database)/documents/accountRestrictions/$(request.auth.uid)).data.get("expiresAt", request.time) <= request.time));
     }
-    function tutor() {
-      return signedIn() && (
-        request.auth.token.email == "peterejidike53@gmail.com" ||
-        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ["tutor", "admin"])
-      );
+    // LA2 role hierarchy. Only the verified owner email is Super Admin.
+    function superAdmin() {
+      return signedIn() &&
+        request.auth.token.email == "peterejidike53@gmail.com";
     }
-    function admin() {
-      return signedIn() && (
-        request.auth.token.email == "peterejidike53@gmail.com" ||
-        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "admin")
-      );
+    function userRole() {
+      return signedIn() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get("role", "student")
+        : "student";
     }
+    function platformAdmin() {
+      return superAdmin() || userRole() == "admin";
+    }
+    function moderator() {
+      return platformAdmin() || userRole() == "moderator";
+    }
+    function classStaff() {
+      return moderator() || userRole() in ["class_rep", "class_assistant_rep"];
+    }
+    // Class assignments are written only by the Super Admin through the Admin SDK API.
+    function classStaffAssignmentId(classId) {
+      return classId + "_" + request.auth.uid;
+    }
+    function assignedClassStaff(classId) {
+      return signedIn() &&
+        userRole() in ["class_rep", "class_assistant_rep"] &&
+        exists(/databases/$(database)/documents/classStaffAssignments/$(classStaffAssignmentId(classId))) &&
+        get(/databases/$(database)/documents/classStaffAssignments/$(classStaffAssignmentId(classId))).data.userUid == request.auth.uid;
+    }
+    function assignedClassRep(classId) {
+      return assignedClassStaff(classId) && userRole() == "class_rep";
+    }
+    // New role assignments use super_admin/admin/moderator/class_rep/class_assistant_rep.
     function self(uid) { return signedIn() && request.auth.uid == uid; }
 
     match /users/{userId} {
-      allow read: if self(userId) || tutor();
-      allow create: if self(userId) && !("deviceKeyHashes" in request.resource.data) && !("deviceRegisteredAt" in request.resource.data) &&
-        ((!('role' in request.resource.data) || request.resource.data.role == "student") ||
-         request.auth.token.email == "peterejidike53@gmail.com");
-      // Tutors may update ordinary profile/preferences, but only admins may change account roles.
-      allow update: if (tutor() && (request.resource.data.role == resource.data.role || admin())) || (self(userId) &&
-        request.resource.data.role == resource.data.role &&
-        !request.resource.data.diff(resource.data).affectedKeys().hasAny(["deviceKeyHashes","deviceRegisteredAt"]));
-      allow delete: if tutor();
+      allow read: if self(userId) || platformAdmin();
+      // New accounts can only create themselves as students. Staff roles are assigned by the owner-only role API.
+      allow create: if self(userId) &&
+        (!("role" in request.resource.data) || request.resource.data.role == "student" || (superAdmin() && request.resource.data.role == "super_admin")) &&
+        !("deviceKeyHashes" in request.resource.data) &&
+        !("deviceRegisteredAt" in request.resource.data);
+      // Only Super Admin may change role. Admins may manage ordinary account fields, never role/device security fields.
+      allow update: if
+        (superAdmin()) ||
+        (platformAdmin() &&
+          request.resource.data.role == resource.data.role &&
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny(["deviceKeyHashes","deviceRegisteredAt"])) ||
+        (self(userId) &&
+          request.resource.data.role == resource.data.role &&
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny(["deviceKeyHashes","deviceRegisteredAt","email","disabled"]));
+      allow delete: if superAdmin();
       match /fcmTokens/{tokenId} {
         allow read, write, delete: if self(userId);
       }
@@ -45,11 +72,15 @@ service cloud.firestore {
       allow read: if request.auth != null && (request.auth.uid == userId ||
         request.auth.token.email == "peterejidike53@gmail.com" ||
         (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ["tutor","admin"]));
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ["admin","moderator"]));
       allow create, update, delete: if false;
     }
     match /moderationActions/{actionId} {
-      allow read: if tutor();
+      allow read: if moderator();
+      allow create, update, delete: if false;
+    }
+    match /userWarnings/{userId}/items/{warningId} {
+      allow read: if signedIn() && (request.auth.uid == userId || moderator());
       allow create, update, delete: if false;
     }
 
@@ -66,42 +97,70 @@ service cloud.firestore {
       allow read: if signedIn();
       allow create: if self(userId) &&
         request.resource.data.uid == request.auth.uid &&
-        (!("role" in request.resource.data) || request.resource.data.role == "student" || tutor()) &&
-        request.resource.data.keys().hasOnly(["uid","displayName","role","photoURL","updatedAt","bio","school","classLevel","subjects","profileVisible","showOnlineStatus","allowFriendRequests","isOnline","lastSeenAt","username"]);
+        (!("role" in request.resource.data) || request.resource.data.role == "student" || request.resource.data.role == userRole()) &&
+        request.resource.data.keys().hasOnly(["uid","displayName","role","photoURL","photoPublicId","updatedAt","bio","school","classLevel","subjects","profileVisible","showOnlineStatus","allowFriendRequests","isOnline","lastSeenAt","username"]);
       allow update: if self(userId) &&
         request.resource.data.uid == request.auth.uid &&
         request.resource.data.role == resource.data.role &&
-        request.resource.data.keys().hasOnly(["uid","displayName","role","photoURL","updatedAt","bio","school","classLevel","subjects","profileVisible","showOnlineStatus","allowFriendRequests","isOnline","lastSeenAt","username"]);
-      allow delete: if self(userId) || tutor();
+        request.resource.data.keys().hasOnly(["uid","displayName","role","photoURL","photoPublicId","updatedAt","bio","school","classLevel","subjects","profileVisible","showOnlineStatus","allowFriendRequests","isOnline","lastSeenAt","username"]);
+      allow delete: if self(userId) || platformAdmin();
     }
 
     match /students/{studentId} {
-      allow read, write: if self(studentId) || tutor();
+      allow read, write: if self(studentId) || platformAdmin();
     }
 
     match /testimonials/{testimonialId} {
       allow read: if signedIn();
-      allow create, update, delete: if tutor();
+      allow create, update, delete: if platformAdmin();
     }
     match /studyRooms/{roomId}/{document=**} {
       allow read, write: if signedIn();
     }
     match /lessons/{docId} {
       allow read: if signedIn();
-      allow create, update, delete: if tutor();
+      allow create, update, delete: if platformAdmin();
     }
     match /classes/{docId} {
       allow read: if signedIn();
-      allow create, update, delete: if tutor();
+      allow create, delete: if platformAdmin();
+      // Class Reps may only start/end live sessions for their assigned class.
+      allow update: if platformAdmin() ||
+        (assignedClassRep(docId) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(["liveStatus","liveChannel","liveHostUid","liveHostName","liveStartedAt","liveEndedAt"]) &&
+          ((resource.data.liveStatus != "live" && request.resource.data.liveStatus == "live" && request.resource.data.liveHostUid == request.auth.uid) ||
+           (resource.data.liveHostUid == request.auth.uid && request.resource.data.liveStatus == "ended")));
+    }
+
+    match /classStaffAssignments/{assignmentId} {
+      allow read: if signedIn() &&
+        (resource.data.userUid == request.auth.uid || platformAdmin() || moderator());
+      allow create, update, delete: if false;
+    }
+    match /classStaffNotices/{noticeId} {
+      allow read: if signedIn();
+      allow create: if signedIn() &&
+        request.resource.data.authorUid == request.auth.uid &&
+        request.resource.data.classId is string &&
+        assignedClassStaff(request.resource.data.classId) &&
+        request.resource.data.message is string &&
+        request.resource.data.message.size() > 0 &&
+        request.resource.data.message.size() <= 1000 &&
+        request.resource.data.keys().hasOnly(["classId","authorUid","authorName","authorRole","message","createdAt"]);
+      allow update, delete: if platformAdmin();
+    }
+    match /contentModeration/{recordId} {
+      allow read: if moderator();
+      allow create, update, delete: if false;
     }
 
     // Live-class invitations are separate from private Inbox call sessions.
     match /liveClassInvites/{inviteId} {
-      allow create: if tutor() &&
+      allow create: if request.resource.data.classId is string &&
+        (platformAdmin() || assignedClassRep(request.resource.data.classId)) &&
         request.resource.data.hostUid == request.auth.uid &&
         request.resource.data.recipientUid is string &&
         request.resource.data.recipientUid != request.auth.uid &&
-        request.resource.data.classId is string &&
         request.resource.data.channel is string &&
         request.resource.data.status == "pending" &&
         request.resource.data.keys().hasOnly(["hostUid","hostName","recipientUid","classId","classTitle","channel","status","createdAt"]);
@@ -115,25 +174,25 @@ service cloud.firestore {
     }
     match /exams/{docId} {
       allow read: if signedIn();
-      allow create, update, delete: if tutor();
+      allow create, update, delete: if platformAdmin();
     }
     match /questions/{docId} {
       allow read: if signedIn();
-      allow create, update, delete: if tutor();
+      allow create, update, delete: if platformAdmin();
     }
     match /answer_keys/{docId} {
       allow read: if signedIn();
-      allow create, update, delete: if tutor();
+      allow create, update, delete: if platformAdmin();
     }
     match /leaderboard_state/{docId} {
       allow read: if signedIn();
-      allow create, update, delete: if tutor();
+      allow create, update, delete: if platformAdmin();
     }
     match /results/{resultId} {
       // Existing CBT leaderboard/result lookup currently reads result documents while signed in.
       allow read: if signedIn();
       allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
-      allow update, delete: if tutor();
+      allow update, delete: if platformAdmin();
     }
 
     function friendDocId(a, b) { return a < b ? a + "_" + b : b + "_" + a; }
@@ -159,7 +218,7 @@ service cloud.firestore {
         request.resource.data.page.size() <= 160 &&
         request.resource.data.status == "open" &&
         request.resource.data.keys().hasOnly(["reporterUid","reporterEmail","reporterName","category","subject","message","page","status","createdAt"]);
-      allow read, update, delete: if tutor();
+      allow read, update, delete: if moderator();
     }
 
     match /profileReports/{reportId} {
@@ -172,7 +231,7 @@ service cloud.firestore {
         request.resource.data.reason.size() <= 500 &&
         request.resource.data.status == "open" &&
         request.resource.data.keys().hasOnly(["reporterUid","targetUid","targetName","targetUsername","reason","status","createdAt"]);
-      allow read, update, delete: if tutor();
+      allow read, update, delete: if moderator();
     }
 
     match /friendRequests/{requestId} {
@@ -392,27 +451,27 @@ service cloud.firestore {
 
     match /announcements/{announcementId} {
       allow read: if signedIn();
-      allow create, update, delete: if tutor();
+      allow create, update, delete: if platformAdmin();
     }
 
     match /libraryBooks/{bookId} {
       allow read: if signedIn();
-      allow create: if tutor() &&
+      allow create: if platformAdmin() &&
         request.resource.data.keys().hasOnly(["title","author","subject","exam","description","url","type","createdAt","createdBy"]);
-      allow update: if tutor();
-      allow delete: if tutor();
+      allow update: if platformAdmin();
+      allow delete: if platformAdmin();
     }
 
-    // Per-user notification records. Only the owner and tutors/admins can access.
+    // Per-user notification records. Only the owner, administrators and authorized moderators can access.
     match /notifications/{notificationId} {
-      allow read: if signedIn() && (resource.data.uid == request.auth.uid || tutor());
-      allow create: if tutor() || (signedIn() && request.resource.data.uid == request.auth.uid);
+      allow read: if signedIn() && (resource.data.uid == request.auth.uid || moderator());
+      allow create: if platformAdmin() || (signedIn() && request.resource.data.uid == request.auth.uid);
       allow update, delete: if signedIn() && resource.data.uid == request.auth.uid;
     }
     // LA2 Past Questions: separate from the existing live CBT question collections.
     match /pastQuestions/{questionId} {
       allow read: if signedIn();
-      allow create: if tutor() &&
+      allow create: if platformAdmin() &&
         request.resource.data.keys().hasOnly(["exam","subject","year","topic","questionText","options","diagramUrl","coverUrl","sourceFile","sourcePage","sourceType","permissionStatus","published","createdBy","createdAt"]) &&
         (!("coverUrl" in request.resource.data) || (request.resource.data.coverUrl is string && request.resource.data.coverUrl.size() <= 160000)) &&
         request.resource.data.exam in ["JAMB","WAEC","NECO"] &&
@@ -431,15 +490,15 @@ service cloud.firestore {
         request.resource.data.published == true &&
         request.resource.data.createdBy == request.auth.uid &&
         request.resource.data.permissionStatus == "permission-confirmed";
-      allow update, delete: if tutor();
+      allow update, delete: if platformAdmin();
     }
     match /pastQuestionAnswers/{questionId} {
       allow read: if signedIn();
-      allow create: if tutor() &&
+      allow create: if platformAdmin() &&
         request.resource.data.keys().hasOnly(["correctOption","explanation","createdBy","createdAt"]) &&
         request.resource.data.correctOption in ["A","B","C","D","E"] &&
         request.resource.data.createdBy == request.auth.uid;
-      allow update, delete: if tutor();
+      allow update, delete: if platformAdmin();
     }
   }
 }

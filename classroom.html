@@ -756,12 +756,20 @@
           <button type="button" class="btn soft" id="endLiveClassBtn" hidden>End my live class</button>
         </div>
         <p class="subtitle" id="tutorLiveStatus" style="margin:8px 0 0;">Only tutors can start or end a live class.</p>
-        <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--la2-line,rgba(120,140,130,.2));">
+        <div id="liveInviteStaffPanel" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--la2-line,rgba(120,140,130,.2));">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><strong>Invite online students</strong><span class="subtitle" id="onlineMembersCount">Checking availability…</span></div>
           <div id="onlineMembersList" style="display:grid;gap:8px;margin-top:10px;"><p class="subtitle">Online students who allow their status to be shown will appear here.</p></div>
           <button type="button" class="btn" id="sendLiveInvitesBtn" style="margin-top:10px;" disabled>Invite selected students</button>
           <p class="subtitle" id="liveInviteStatus" style="margin:7px 0 0;"></p>
         </div>
+      </div>
+      <div id="classStaffNoticePanel" hidden style="margin-top:16px;padding:14px;border:1px solid var(--la2-line,rgba(120,140,130,.2));border-radius:16px;">
+        <strong>Class staff notice board</strong>
+        <p class="subtitle" style="margin:6px 0 10px">Class Reps and Assistant Reps can post a notice only to a class assigned to them.</p>
+        <label for="classNoticeClass">Assigned class</label><select id="classNoticeClass" class="join-input" style="width:100%;margin:6px 0 10px"><option value="">Choose an assigned class</option></select>
+        <label for="classNoticeMessage">Notice</label><textarea id="classNoticeMessage" maxlength="1000" rows="3" class="join-input" style="width:100%;margin:6px 0 10px" placeholder="Share a class reminder or important update"></textarea>
+        <button type="button" class="btn" id="postClassNoticeBtn">Post class notice</button>
+        <div id="classNoticeList" style="display:grid;gap:8px;margin-top:12px"></div>
       </div>
       <div id="incomingLiveInvites" hidden aria-live="polite" style="margin-top:14px;padding:14px;border:1px solid var(--la2-line,rgba(120,140,130,.2));border-radius:16px;"></div>
     </section>
@@ -1019,6 +1027,9 @@ function renderRichMath(el, rawText, { allowHtml = false } = {}) {
 
     let signedInUser = null;
     let isClassTutor = false;
+    let isPlatformClassAdmin = false;
+    let assignedClassIds = new Set();
+    let classStaffRole = "student";
     let liveClassesUnsubscribe = null;
     let myLiveClassId = "";
     let currentLiveClassId = "";
@@ -1044,15 +1055,40 @@ function renderRichMath(el, rawText, { allowHtml = false } = {}) {
     function safeText(value) {
       return String(value ?? "").replace(/[&<>\"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'\"':"&quot;"}[ch]));
     }
+    function fillClassNoticeOptions() {
+      const select=document.getElementById("classNoticeClass");
+      if(!select)return;
+      const options=allLessons.filter(item=>assignedClassIds.has(item.id)).map(item=>'<option value="'+safeText(item.id)+'">'+safeText(item.title||item.subject||"Class")+'</option>').join("");
+      select.innerHTML='<option value="">Choose an assigned class</option>'+options;
+    }
+    async function loadClassNotices() {
+      const classId=document.getElementById("classNoticeClass")?.value,list=document.getElementById("classNoticeList");
+      if(!classId||!list){if(list)list.innerHTML="";return;}
+      try{
+        const snap=await getDocs(query(collection(db,"classStaffNotices"),where("classId","==",classId)));
+        const items=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0)).slice(0,20);
+        list.innerHTML=items.length?items.map(item=>'<article style="padding:10px;border-radius:12px;background:var(--glass,rgba(255,255,255,.7))"><strong data-user-uid="'+safeText(item.authorUid||"")+'">'+safeText(item.authorName||"Class staff")+'</strong><p style="margin:5px 0 0;white-space:pre-wrap">'+safeText(item.message||"")+'</p></article>').join(""):'<p class="subtitle">No notices have been posted for this class.</p>';
+      }catch(error){list.textContent="Could not load class notices: "+error.message;}
+    }
+    document.getElementById("classNoticeClass")?.addEventListener("change",loadClassNotices);
+    document.getElementById("postClassNoticeBtn")?.addEventListener("click",async()=>{
+      const classId=document.getElementById("classNoticeClass")?.value,message=document.getElementById("classNoticeMessage")?.value.trim();
+      if(!classId||!assignedClassIds.has(classId)||!message||message.length>1000){alert("Choose one of your assigned classes and enter a notice (up to 1,000 characters).");return;}
+      const button=document.getElementById("postClassNoticeBtn");button.disabled=true;
+      try{await addDoc(collection(db,"classStaffNotices"),{classId,authorUid:signedInUser.uid,authorName:signedInUser.displayName||signedInUser.email||"Class staff",authorRole:classStaffRole,message,createdAt:serverTimestamp()});document.getElementById("classNoticeMessage").value="";await loadClassNotices();alert("Class notice posted.");}
+      catch(error){alert("Could not post class notice: "+error.message);}finally{button.disabled=false;}
+    });
     function fillTutorClassOptions() {
       if (!hostClassSelect) return;
       const previous = hostClassSelect.value;
-      const options = allLessons.map(item =>
+      const eligibleClasses = isPlatformClassAdmin ? allLessons : allLessons.filter(item => assignedClassIds.has(item.id));
+      const options = eligibleClasses.map(item =>
         `<option value="${safeText(item.id)}">${safeText(item.title || item.name || item.subject || "Untitled class")}</option>`
       ).join("");
       hostClassSelect.innerHTML = '<option value="">Choose a class</option>' +
         (options || '<option value="" disabled>No classes found — publish a class first</option>');
-      if (previous && allLessons.some(item => item.id === previous)) hostClassSelect.value = previous;
+      if (previous && eligibleClasses.some(item => item.id === previous)) hostClassSelect.value = previous;
+      if (!isPlatformClassAdmin && !eligibleClasses.length && tutorLiveStatus) tutorLiveStatus.textContent = "No class has been assigned to your Class Rep account yet. Ask the Super Admin to assign your class.";
     }
     function renderLiveClasses(snapshot) {
       const active = snapshot.docs.map(item => ({id:item.id,...item.data()}))
@@ -1069,7 +1105,7 @@ function renderRichMath(el, rawText, { allowHtml = false } = {}) {
       liveClassesList.innerHTML = active.map(item => {
         const title = item.title || item.name || item.subject || "Live class";
         const host = item.liveHostName || "LA2 Tutor";
-        return `<article class="lesson-card" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;"><div style="min-width:0;flex:1;"><div class="live-badge" style="display:inline-flex;align-items:center;gap:7px;"><span class="live-dot active"></span> LIVE NOW</div><h3 style="margin:8px 0 3px;">${safeText(title)}</h3><p class="subtitle" style="margin:0;">Hosted by ${safeText(host)}</p></div><div style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" class="btn" data-join-live="${safeText(item.id)}" data-mode="video">Join video</button><button type="button" class="btn soft" data-join-live="${safeText(item.id)}" data-mode="voice">Join voice</button></div></article>`;
+        return `<article class="lesson-card" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;"><div style="min-width:0;flex:1;"><div class="live-badge" style="display:inline-flex;align-items:center;gap:7px;"><span class="live-dot active"></span> LIVE NOW</div><h3 style="margin:8px 0 3px;">${safeText(title)}</h3><p class="subtitle" style="margin:0;">Hosted by <span data-user-uid="${safeText(item.liveHostUid||"")}">${safeText(host)}</span></p></div><div style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" class="btn" data-join-live="${safeText(item.id)}" data-mode="video">Join video</button><button type="button" class="btn soft" data-join-live="${safeText(item.id)}" data-mode="voice">Join voice</button></div></article>`;
       }).join("");
       liveClassesList.querySelectorAll("[data-join-live]").forEach(button => button.addEventListener("click", () => {
         const item = active.find(entry => entry.id === button.dataset.joinLive);
@@ -1091,11 +1127,24 @@ function renderRichMath(el, rawText, { allowHtml = false } = {}) {
       try {
         const profile = await getDoc(doc(db, "users", user.uid));
         const role = profile.exists() ? String(profile.data().role || "student").toLowerCase() : "student";
-        isClassTutor = role === "tutor" || role === "admin" || user.email === "peterejidike53@gmail.com";
+        classStaffRole = role;
+        isPlatformClassAdmin = ["super_admin","admin"].includes(role);
+        assignedClassIds = new Set();
+        if (["class_rep","class_assistant_rep"].includes(role)) {
+          const assignmentSnap = await getDocs(query(collection(db, "classStaffAssignments"), where("userUid", "==", user.uid)));
+          assignmentSnap.docs.forEach(item => { const data=item.data(); if(data.classId) assignedClassIds.add(data.classId); });
+        }
+        isClassTutor = isPlatformClassAdmin || (role === "class_rep" && assignedClassIds.size > 0);
         tutorLiveControls.hidden = !isClassTutor;
+        fillTutorClassOptions();
+        const noticePanel=document.getElementById("classStaffNoticePanel");
+        if(noticePanel)noticePanel.hidden=!(["class_rep","class_assistant_rep"].includes(role)&&assignedClassIds.size>0);
+        fillClassNoticeOptions();
         const inviteFromCallBtn = document.getElementById("inviteFromCallBtn");
-        if (inviteFromCallBtn) inviteFromCallBtn.hidden = !isClassTutor;
-        if (isClassTutor) watchOnlineMembers();
+        if (inviteFromCallBtn) inviteFromCallBtn.hidden = !isPlatformClassAdmin;
+        const liveInviteStaffPanel=document.getElementById("liveInviteStaffPanel");
+        if(liveInviteStaffPanel)liveInviteStaffPanel.hidden=!isPlatformClassAdmin;
+        if (isPlatformClassAdmin) watchOnlineMembers();
       } catch (error) { console.warn("Unable to verify live-class role:", error); }
       incomingInvitesUnsubscribe = onSnapshot(query(collection(db, "liveClassInvites"), where("recipientUid", "==", user.uid)), renderIncomingLiveInvites, error => console.warn("Live class invitations unavailable:", error));
       if (isClassTutor) outgoingInvitesUnsubscribe = onSnapshot(query(collection(db, "liveClassInvites"), where("hostUid", "==", user.uid)), snapshot => {
@@ -1155,7 +1204,7 @@ function renderRichMath(el, rawText, { allowHtml = false } = {}) {
       if (!pending.length) { incomingLiveInvites.innerHTML = ""; return; }
       incomingLiveInvites.innerHTML = `<strong>Incoming live class invitation${pending.length === 1 ? "" : "s"}</strong>` + pending.map(item => {
         const invite = item.data();
-        return `<article style="padding:10px 0;border-top:1px solid var(--la2-line,rgba(120,140,130,.2));"><strong>${safeText(invite.hostName || "LA2 Tutor")}</strong><p class="subtitle" style="margin:3px 0 8px;">Invited you to ${safeText(invite.classTitle || "a live class")}</p><div style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" class="btn" data-accept-live-invite="${safeText(item.id)}">Join class</button><button type="button" class="btn soft" data-decline-live-invite="${safeText(item.id)}">Decline</button></div></article>`;
+        return `<article style="padding:10px 0;border-top:1px solid var(--la2-line,rgba(120,140,130,.2));"><strong data-user-uid="${safeText(invite.hostUid||"")}">${safeText(invite.hostName || "LA2 Tutor")}</strong><p class="subtitle" style="margin:3px 0 8px;">Invited you to ${safeText(invite.classTitle || "a live class")}</p><div style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" class="btn" data-accept-live-invite="${safeText(item.id)}">Join class</button><button type="button" class="btn soft" data-decline-live-invite="${safeText(item.id)}">Decline</button></div></article>`;
       }).join("");
       incomingLiveInvites.querySelectorAll("[data-accept-live-invite]").forEach(button => button.addEventListener("click", async () => {
         const ref = doc(db, "liveClassInvites", button.dataset.acceptLiveInvite);
@@ -1737,6 +1786,7 @@ function renderRichMath(el, rawText, { allowHtml = false } = {}) {
 
         allLessons = items;
         fillTutorClassOptions();
+        fillClassNoticeOptions();
         tutorLiveStatus.textContent = allLessons.length
           ? `${allLessons.length} class${allLessons.length === 1 ? "" : "es"} available. Choose one to start.`
           : "No classes are available yet. Publish a class in Tutor Class Studio first.";
