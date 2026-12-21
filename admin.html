@@ -386,6 +386,15 @@
       <div class="admin-stat"><span>Exam submissions</span><strong id="adminCandidateStat">—</strong><small>Candidate records</small></div>
       <div class="admin-stat"><span>Exam availability</span><strong id="adminExamStat">—</strong><small>Current exam status</small></div>
     </div>
+    <section id="roleManagementPanel" class="glass hidden" style="margin-bottom:18px">
+      <div class="section-head">Staff roles & permissions</div>
+      <p class="muted">Super Admin only. Assign or remove Admin, Moderator, Class Rep and Class Assistant Rep roles. The Super Admin account is protected and cannot be reassigned.</p>
+      <div class="grid-2" style="margin:12px 0">
+        <div><label for="staffRoleSearch">Find a member</label><input id="staffRoleSearch" type="search" placeholder="Search name or email"></div>
+        <div><label for="staffRoleFilter">Filter by role</label><select id="staffRoleFilter"><option value="all">All roles</option><option value="student">Students</option><option value="admin">Admins</option><option value="moderator">Moderators</option><option value="class_rep">Class Reps</option><option value="class_assistant_rep">Class Assistant Reps</option></select></div>
+      </div>
+      <div id="staffRoleList"><p class="muted">Loading member roles…</p></div>
+    </section>
     <!-- EXAM SETUP & MAIN LEADERBOARD CONTROL -->
     <div class="glass" id="profileReportsPanel" style="margin-bottom:18px">
       <div class="section-head">Profile reports & account safety</div>
@@ -638,6 +647,42 @@
     const result = await response.json().catch(()=>({}));
     if (!response.ok) throw new Error(result.error || "The moderation request failed.");
     return result;
+  }
+
+  async function roleManagementRequest(payload) {
+    const user=auth.currentUser;
+    if(!user) throw new Error("Please sign in again.");
+    const token=await user.getIdToken();
+    const response=await fetch("/api/manage-roles",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify(payload)});
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok) throw new Error(result.error||"Role management failed.");
+    return result;
+  }
+  async function loadStaffRoles() {
+    const list=document.getElementById("staffRoleList");
+    if(!list)return;
+    try {
+      const result=await roleManagementRequest({action:"list"});
+      const users=result.users||[];
+      const render=()=>{
+        const search=(document.getElementById("staffRoleSearch")?.value||"").trim().toLowerCase();
+        const filter=document.getElementById("staffRoleFilter")?.value||"all";
+        const rows=users.filter(u=>(filter==="all"||u.role===filter)&&(!search||[u.displayName,u.email,u.uid].some(v=>String(v||"").toLowerCase().includes(search))));
+        const esc=v=>String(v||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+        list.innerHTML=rows.length?rows.map(u=>'<article class="glass-inner" style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px;margin:8px 0"><div style="min-width:150px;flex:1"><strong>'+esc(u.displayName||"LA2 member")+'</strong><div class="cand-sub">'+esc(u.email)+' · '+esc(u.role.replace(/_/g," "))+(u.disabled?" · Disabled":"")+'</div></div><div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap"><select class="staff-role-choice" data-uid="'+esc(u.uid)+'" aria-label="Role for '+esc(u.displayName)+'"><option value="student" '+(u.role==="student"?"selected":"")+'>Student</option><option value="admin" '+(u.role==="admin"?"selected":"")+'>Admin</option><option value="moderator" '+(u.role==="moderator"?"selected":"")+'>Moderator</option><option value="class_rep" '+(u.role==="class_rep"?"selected":"")+'>Class Rep</option><option value="class_assistant_rep" '+(u.role==="class_assistant_rep"?"selected":"")+'>Class Assistant Rep</option></select><button class="btn sm save-staff-role" data-uid="'+esc(u.uid)+'">Save role</button></div></article>').join(""):'<p class="muted">No members match this filter.</p>';
+        list.querySelectorAll(".save-staff-role").forEach(button=>button.addEventListener("click",async()=>{
+          const select=list.querySelector('.staff-role-choice[data-uid="'+button.dataset.uid+'"]');
+          if(!select)return;
+          if(!confirm("Change this member's role to "+select.value.replace(/_/g," ")+"?"))return;
+          button.disabled=true;button.textContent="Saving…";
+          try{const saved=await roleManagementRequest({action:"set-role",uid:button.dataset.uid,role:select.value});alert(saved.message);await loadStaffRoles();}
+          catch(error){alert(error.message);button.disabled=false;button.textContent="Save role";}
+        }));
+      };
+      render();
+      document.getElementById("staffRoleSearch")?.addEventListener("input",render);
+      document.getElementById("staffRoleFilter")?.addEventListener("change",render);
+    } catch(error){list.textContent="Could not load staff roles: "+error.message;}
   }
 
   function reportDate(value) {
@@ -973,6 +1018,10 @@
       loadProfileReports();
       loadUserReports();
       loadAccountModeration();
+      if(isSuperAdmin){
+        document.getElementById("roleManagementPanel")?.classList.remove("hidden");
+        loadStaffRoles();
+      }
     } catch (error) {
       console.error("LA2 admin role verification failed:", error);
       // Fail closed if role verification cannot be completed.
