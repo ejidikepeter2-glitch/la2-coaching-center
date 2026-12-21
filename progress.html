@@ -132,7 +132,7 @@ async function load(){
   results=results.filter(r=>releaseMap[r.examCode]);
   const p=await getDoc(doc(db,"students",user.uid));profile=p.exists()?p.data():{};
   plan=profile.studyPlan||{};
-  buildStats();await buildTopicStats();$("hello").textContent="Welcome back, "+(profile.fullName||user.displayName||"student");
+  buildStats();await buildTopicStats();$("hello").textContent="Welcome back, "+(profile.fullName||user.displayName||"student");$("hello").dataset.userUid=user.uid;
   renderOverview();renderTopicStats();renderSubjectChoices();
   if(plan.examDate)$("examDate").value=plan.examDate;
   if(plan.dailyMinutes)$("dailyMinutes").value=String(plan.dailyMinutes);
