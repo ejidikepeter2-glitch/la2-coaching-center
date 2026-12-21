@@ -61,12 +61,13 @@ export default async function handler(req, res) {
     }
 
     const token = (req.headers.authorization || "").startsWith("Bearer ") ? req.headers.authorization.slice(7) : "";
-    if (!token) return res.status(401).json({ error: "Please sign in as an LA2 tutor or admin." });
+    if (!token) return res.status(401).json({ error: "Please sign in with an LA2 administrator account." });
     const decoded = await auth.verifyIdToken(token);
     const actorSnap = await db.collection("users").doc(decoded.uid).get();
     const actorRole = clean(actorSnap.data()?.role).toLowerCase();
-    const isTutor = ["tutor", "admin"].includes(actorRole) || clean(decoded.email).toLowerCase() === ADMIN_EMAIL;
-    if (!isTutor) return res.status(403).json({ error: "Only LA2 tutors and admins can manage account restrictions." });
+    const isSuperAdmin = clean(decoded.email).toLowerCase() === ADMIN_EMAIL;
+    const isAdmin = isSuperAdmin || ["admin", "tutor"].includes(actorRole);
+    if (!isAdmin) return res.status(403).json({ error: "Only the Super Admin or an Admin can manage account restrictions." });
 
     if (action === "register-device") {
       const hash = clean(body.deviceKeyHash);
@@ -105,8 +106,10 @@ export default async function handler(req, res) {
     if (!targetSnap.exists) return res.status(404).json({ error: "The reported account could not be found." });
     const target = targetSnap.data() || {};
     const targetEmail = clean(target.email).toLowerCase();
-    if (targetEmail === ADMIN_EMAIL || ["tutor","admin"].includes(clean(target.role).toLowerCase())) {
-      return res.status(403).json({ error: "Tutor and admin accounts are protected from this action." });
+    const targetRole = clean(target.role).toLowerCase();
+    if (targetEmail === ADMIN_EMAIL || targetRole === "super_admin" ||
+        (["admin", "tutor"].includes(targetRole) && !isSuperAdmin)) {
+      return res.status(403).json({ error: "This administrator account is protected. Only the Super Admin can manage other administrator accounts." });
     }
     const restrictionRef = db.collection("accountRestrictions").doc(targetUid);
     const existing = await restrictionRef.get();
