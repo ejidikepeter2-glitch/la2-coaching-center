@@ -66,7 +66,7 @@ export default async function handler(req, res) {
     const actorSnap = await db.collection("users").doc(decoded.uid).get();
     const actorRole = clean(actorSnap.data()?.role).toLowerCase();
     const isSuperAdmin = clean(decoded.email).toLowerCase() === ADMIN_EMAIL;
-    const isAdmin = isSuperAdmin || ["admin", "tutor"].includes(actorRole);
+    const isAdmin = isSuperAdmin || actorRole === "admin";
     if (!isAdmin) return res.status(403).json({ error: "Only the Super Admin or an Admin can manage account restrictions." });
 
     if (action === "register-device") {
@@ -108,7 +108,7 @@ export default async function handler(req, res) {
     const targetEmail = clean(target.email).toLowerCase();
     const targetRole = clean(target.role).toLowerCase();
     if (targetEmail === ADMIN_EMAIL || targetRole === "super_admin" ||
-        (["admin", "tutor"].includes(targetRole) && !isSuperAdmin)) {
+        (targetRole === "admin" && !isSuperAdmin)) {
       return res.status(403).json({ error: "This administrator account is protected. Only the Super Admin can manage other administrator accounts." });
     }
     const restrictionRef = db.collection("accountRestrictions").doc(targetUid);
