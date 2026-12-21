@@ -20,7 +20,7 @@ service cloud.firestore {
         : "student";
     }
     function platformAdmin() {
-      return superAdmin() || userRole() == "admin" || userRole() == "tutor";
+      return superAdmin() || userRole() == "admin";
     }
     function moderator() {
       return platformAdmin() || userRole() == "moderator";
@@ -62,7 +62,7 @@ service cloud.firestore {
       allow read: if request.auth != null && (request.auth.uid == userId ||
         request.auth.token.email == "peterejidike53@gmail.com" ||
         (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ["tutor","admin","moderator"]));
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ["admin","moderator"]));
       allow create, update, delete: if false;
     }
     match /moderationActions/{actionId} {
