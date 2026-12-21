@@ -2,14 +2,14 @@
 // Firebase session and role in the background. Firestore rules and API
 // endpoints remain the authority for access to protected data and actions.
 
-const pageRequiresTutor =
-  (document.documentElement.dataset.requireRole || "").trim().toLowerCase() === "tutor";
+const requiredRole = (document.documentElement.dataset.requireRole || "").trim().toLowerCase();
+const pageRequiresTutor = requiredRole === "tutor" || requiredRole === "admin";
 
 // Tutor-only controls stay hidden until the verified role is known.
 const roleGuardStyle = document.createElement("style");
 roleGuardStyle.id = "la2-role-guard";
 roleGuardStyle.textContent =
-  'html:not([data-la2-auth-role="tutor"]):not([data-la2-auth-role="admin"]) [data-tutor-only="true"]{display:none!important}';
+  'html:not([data-la2-auth-role="super_admin"]):not([data-la2-auth-role="admin"]) [data-tutor-only="true"]{display:none!important} html:not([data-la2-auth-role="super_admin"]):not([data-la2-auth-role="admin"]):not([data-la2-auth-role="moderator"]) [data-moderator-only="true"]{display:none!important} html:not([data-la2-auth-role="super_admin"]):not([data-la2-auth-role="admin"]):not([data-la2-auth-role="moderator"]):not([data-la2-auth-role="class_rep"]):not([data-la2-auth-role="class_assistant_rep"]) [data-class-staff-only="true"]{display:none!important}';
 document.head.appendChild(roleGuardStyle);
 
 // Ordinary signed-in pages must not wait for Firebase's network modules or
@@ -35,63 +35,63 @@ const TUTOR_EMAILS = ["peterejidike53@gmail.com"];
 
 function isTutorRole(role) {
   const value = String(role || "").trim().toLowerCase();
-  return value === "tutor" || value === "admin";
+  return value === "super_admin" || value === "admin" || value === "tutor";
+}
+function isModeratorRole(role) {
+  return isTutorRole(role) || String(role || "").trim().toLowerCase() === "moderator";
+}
+function isClassStaffRole(role) {
+  return isModeratorRole(role) || ["class_rep","class_assistant_rep"].includes(String(role || "").trim().toLowerCase());
 }
 
 function applyRoleVisibility(role) {
   const normalized = String(role || "student").trim().toLowerCase();
   const tutorAllowed = isTutorRole(normalized);
-  document.documentElement.dataset.la2AuthRole = tutorAllowed
-    ? normalized
-    : "student";
+  document.documentElement.dataset.la2AuthRole = normalized;
 
   document.querySelectorAll('[data-tutor-only="true"]').forEach((element) => {
     element.style.display = tutorAllowed ? "" : "none";
+  });
+  document.querySelectorAll('[data-moderator-only="true"]').forEach((element) => {
+    element.style.display = isModeratorRole(normalized) ? "" : "none";
+  });
+  document.querySelectorAll('[data-class-staff-only="true"]').forEach((element) => {
+    element.style.display = isClassStaffRole(normalized) ? "" : "none";
   });
 }
 
 async function getVerifiedRole(user, db, firestore) {
   const email = String(user.email || "").trim().toLowerCase();
-  const whitelistedTutor = TUTOR_EMAILS.some(
-    (candidate) => candidate.toLowerCase() === email
-  );
+  const isOwner = TUTOR_EMAILS.some(candidate => candidate.toLowerCase() === email);
   const userRef = firestore.doc(db, "users", user.uid);
-
+  const desiredOwnerRole = "super_admin";
   try {
     const snapshot = await firestore.getDoc(userRef);
-
-    if (snapshot.exists()) {
-      const data = snapshot.data() || {};
-      const dbRole = String(data.role || "student").trim().toLowerCase();
-
-      if (whitelistedTutor && !isTutorRole(dbRole)) {
-        await firestore.setDoc(
-          userRef,
-          { role: "tutor", email: user.email || "" },
-          { merge: true }
-        );
-        return "tutor";
+    if (isOwner) {
+      if (snapshot.exists()) {
+        if (String(snapshot.data()?.role || "").toLowerCase() !== desiredOwnerRole) {
+          await firestore.setDoc(userRef,{role:desiredOwnerRole,email:user.email||""},{merge:true});
+        }
+      } else {
+        await firestore.setDoc(userRef,{
+          uid:user.uid,email:user.email||"",displayName:user.displayName||"",role:desiredOwnerRole,
+          createdAt:firestore.serverTimestamp()
+        });
       }
-
-      if (!whitelistedTutor && !isTutorRole(dbRole)) {
-        return "student";
-      }
-
-      return isTutorRole(dbRole) ? "tutor" : "student";
+      return desiredOwnerRole;
     }
-
-    const initialRole = whitelistedTutor ? "tutor" : "student";
-    await firestore.setDoc(userRef, {
-      uid: user.uid,
-      email: user.email || "",
-      displayName: user.displayName || "",
-      role: initialRole,
-      createdAt: firestore.serverTimestamp()
-    });
-    return initialRole;
-  } catch (error) {
-    console.error("LA2 role verification failed:", error);
-    return whitelistedTutor ? "tutor" : "student";
+    if (!snapshot.exists()) {
+      await firestore.setDoc(userRef,{
+        uid:user.uid,email:user.email||"",displayName:user.displayName||"",role:"student",
+        createdAt:firestore.serverTimestamp()
+      });
+      return "student";
+    }
+    const role=String(snapshot.data()?.role||"student").trim().toLowerCase();
+    return ["admin","moderator","class_rep","class_assistant_rep"].includes(role) ? role : "student";
+  } catch(error) {
+    console.error("LA2 role verification failed:",error);
+    return isOwner ? desiredOwnerRole : "student";
   }
 }
 
