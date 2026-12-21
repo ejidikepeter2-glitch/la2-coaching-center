@@ -763,6 +763,14 @@
           <p class="subtitle" id="liveInviteStatus" style="margin:7px 0 0;"></p>
         </div>
       </div>
+      <div id="classStaffNoticePanel" hidden style="margin-top:16px;padding:14px;border:1px solid var(--la2-line,rgba(120,140,130,.2));border-radius:16px;">
+        <strong>Class staff notice board</strong>
+        <p class="subtitle" style="margin:6px 0 10px">Class Reps and Assistant Reps can post a notice only to a class assigned to them.</p>
+        <label for="classNoticeClass">Assigned class</label><select id="classNoticeClass" class="join-input" style="width:100%;margin:6px 0 10px"><option value="">Choose an assigned class</option></select>
+        <label for="classNoticeMessage">Notice</label><textarea id="classNoticeMessage" maxlength="1000" rows="3" class="join-input" style="width:100%;margin:6px 0 10px" placeholder="Share a class reminder or important update"></textarea>
+        <button type="button" class="btn" id="postClassNoticeBtn">Post class notice</button>
+        <div id="classNoticeList" style="display:grid;gap:8px;margin-top:12px"></div>
+      </div>
       <div id="incomingLiveInvites" hidden aria-live="polite" style="margin-top:14px;padding:14px;border:1px solid var(--la2-line,rgba(120,140,130,.2));border-radius:16px;"></div>
     </section>
 
@@ -1047,6 +1055,29 @@ function renderRichMath(el, rawText, { allowHtml = false } = {}) {
     function safeText(value) {
       return String(value ?? "").replace(/[&<>\"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'\"':"&quot;"}[ch]));
     }
+    function fillClassNoticeOptions() {
+      const select=document.getElementById("classNoticeClass");
+      if(!select)return;
+      const options=allLessons.filter(item=>assignedClassIds.has(item.id)).map(item=>'<option value="'+safeText(item.id)+'">'+safeText(item.title||item.subject||"Class")+'</option>').join("");
+      select.innerHTML='<option value="">Choose an assigned class</option>'+options;
+    }
+    async function loadClassNotices() {
+      const classId=document.getElementById("classNoticeClass")?.value,list=document.getElementById("classNoticeList");
+      if(!classId||!list){if(list)list.innerHTML="";return;}
+      try{
+        const snap=await getDocs(query(collection(db,"classStaffNotices"),where("classId","==",classId)));
+        const items=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0)).slice(0,20);
+        list.innerHTML=items.length?items.map(item=>'<article style="padding:10px;border-radius:12px;background:var(--glass,rgba(255,255,255,.7))"><strong>'+safeText(item.authorName||"Class staff")+'</strong><p style="margin:5px 0 0;white-space:pre-wrap">'+safeText(item.message||"")+'</p></article>').join(""):'<p class="subtitle">No notices have been posted for this class.</p>';
+      }catch(error){list.textContent="Could not load class notices: "+error.message;}
+    }
+    document.getElementById("classNoticeClass")?.addEventListener("change",loadClassNotices);
+    document.getElementById("postClassNoticeBtn")?.addEventListener("click",async()=>{
+      const classId=document.getElementById("classNoticeClass")?.value,message=document.getElementById("classNoticeMessage")?.value.trim();
+      if(!classId||!assignedClassIds.has(classId)||!message||message.length>1000){alert("Choose one of your assigned classes and enter a notice (up to 1,000 characters).");return;}
+      const button=document.getElementById("postClassNoticeBtn");button.disabled=true;
+      try{await addDoc(collection(db,"classStaffNotices"),{classId,authorUid:signedInUser.uid,authorName:signedInUser.displayName||signedInUser.email||"Class staff",authorRole:classStaffRole,message,createdAt:serverTimestamp()});document.getElementById("classNoticeMessage").value="";await loadClassNotices();alert("Class notice posted.");}
+      catch(error){alert("Could not post class notice: "+error.message);}finally{button.disabled=false;}
+    });
     function fillTutorClassOptions() {
       if (!hostClassSelect) return;
       const previous = hostClassSelect.value;
@@ -1106,6 +1137,9 @@ function renderRichMath(el, rawText, { allowHtml = false } = {}) {
         isClassTutor = isPlatformClassAdmin || (role === "class_rep" && assignedClassIds.size > 0);
         tutorLiveControls.hidden = !isClassTutor;
         fillTutorClassOptions();
+        const noticePanel=document.getElementById("classStaffNoticePanel");
+        if(noticePanel)noticePanel.hidden=!(["class_rep","class_assistant_rep"].includes(role)&&assignedClassIds.size>0);
+        fillClassNoticeOptions();
         const inviteFromCallBtn = document.getElementById("inviteFromCallBtn");
         if (inviteFromCallBtn) inviteFromCallBtn.hidden = !isPlatformClassAdmin;
         if (isPlatformClassAdmin) watchOnlineMembers();
@@ -1750,6 +1784,7 @@ function renderRichMath(el, rawText, { allowHtml = false } = {}) {
 
         allLessons = items;
         fillTutorClassOptions();
+        fillClassNoticeOptions();
         tutorLiveStatus.textContent = allLessons.length
           ? `${allLessons.length} class${allLessons.length === 1 ? "" : "es"} available. Choose one to start.`
           : "No classes are available yet. Publish a class in Tutor Class Studio first.";
