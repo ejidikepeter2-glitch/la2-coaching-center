@@ -166,7 +166,7 @@ function syncShowcase(){
 }
 function paint(){
  const name=profile.displayName||me?.displayName||me?.email?.split("@")[0]||"LA2 member";
- $("profileName").textContent=name;$("profileEmail").textContent=me?.email||"";
+ $("profileName").textContent=name;$("profileName").dataset.userUid=targetUid||me?.uid||"";$("profileEmail").textContent=me?.email||"";
  $("displayName").value=name;$("username").value=profile.username||"";
  $("photoURL").value=profile.photoURL||me?.photoURL||"";$("bio").value=profile.bio||"";
  $("school").value=profile.school||"";$("classLevel").value=profile.classLevel||"";
