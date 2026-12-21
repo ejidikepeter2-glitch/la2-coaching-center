@@ -1091,7 +1091,7 @@ function renderRichMath(el, rawText, { allowHtml = false } = {}) {
       try {
         const profile = await getDoc(doc(db, "users", user.uid));
         const role = profile.exists() ? String(profile.data().role || "student").toLowerCase() : "student";
-        isClassTutor = ["super_admin","admin","moderator"].includes(role);
+        isClassTutor = ["super_admin","admin"].includes(role);
         tutorLiveControls.hidden = !isClassTutor;
         const inviteFromCallBtn = document.getElementById("inviteFromCallBtn");
         if (inviteFromCallBtn) inviteFromCallBtn.hidden = !isClassTutor;
