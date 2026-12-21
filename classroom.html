@@ -1019,6 +1019,9 @@ function renderRichMath(el, rawText, { allowHtml = false } = {}) {
 
     let signedInUser = null;
     let isClassTutor = false;
+    let isPlatformClassAdmin = false;
+    let assignedClassIds = new Set();
+    let classStaffRole = "student";
     let liveClassesUnsubscribe = null;
     let myLiveClassId = "";
     let currentLiveClassId = "";
@@ -1047,12 +1050,14 @@ function renderRichMath(el, rawText, { allowHtml = false } = {}) {
     function fillTutorClassOptions() {
       if (!hostClassSelect) return;
       const previous = hostClassSelect.value;
-      const options = allLessons.map(item =>
+      const eligibleClasses = isPlatformClassAdmin ? allLessons : allLessons.filter(item => assignedClassIds.has(item.id));
+      const options = eligibleClasses.map(item =>
         `<option value="${safeText(item.id)}">${safeText(item.title || item.name || item.subject || "Untitled class")}</option>`
       ).join("");
       hostClassSelect.innerHTML = '<option value="">Choose a class</option>' +
         (options || '<option value="" disabled>No classes found — publish a class first</option>');
-      if (previous && allLessons.some(item => item.id === previous)) hostClassSelect.value = previous;
+      if (previous && eligibleClasses.some(item => item.id === previous)) hostClassSelect.value = previous;
+      if (!isPlatformClassAdmin && !eligibleClasses.length && tutorLiveStatus) tutorLiveStatus.textContent = "No class has been assigned to your Class Rep account yet. Ask the Super Admin to assign your class.";
     }
     function renderLiveClasses(snapshot) {
       const active = snapshot.docs.map(item => ({id:item.id,...item.data()}))
@@ -1091,11 +1096,19 @@ function renderRichMath(el, rawText, { allowHtml = false } = {}) {
       try {
         const profile = await getDoc(doc(db, "users", user.uid));
         const role = profile.exists() ? String(profile.data().role || "student").toLowerCase() : "student";
-        isClassTutor = ["super_admin","admin"].includes(role);
+        classStaffRole = role;
+        isPlatformClassAdmin = ["super_admin","admin"].includes(role);
+        assignedClassIds = new Set();
+        if (["class_rep","class_assistant_rep"].includes(role)) {
+          const assignmentSnap = await getDocs(query(collection(db, "classStaffAssignments"), where("userUid", "==", user.uid)));
+          assignmentSnap.docs.forEach(item => { const data=item.data(); if(data.classId) assignedClassIds.add(data.classId); });
+        }
+        isClassTutor = isPlatformClassAdmin || (role === "class_rep" && assignedClassIds.size > 0);
         tutorLiveControls.hidden = !isClassTutor;
+        fillTutorClassOptions();
         const inviteFromCallBtn = document.getElementById("inviteFromCallBtn");
-        if (inviteFromCallBtn) inviteFromCallBtn.hidden = !isClassTutor;
-        if (isClassTutor) watchOnlineMembers();
+        if (inviteFromCallBtn) inviteFromCallBtn.hidden = !isPlatformClassAdmin;
+        if (isPlatformClassAdmin) watchOnlineMembers();
       } catch (error) { console.warn("Unable to verify live-class role:", error); }
       incomingInvitesUnsubscribe = onSnapshot(query(collection(db, "liveClassInvites"), where("recipientUid", "==", user.uid)), renderIncomingLiveInvites, error => console.warn("Live class invitations unavailable:", error));
       if (isClassTutor) outgoingInvitesUnsubscribe = onSnapshot(query(collection(db, "liveClassInvites"), where("hostUid", "==", user.uid)), snapshot => {
