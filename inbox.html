@@ -559,6 +559,11 @@ function groupMessageAvatar(uid,thread){
  const profile=groupProfileCache[uid]||{},name=profile.displayName||thread?.participantNames?.[uid]||(uid===me.uid?(me.displayName||"You"):"LA2 student"),photo=profile.profileVisible===false?"":(profile.photoURL||"");
  return '<span class="group-message-avatar">'+(photo?'<img src="'+safe(photo)+'" alt="'+safe(name)+'">':safe(name.trim().slice(0,2).toUpperCase()||"LA"))+'</span>';
 }
+function groupRoleBadgeHtml(uid){
+ const role=String(groupProfileCache[uid]?.role||"").toLowerCase();
+ const labels={super_admin:"SUPER ADMIN",admin:"ADMIN",moderator:"MODERATOR",class_rep:"CLASS REP",class_assistant_rep:"ASSISTANT REP"};
+ return labels[role]?'<span class="la2-role-badge" data-role="'+safe(role)+'">'+labels[role]+'</span>':"";
+}
 function loadGroupMessageProfiles(arr,threadId){
  const ids=[...new Set(arr.filter(m=>m.senderUid&&!m.aiGenerated&&!m.systemMessage).map(m=>m.senderUid))].filter(uid=>!Object.prototype.hasOwnProperty.call(groupProfileCache,uid));
  if(!ids.length)return;
@@ -582,7 +587,7 @@ function renderConversationMessages(arr,keepPosition=false,skipProfileLoad=false
   const actions=!m.callEvent&&!deleted?'<div class="message-actions"><button type="button" data-share-message="'+safe(m.id)+'">Share</button><button type="button" data-message-delete-menu="'+safe(m.id)+'">Delete</button></div>':'';
   const editButton=!deleted&&m.senderUid===me.uid&&!m.aiGenerated&&!m.audioBase64&&!m.mediaUrl&&!m.systemMessage?'<button class="message-edit" type="button" data-edit-message="'+safe(m.id)+'">Edit</button>':'';
   const bubble='<div class="bubble '+(m.aiGenerated?'chat-ai-bubble ':'')+(m.senderUid===me.uid?'mine':'')+'">'+(m.aiGenerated?'<div class="ai-tag">✦ LA2 AI</div>':'')+displayedContent+(m.editedAt&&!deleted?'<span class="edited-label">edited</span>':'')+actions+editButton+'<div class="stamp">'+safe(m.aiGenerated?'AI Tutor':m.senderUid===me.uid?'You':m.senderName)+' · '+safe(fmt(m.createdAt))+(deleted?'':' '+messageTicksHtml(m))+'</div></div>';
-  if(isGroup&&!m.aiGenerated&&m.senderUid){const mine=m.senderUid===me.uid,name=(groupProfileCache[m.senderUid]?.displayName||m.senderName||(mine?"You":"LA2 student"));return '<div class="group-message-row '+(mine?'mine':'')+'">'+(mine?'':groupMessageAvatar(m.senderUid,thread))+'<div class="group-message-body"><span class="group-message-name">'+safe(name)+'</span>'+bubble+'</div>'+(mine?groupMessageAvatar(m.senderUid,thread):'')+'</div>';}
+  if(isGroup&&!m.aiGenerated&&m.senderUid){const mine=m.senderUid===me.uid,name=(groupProfileCache[m.senderUid]?.displayName||m.senderName||(mine?"You":"LA2 student"));return '<div class="group-message-row '+(mine?'mine':'')+'">'+(mine?'':groupMessageAvatar(m.senderUid,thread))+'<div class="group-message-body"><span class="group-message-name">'+safe(name)+groupRoleBadgeHtml(m.senderUid)+'</span>'+bubble+'</div>'+(mine?groupMessageAvatar(m.senderUid,thread):'')+'</div>';}
   if(m.aiGenerated)return '<div class="ai-message-row"><span class="ai-message-avatar" aria-label="LA2 AI profile">✦</span>'+bubble+'</div>';
   if(m.senderUid)return bubble;
   return bubble;
