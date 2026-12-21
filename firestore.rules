@@ -38,7 +38,7 @@ service cloud.firestore {
       allow read: if self(userId) || platformAdmin();
       // New accounts can only create themselves as students. Staff roles are assigned by the owner-only role API.
       allow create: if self(userId) &&
-        (!("role" in request.resource.data) || request.resource.data.role == "student") &&
+        (!("role" in request.resource.data) || request.resource.data.role == "student" || (superAdmin() && request.resource.data.role == "super_admin")) &&
         !("deviceKeyHashes" in request.resource.data) &&
         !("deviceRegisteredAt" in request.resource.data);
       // Only Super Admin may change role. Admins may manage ordinary account fields, never role/device security fields.
