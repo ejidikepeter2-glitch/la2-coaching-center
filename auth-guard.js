@@ -271,6 +271,24 @@ async function startLA2PageGuard() {
         return;
       }
 
+      try { await user.reload(); } catch (verificationRefreshError) { console.warn("Could not refresh email verification state:", verificationRefreshError); }
+      if (user.email && user.emailVerified !== true) {
+        try {
+          const activationProfile = await firestore.getDoc(firestore.doc(db, "publicProfiles", user.uid));
+          if ((activationProfile.exists() && activationProfile.data().activationRequired === true) || sessionStorage.getItem("la2_signup_activation_pending") === "1") {
+            sessionStorage.setItem("la2_verification_message", "Email activation is required before opening LA2. Check your inbox for the verification link, then sign in again.");
+            await signOut(auth).catch(() => {});
+            window.location.replace("login.html?verify=1");
+            return;
+          }
+        } catch (activationCheckError) {
+          console.error("LA2 activation requirement check failed:", activationCheckError);
+          await signOut(auth).catch(() => {});
+          window.location.replace("login.html?verify=1");
+          return;
+        }
+      }
+
       try {
         const restrictionRef = firestore.doc(db, "accountRestrictions", user.uid);
         const restrictionSnap = await firestore.getDoc(restrictionRef);

@@ -388,7 +388,7 @@
       <button type="button" class="tab" id="signupTab">Create Account</button>
     </div>
 
-    <div class="msg" id="feedbackBox"></div>
+    <div class="msg" id="feedbackBox"></div><button type="button" id="resendVerificationBtn" class="secondary-btn" hidden style="margin:10px 0">Resend activation email</button>
 
     <form id="authForm">
       <div id="nameWrap" style="display: none;">
@@ -430,7 +430,7 @@
 
   <script type="module">
     import { auth, db } from "./firebase-config.js";
-    import { doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+    import { doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
     import {
       onAuthStateChanged,
       signInWithEmailAndPassword,
@@ -505,10 +505,35 @@
     }
     async function goToApp(user = auth.currentUser) {
       if (isRedirecting) return;
-      if (user && !(await checkAccountModeration(user.email,user))) return;
+      if (!user) return false;
+      try { await user.reload(); } catch (refreshError) { console.warn("Could not refresh account verification status:", refreshError); }
+      if (user.email && user.emailVerified !== true) {
+        let activationRequired = false;
+        try {
+          const activationProfile = await getDoc(doc(db, "publicProfiles", user.uid));
+          activationRequired = (activationProfile.exists() && activationProfile.data().activationRequired === true) || sessionStorage.getItem("la2_signup_activation_pending") === "1";
+          if (!activationProfile.exists() && (user.providerData || []).some(provider => provider.providerId === "google.com")) {
+            await setDoc(doc(db, "publicProfiles", user.uid), { uid:user.uid, displayName:user.displayName||user.email.split("@")[0], role:"student", profileVisible:true, showOnlineStatus:false, allowFriendRequests:true, activationRequired:true, updatedAt:serverTimestamp() }, { merge:true });
+            activationRequired = true;
+          }
+        } catch (activationLookupError) { console.warn("Could not check activation requirement:", activationLookupError); }
+        if (activationRequired) {
+          const lastSent = Number(sessionStorage.getItem("la2_verify_sent_at") || 0);
+          if (Date.now() - lastSent >= 60000) {
+            try { await sendEmailVerification(user); sessionStorage.setItem("la2_verify_sent_at", String(Date.now())); }
+            catch (verificationError) { console.warn("Activation email send failed:", verificationError); }
+          }
+          showMessage("Your LA2 account is not activated yet. Open the verification link sent to " + user.email + ", then return and sign in again.");
+          document.getElementById("resendVerificationBtn").hidden = false;
+          return false;
+        }
+      }
+      sessionStorage.removeItem("la2_signup_activation_pending");
+      if (!(await checkAccountModeration(user.email,user))) return false;
       isRedirecting = true;
       sessionStorage.removeItem("la2_auth_next");
       window.location.replace("/" + safeNext);
+      return true;
     }
 
     function showMessage(text, isSuccess = false) {
@@ -525,6 +550,23 @@
       sessionStorage.removeItem("la2_account_restriction_message");
       showMessage(pendingRestrictionMessage);
     }
+    const pendingVerificationMessage = sessionStorage.getItem("la2_verification_message");
+    if (pendingVerificationMessage) {
+      sessionStorage.removeItem("la2_verification_message");
+      showMessage(pendingVerificationMessage);
+    }
+
+    document.getElementById("resendVerificationBtn").addEventListener("click", async () => {
+      const user = auth.currentUser;
+      if (!user) { showMessage("Sign in again to resend your activation email."); return; }
+      const sentAt = Number(sessionStorage.getItem("la2_verify_sent_at") || 0);
+      if (Date.now() - sentAt < 60000) { showMessage("Please wait one minute before requesting another activation email."); return; }
+      const button = document.getElementById("resendVerificationBtn");
+      button.disabled = true;
+      try { await sendEmailVerification(user); sessionStorage.setItem("la2_verify_sent_at", String(Date.now())); showMessage("Activation email sent. Check your inbox and spam folder.", true); }
+      catch (error) { showMessage("Could not send activation email: " + (error.message || error).replace("Firebase: ", "")); }
+      finally { button.disabled = false; }
+    });
 
     function resetGoogleButton() {
       const labelSpan = googleBtn.querySelector("span");
@@ -647,11 +689,12 @@
           if (password !== confirmPassword) throw new Error("Your passwords do not match.");
           if (!acceptTermsInput.checked) throw new Error("Please confirm the student account agreement before continuing.");
           await checkAccountModeration(email);
+          sessionStorage.setItem("la2_signup_activation_pending", "1");
           const cred = await createUserWithEmailAndPassword(auth, email, password);
           await updateProfile(cred.user, { displayName: name });
-          const profileData = {uid:cred.user.uid,displayName:name,role:"student",school:schoolNameInput.value.trim(),classLevel:classLevelInput.value.trim(),subjects:subjectInterestsInput.value.split(",").map(x=>x.trim()).filter(Boolean).slice(0,12),profileVisible:true,showOnlineStatus:false,allowFriendRequests:true,photoURL:"",updatedAt:serverTimestamp()};
+          const profileData = {uid:cred.user.uid,displayName:name,role:"student",activationRequired:true,school:schoolNameInput.value.trim(),classLevel:classLevelInput.value.trim(),subjects:subjectInterestsInput.value.split(",").map(x=>x.trim()).filter(Boolean).slice(0,12),profileVisible:true,showOnlineStatus:false,allowFriendRequests:true,photoURL:"",updatedAt:serverTimestamp()};
           try { await setDoc(doc(db,"publicProfiles",cred.user.uid),profileData); } catch(profileError) { console.warn("Student details can be completed later in My Profile:",profileError.message); }
-          try { await sendEmailVerification(cred.user); } catch(verifyError) { console.warn("Verification email could not be sent yet:",verifyError.message); }
+          await sendEmailVerification(cred.user); sessionStorage.setItem("la2_verify_sent_at", String(Date.now()));
         } else {
           if (!(await checkAccountModeration(email))) throw new Error("This account or device is currently restricted.");
           const credential = await signInWithEmailAndPassword(auth, email, password);
