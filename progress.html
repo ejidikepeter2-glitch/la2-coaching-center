@@ -172,6 +172,19 @@ function scheduleReminder(){
  const delay=when-now;if(delay>2147480000)return;
  setTimeout(()=>{try{new Notification("LA2 study reminder",{body:"Time for your planned revision. Open LA2 Coaching Center to continue."});}catch(e){console.warn("Notification unavailable",e);}},delay);
 }
-onAuthStateChanged(auth,async u=>{if(!u){location.replace("login.html?next=progress.html");return;}user=u;await load();scheduleReminder();});
+async function decorateProgressRoleBadge(uid){
+ try{
+  const snap=await getDoc(doc(db,"publicProfiles",uid));
+  const role=String(snap.data()?.role||"student").toLowerCase();
+  const labels={super_admin:"SUPER ADMIN",admin:"ADMIN",moderator:"MODERATOR",class_rep:"CLASS REP",class_assistant_rep:"ASSISTANT REP"};
+  const label=labels[role];if(!label)return;
+  const heading=$("hello");if(!heading||heading.querySelector(".la2-role-badge"))return;
+  const badge=document.createElement("span");badge.className="la2-role-badge";badge.dataset.role=role;badge.textContent=label;
+  badge.style.cssText="display:inline-flex;vertical-align:middle;margin-inline-start:7px;padding:3px 7px;border-radius:999px;font-size:10px;line-height:1.4;font-weight:800;background:#e8f1ff;color:#174ea6;border:1px solid #c8dcff";
+  if(role==="super_admin"){badge.style.background="#fff0c2";badge.style.color="#754b00";badge.style.borderColor="#f0d27b";}
+  heading.appendChild(badge);
+ }catch(error){console.warn("LA2 progress role badge skipped:",error?.message||error);}
+}
+onAuthStateChanged(auth,async u=>{if(!u){location.replace("login.html?next=progress.html");return;}user=u;await load();await decorateProgressRoleBadge(u.uid);scheduleReminder();});
 </script>  <script defer src="./theme.js"></script>
 </body></html>
