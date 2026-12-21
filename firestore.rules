@@ -79,6 +79,10 @@ service cloud.firestore {
       allow read: if moderator();
       allow create, update, delete: if false;
     }
+    match /userWarnings/{userId}/items/{warningId} {
+      allow read: if signedIn() && (request.auth.uid == userId || moderator());
+      allow create, update, delete: if false;
+    }
 
     match /usernameClaims/{username} {
       allow read: if signedIn();
@@ -152,11 +156,11 @@ service cloud.firestore {
 
     // Live-class invitations are separate from private Inbox call sessions.
     match /liveClassInvites/{inviteId} {
-      allow create: if (platformAdmin() || assignedClassRep(request.resource.data.classId)) &&
+      allow create: if request.resource.data.classId is string &&
+        (platformAdmin() || assignedClassRep(request.resource.data.classId)) &&
         request.resource.data.hostUid == request.auth.uid &&
         request.resource.data.recipientUid is string &&
         request.resource.data.recipientUid != request.auth.uid &&
-        request.resource.data.classId is string &&
         request.resource.data.channel is string &&
         request.resource.data.status == "pending" &&
         request.resource.data.keys().hasOnly(["hostUid","hostName","recipientUid","classId","classTitle","channel","status","createdAt"]);
