@@ -28,10 +28,7 @@ service cloud.firestore {
     function classStaff() {
       return moderator() || userRole() in ["class_rep", "class_assistant_rep"];
     }
-    // Compatibility helper for existing staff-only platform features.
-    // New role assignments must use super_admin/admin/moderator/class_rep/class_assistant_rep.
-    function tutor() { return platformAdmin(); }
-    function admin() { return platformAdmin(); }
+    // New role assignments use super_admin/admin/moderator/class_rep/class_assistant_rep.
     function self(uid) { return signedIn() && request.auth.uid == uid; }
 
     match /users/{userId} {
@@ -89,11 +86,11 @@ service cloud.firestore {
         request.resource.data.uid == request.auth.uid &&
         request.resource.data.role == resource.data.role &&
         request.resource.data.keys().hasOnly(["uid","displayName","role","photoURL","photoPublicId","updatedAt","bio","school","classLevel","subjects","profileVisible","showOnlineStatus","allowFriendRequests","isOnline","lastSeenAt","username"]);
-      allow delete: if self(userId) || tutor();
+      allow delete: if self(userId) || platformAdmin();
     }
 
     match /students/{studentId} {
-      allow read, write: if self(studentId) || tutor();
+      allow read, write: if self(studentId) || platformAdmin();
     }
 
     match /testimonials/{testimonialId} {
@@ -420,7 +417,7 @@ service cloud.firestore {
       allow delete: if platformAdmin();
     }
 
-    // Per-user notification records. Only the owner and tutors/admins can access.
+    // Per-user notification records. Only the owner, administrators and authorized moderators can access.
     match /notifications/{notificationId} {
       allow read: if signedIn() && (resource.data.uid == request.auth.uid || moderator());
       allow create: if platformAdmin() || (signedIn() && request.resource.data.uid == request.auth.uid);
@@ -429,7 +426,7 @@ service cloud.firestore {
     // LA2 Past Questions: separate from the existing live CBT question collections.
     match /pastQuestions/{questionId} {
       allow read: if signedIn();
-      allow create: if tutor() &&
+      allow create: if platformAdmin() &&
         request.resource.data.keys().hasOnly(["exam","subject","year","topic","questionText","options","diagramUrl","coverUrl","sourceFile","sourcePage","sourceType","permissionStatus","published","createdBy","createdAt"]) &&
         (!("coverUrl" in request.resource.data) || (request.resource.data.coverUrl is string && request.resource.data.coverUrl.size() <= 160000)) &&
         request.resource.data.exam in ["JAMB","WAEC","NECO"] &&
@@ -448,15 +445,15 @@ service cloud.firestore {
         request.resource.data.published == true &&
         request.resource.data.createdBy == request.auth.uid &&
         request.resource.data.permissionStatus == "permission-confirmed";
-      allow update, delete: if tutor();
+      allow update, delete: if platformAdmin();
     }
     match /pastQuestionAnswers/{questionId} {
       allow read: if signedIn();
-      allow create: if tutor() &&
+      allow create: if platformAdmin() &&
         request.resource.data.keys().hasOnly(["correctOption","explanation","createdBy","createdAt"]) &&
         request.resource.data.correctOption in ["A","B","C","D","E"] &&
         request.resource.data.createdBy == request.auth.uid;
-      allow update, delete: if tutor();
+      allow update, delete: if platformAdmin();
     }
   }
 }
