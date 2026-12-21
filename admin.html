@@ -339,7 +339,7 @@
     <div style="width:58px;height:58px;margin:0 auto 14px;border-radius:18px;display:grid;place-items:center;background:var(--emerald-soft);color:var(--emerald-dark);">
       <svg class="icon" style="width:28px;height:28px;" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
     </div>
-    <h2 style="margin:0 0 8px;">LA2 Tutor Admin</h2>
+    <h2 style="margin:0 0 8px;">LA2 Administration</h2>
     <p style="color:var(--muted);line-height:1.6;max-width:390px;margin:0 auto 18px;">Sign in with your existing LA2 account to open the admin dashboard. A separate admin password form is no longer needed.</p>
     <a class="btn" href="login.html?next=admin.html" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none;min-width:220px;">Continue to LA2 Sign In</a>
     <div id="loginMsg" class="msg err" aria-live="polite"></div>
@@ -351,7 +351,7 @@
       <div>
         <div class="section-head" style="margin-bottom: 3px;">
           <svg class="icon" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
-          <span>JAMB CBT Tutor Control Studio</span>
+          <span>LA2 Administration Control Studio</span>
         </div>
         <small id="userLabel" style="color: var(--muted);"></small>
       </div>
@@ -942,20 +942,20 @@
 
     try {
       const email = String(user.email || "").trim().toLowerCase();
-      const isWhitelistedTutor = email === "peterejidike53@gmail.com";
+      const isSuperAdmin = email === "peterejidike53@gmail.com";
       const userSnapshot = await getDoc(doc(db, "users", user.uid));
       const accountRole = userSnapshot.exists()
         ? String(userSnapshot.data()?.role || "student").trim().toLowerCase()
         : "student";
       const hasTutorAccess =
-        isWhitelistedTutor || accountRole === "tutor" || accountRole === "admin";
+        isSuperAdmin || accountRole === "admin";
 
       if (!hasTutorAccess) {
         window.location.replace("index.html");
         return;
       }
 
-      document.getElementById("userLabel").textContent = "Tutor Account: " + (user.email || "Verified tutor");
+      document.getElementById("userLabel").textContent = (isSuperAdmin ? "Super Admin: " : "Admin: ") + (user.email || "Verified administrator");
       panelBox.classList.remove("hidden");
       initAdminWorkspace();
       initMainExamAndSync();
