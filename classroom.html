@@ -756,7 +756,7 @@
           <button type="button" class="btn soft" id="endLiveClassBtn" hidden>End my live class</button>
         </div>
         <p class="subtitle" id="tutorLiveStatus" style="margin:8px 0 0;">Only tutors can start or end a live class.</p>
-        <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--la2-line,rgba(120,140,130,.2));">
+        <div id="liveInviteStaffPanel" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--la2-line,rgba(120,140,130,.2));">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><strong>Invite online students</strong><span class="subtitle" id="onlineMembersCount">Checking availability…</span></div>
           <div id="onlineMembersList" style="display:grid;gap:8px;margin-top:10px;"><p class="subtitle">Online students who allow their status to be shown will appear here.</p></div>
           <button type="button" class="btn" id="sendLiveInvitesBtn" style="margin-top:10px;" disabled>Invite selected students</button>
@@ -1142,6 +1142,8 @@ function renderRichMath(el, rawText, { allowHtml = false } = {}) {
         fillClassNoticeOptions();
         const inviteFromCallBtn = document.getElementById("inviteFromCallBtn");
         if (inviteFromCallBtn) inviteFromCallBtn.hidden = !isPlatformClassAdmin;
+        const liveInviteStaffPanel=document.getElementById("liveInviteStaffPanel");
+        if(liveInviteStaffPanel)liveInviteStaffPanel.hidden=!isPlatformClassAdmin;
         if (isPlatformClassAdmin) watchOnlineMembers();
       } catch (error) { console.warn("Unable to verify live-class role:", error); }
       incomingInvitesUnsubscribe = onSnapshot(query(collection(db, "liveClassInvites"), where("recipientUid", "==", user.uid)), renderIncomingLiveInvites, error => console.warn("Live class invitations unavailable:", error));
