@@ -62,7 +62,7 @@ service cloud.firestore {
       allow read: if request.auth != null && (request.auth.uid == userId ||
         request.auth.token.email == "peterejidike53@gmail.com" ||
         (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ["tutor","admin"]));
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ["tutor","admin","moderator"]));
       allow create, update, delete: if false;
     }
     match /moderationActions/{actionId} {
@@ -83,7 +83,7 @@ service cloud.firestore {
       allow read: if signedIn();
       allow create: if self(userId) &&
         request.resource.data.uid == request.auth.uid &&
-        (!("role" in request.resource.data) || request.resource.data.role == "student" || tutor()) &&
+        (!("role" in request.resource.data) || request.resource.data.role == "student" || request.resource.data.role == userRole()) &&
         request.resource.data.keys().hasOnly(["uid","displayName","role","photoURL","photoPublicId","updatedAt","bio","school","classLevel","subjects","profileVisible","showOnlineStatus","allowFriendRequests","isOnline","lastSeenAt","username"]);
       allow update: if self(userId) &&
         request.resource.data.uid == request.auth.uid &&
