@@ -60,7 +60,7 @@ export default async function handler(req, res) {
     }
 
     if (action === "create-tournament") {
-      if (!isOwner) return res.status(403).json({ error: "Only the LA2 Super Admin can officially host a tournament." });
+      if (!isAdmin) return res.status(403).json({ error: "Only the LA2 Super Admin or an Admin can officially host a tournament." });
       const title = clean(body.title, 100);
       const teamLimit = Number(body.teamLimit);
       const registrationOpensAt = new Date(body.registrationOpensAt);
@@ -182,7 +182,7 @@ export default async function handler(req, res) {
     }
 
     if (action === "approve-team") {
-      if (!isOwner) return res.status(403).json({ error: "Only the Super Admin can approve tournament teams." });
+      if (!isAdmin) return res.status(403).json({ error: "Only the Super Admin or an Admin can approve tournament teams." });
       if (!teamId || !["approve", "reject"].includes(body.decision)) return res.status(400).json({ error: "Choose a team and approval decision." });
       const ref = db.collection("tournamentTeams").doc(teamId), snap = await ref.get();
       if (!snap.exists || snap.data().status !== "pending_approval") return res.status(404).json({ error: "Pending team not found." });
