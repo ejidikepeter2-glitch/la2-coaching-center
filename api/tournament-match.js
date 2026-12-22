@@ -518,7 +518,7 @@ export default async function handler(req, res) {
       if (!matchRef) fail(400,"Choose a match.");
       const [events,matchSnap]=await Promise.all([matchRef.collection("securityEvents").orderBy("createdAt","desc").limit(100).get(),matchRef.get()]);
       if(!matchSnap.exists) fail(404,"Match not found.");
-      return res.status(200).json({events:events.docs.map(d=>({id:d.id,...d.data(),createdAt:d.data().createdAt?.toDate?.().toISOString?.()||null})),matchStatus:matchSnap.data().status});
+      return res.status(200).json({events:await Promise.all(events.docs.map(async d=>({id:d.id,...d.data(),playerName:await getProfileName(db,d.data().uid),createdAt:d.data().createdAt?.toDate?.().toISOString?.()||null}))),matchStatus:matchSnap.data().status});
     }
 
     return res.status(400).json({error:"Unknown tournament match action."});
