@@ -24,6 +24,7 @@
       <div><label for="knockoutTime" class="muted">Shared knockout round start time</label><input id="knockoutTime" class="input" type="datetime-local"><select id="knockoutStage" class="input"><option value="round_of_16">Round of 16</option><option value="quarter_final">Quarter-finals</option><option value="semi_final">Semi-finals</option><option value="grand_final">Grand final</option></select><button id="scheduleKnockout" class="btn">Schedule selected round</button><button id="startKnockoutRound" class="btn alt">Start this knockout round together</button></div><div style="margin-top:10px"><button id="startGroupRound" class="btn alt">Start selected group round together</button></div>
     </div>
   </section>
+  <section id="questionAdmin" class="panel hide"><h2>Approve tournament questions</h2><p class="muted">Only questions with a valid answer key can be approved. Approved question text and answer keys are copied into server-only tournament collections; existing Past Questions permissions are not changed.</p><div class="grid"><div><label class="muted" for="questionSubject">Filter by subject (optional)</label><input id="questionSubject" class="input" placeholder="e.g. Mathematics"></div><div class="actions" style="align-items:end"><button id="loadQuestions" class="btn alt">Load candidates</button><button id="approveQuestions" class="btn">Approve selected</button></div></div><div id="questionCandidates" class="muted">Load questions to review.</div></section>
   <section class="panel"><div class="row"><h2>Group standings</h2><span class="tag">Win 3 · Draw 1 · Loss 0</span></div><div id="standings" class="muted">Select a tournament.</div></section><section class="panel"><div class="row"><h2>All fixtures</h2><span class="tag" id="matchCount">0 matches</span></div><div id="matches" class="muted">Select a tournament.</div><div id="advancePanel" class="hide" style="border-top:1px solid var(--line);padding-top:14px;margin-top:14px"><p class="muted">Advance after every match in the current round is complete.</p><button id="advance" class="btn">Advance tournament round</button></div></section>
 </main>
 <script type="module">
@@ -38,6 +39,7 @@ async function load(){
   data=await api("/api/tournament",{action:"list"});
   isAdmin=Array.isArray(data.pendingTeams);
   $("admin").classList.toggle("hide",!isAdmin);
+  $("questionAdmin").classList.toggle("hide",!isAdmin);
   const old=$("tournament").value;
   $("tournament").innerHTML=(data.tournaments||[]).map(t=>'<option value="'+esc(t.id)+'">'+esc(t.title)+'</option>').join("")||'<option value="">No tournaments</option>';
   if((data.tournaments||[]).some(t=>t.id===old))$("tournament").value=old;
@@ -64,6 +66,9 @@ async function loadMatches(){
   }).join(""):'<div class="muted">No fixtures yet. The Super Admin/Admin can generate group fixtures after all teams are approved.</div>';
  }catch(e){msg(e.message,true);}
 }
+let questionCandidates=[];
+$("loadQuestions").addEventListener("click",async()=>{try{const d=await api("/api/tournament-match",{action:"question-candidates",subject:$("questionSubject").value});questionCandidates=d.questions||[];$("questionCandidates").innerHTML=questionCandidates.length?questionCandidates.map(q=>'<label class="match"><span><input type="checkbox" class="questionPick" value="'+esc(q.id)+'" '+(!q.hasAnswerKey||q.approved?'disabled':'')+'> <b>'+esc(q.subject)+' · '+esc(q.year)+'</b></span><span class="muted">'+esc(q.questionText)+'</span><span class="tag">'+(q.approved?'Already approved':q.hasAnswerKey?'Answer key available':'Missing answer key')+'</span></label>').join(""):'No published questions found for this filter.';msg(questionCandidates.length+" candidates loaded.");}catch(e){msg(e.message,true);}});
+$("approveQuestions").addEventListener("click",async()=>{const ids=[...document.querySelectorAll(".questionPick:checked")].map(x=>x.value);if(!ids.length){msg("Select questions that have answer keys first.",true);return;}try{const d=await api("/api/tournament-match",{action:"approve-questions",questionIds:ids});msg(d.message);await $("loadQuestions").click();}catch(e){msg(e.message,true);}});
 $("tournament").addEventListener("change",loadMatches);$("refresh").addEventListener("click",load);
 $("generate").addEventListener("click",async()=>{if(!confirm("Generate the official group draw and all round-robin fixtures for this tournament? This can only be done once."))return;try{const d=await api("/api/tournament-match",{action:"generate-group-fixtures",tournamentId:$("tournament").value});msg(d.message);await loadMatches();}catch(e){msg(e.message,true);}});
 async function schedule(stage,roundNumber,time){
