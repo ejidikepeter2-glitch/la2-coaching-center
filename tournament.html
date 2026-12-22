@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script type="module" src="./auth-guard.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#071f2a">
+  <title>Quiz Championship | LA2 Coaching Center</title>
+  <link rel="stylesheet" href="./theme.css">
+  <style>
+    :root{--qc-bg:#071b24;--qc-panel:rgba(17,39,48,.88);--qc-line:rgba(148,206,190,.2);--qc-text:#effcf7;--qc-muted:#a7c4ba;--qc-accent:#31c48d;--qc-gold:#f4c96b;--qc-danger:#f47777}
+    body{margin:0;background:radial-gradient(circle at 10% 0%,rgba(49,196,141,.16),transparent 34%),linear-gradient(145deg,#071b24,#102a32 58%,#071b24);color:var(--qc-text);font-family:system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh;padding:18px 14px 50px}
+    .qc-wrap{max-width:1040px;margin:auto}.qc-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+    .qc-brand{display:flex;align-items:center;gap:11px;color:inherit;text-decoration:none}.qc-logo{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,#31c48d,#087a5b);display:grid;place-items:center;font-weight:900;color:#06261d}
+    .qc-brand small{display:block;color:var(--qc-muted)}.qc-back{color:var(--qc-text);text-decoration:none;border:1px solid var(--qc-line);padding:9px 13px;border-radius:12px}
+    .qc-hero,.qc-panel,.qc-card{background:var(--qc-panel);border:1px solid var(--qc-line);border-radius:20px;padding:18px;box-shadow:0 12px 34px #0002}
+    .qc-hero{margin-bottom:16px;background:linear-gradient(125deg,rgba(17,76,60,.95),rgba(17,39,48,.96))}
+    h1{font-size:clamp(1.7rem,5vw,2.6rem);margin:0 0 8px}.qc-muted{color:var(--qc-muted);line-height:1.55}.qc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:14px;margin:14px 0}
+    .qc-panel h2{font-size:1.15rem;margin:0 0 12px}.qc-card h3{margin:0 0 7px;font-size:1.02rem}.qc-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+    .qc-tag{display:inline-flex;padding:5px 9px;border-radius:999px;background:#31c48d1a;color:#8df0c6;font-size:.75rem;font-weight:800}
+    .qc-btn{border:0;border-radius:11px;padding:10px 14px;background:linear-gradient(135deg,#31c48d,#0c8a65);color:#05251b;font-weight:800;cursor:pointer}.qc-btn:disabled{opacity:.45;cursor:not-allowed}.qc-btn.alt{background:#203d47;color:var(--qc-text);border:1px solid var(--qc-line)}.qc-btn.danger{background:#692e35;color:#ffe4e4}
+    .qc-input{width:100%;box-sizing:border-box;margin:5px 0 12px;padding:11px 12px;border-radius:11px;border:1px solid var(--qc-line);background:#061820;color:var(--qc-text);font:inherit}
+    label{font-size:.84rem;color:var(--qc-muted)}.qc-actions{display:flex;gap:8px;flex-wrap:wrap}.qc-list{display:grid;gap:10px}.qc-note{padding:12px;border:1px solid var(--qc-line);border-radius:12px;color:var(--qc-muted);font-size:.9rem}.qc-status{min-height:22px;margin:8px 0;color:var(--qc-gold);font-size:.9rem}.qc-members{font-size:.88rem;color:var(--qc-muted);line-height:1.7}.qc-hidden{display:none!important}
+    @media(max-width:560px){body{padding:12px 10px 36px}.qc-hero,.qc-panel,.qc-card{padding:15px;border-radius:16px}.qc-btn{flex:1}}
+  </style>
+</head>
+<body>
+<div class="qc-wrap">
+  <header class="qc-top">
+    <a class="qc-brand" href="./index.html"><span class="qc-logo">LA2</span><span><strong>QUIZ CHAMPIONSHIP</strong><small>Team up. Compete. Become champions.</small></span></a>
+    <a class="qc-back" href="./index.html">← Back to LA2</a>
+  </header>
+  <section class="qc-hero">
+    <span class="qc-tag">LA2 COMPETITIVE LEARNING</span>
+    <h1>Quiz Championship</h1>
+    <p class="qc-muted">Build a four-player team, compete in scheduled rounds and follow the road to the grand final. Every official tournament is managed by the LA2 Super Admin.</p>
+    <div class="qc-row"><span class="qc-muted">Team score = average of all four players</span><span class="qc-tag">Africa/Lagos · WAT</span></div>
+  </section>
+  <p id="qcStatus" class="qc-status" role="status">Connecting to LA2…</p>
+  <section id="qcInvitesPanel" class="qc-panel qc-hidden"><h2>Your team invitations</h2><div id="qcInvites" class="qc-list"></div></section>
+  <section class="qc-grid">
+    <div class="qc-panel"><div class="qc-row"><h2>Available tournaments</h2><button id="qcRefresh" class="qc-btn alt" type="button">Refresh</button></div><div id="qcTournaments" class="qc-list"><div class="qc-note">Loading tournaments…</div></div></div>
+    <div class="qc-panel"><h2>My teams</h2><div id="qcMyTeams" class="qc-list"><div class="qc-note">You have not joined a tournament team yet.</div></div></div>
+  </section>
+  <section id="qcAdmin" class="qc-panel qc-hidden">
+    <h2>Super Admin · Tournament control</h2>
+    <p class="qc-muted">Create an official tournament and review four-player teams. Match scheduling, fixtures, question approval and security monitoring will be added in the next implementation stage.</p>
+    <form id="qcCreateForm">
+      <label for="qcTitle">Tournament name</label><input class="qc-input" id="qcTitle" required maxlength="100" placeholder="e.g. LA2 Inter-Class Championship">
+      <label for="qcDescription">Description</label><input class="qc-input" id="qcDescription" maxlength="600" placeholder="Tournament details">
+      <label for="qcTeamLimit">Number of teams</label><select class="qc-input" id="qcTeamLimit"><option value="8">8 teams</option><option value="16">16 teams</option><option value="32" selected>32 teams</option></select>
+      <label for="qcOpens">Registration opens (Nigeria time)</label><input class="qc-input" id="qcOpens" type="datetime-local" required>
+      <label for="qcCloses">Registration closes (Nigeria time)</label><input class="qc-input" id="qcCloses" type="datetime-local" required>
+      <label for="qcSubjects">Subjects (comma separated)</label><input class="qc-input" id="qcSubjects" placeholder="Mathematics, English Language, Biology">
+      <div class="qc-grid"><div><label for="qcQuestions">Questions per match</label><input class="qc-input" id="qcQuestions" type="number" min="5" max="60" value="20"></div><div><label for="qcDuration">Match duration (minutes)</label><input class="qc-input" id="qcDuration" type="number" min="5" max="120" value="30"></div></div>
+      <button class="qc-btn" type="submit">Create tournament</button>
+    </form>
+    <hr style="border:0;border-top:1px solid var(--qc-line);margin:20px 0">
+    <h2>Teams awaiting approval</h2><div id="qcPendingTeams" class="qc-list"><div class="qc-note">No pending teams.</div></div>
+  </section>
+</div>
+<script type="module">
+  import { auth } from "./firebase-config.js";
+  import { onAuthStateChanged, getIdToken } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+  const $ = id => document.getElementById(id);
+  let currentUser = null, currentData = null;
+  const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+  function status(message, error=false){$("qcStatus").textContent=message;$("qcStatus").style.color=error?"#ff9b9b":"var(--qc-gold)";}
+  async function api(action, data={}) {
+    if(!currentUser) throw new Error("Please sign in again.");
+    const token=await getIdToken(currentUser);
+    const response=await fetch("/api/tournament",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({action,...data})});
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok) throw new Error(result.error||"Tournament request failed.");
+    return result;
+  }
+  function teamCard(team){
+    const members=(team.memberNames||[]).map((name,i)=>esc(name)+(team.memberUids?.[i]===team.captainUid?" (Captain)":"")).join("<br>");
+    const inviteControls=team.status==="forming"&&team.captainUid===currentUser.uid&&team.memberCount<4
+      ? '<form class="qc-invite-form" data-team="'+esc(team.id)+'"><label>Invite by registered LA2 username or email</label><input class="qc-input" name="invitee" required placeholder="student username or email"><button class="qc-btn" type="submit">Send invitation</button></form>':"";
+    const submit=team.status==="forming"&&team.captainUid===currentUser.uid&&team.memberCount===4
+      ? '<button class="qc-btn qc-submit-team" data-team="'+esc(team.id)+'">Submit team for approval</button>':"";
+    return '<article class="qc-card"><div class="qc-row"><h3>'+esc(team.teamName)+'</h3><span class="qc-tag">'+esc((team.status||"forming").replaceAll("_"," "))+'</span></div><p class="qc-muted">'+esc(team.tournamentTitle||"Tournament")+'</p><div class="qc-members">'+members+'</div><p class="qc-muted">'+Number(team.memberCount||0)+'/4 players</p>'+inviteControls+submit+'</article>';
+  }
+  async function refresh(){
+    try{
+      currentData=await api("list");
+      $("qcTournaments").innerHTML=currentData.tournaments?.length?currentData.tournaments.map(t=>{
+        const own=(currentData.teams||[]).find(team=>team.tournamentId===t.id);
+        const canCreate=t.status==="registration"&&!own;
+        return '<article class="qc-card"><div class="qc-row"><h3>'+esc(t.title)+'</h3><span class="qc-tag">'+esc(t.status)+'</span></div><p class="qc-muted">'+esc(t.description||"Official LA2 tournament")+'</p><p class="qc-members">'+Number(t.teamLimit||0)+' teams · 4 players per team · '+Number(t.questionCount||20)+' questions per match</p>'+(canCreate?'<form class="qc-create-team-form" data-tournament="'+esc(t.id)+'"><label>Create your team</label><input class="qc-input" name="teamName" required maxlength="50" placeholder="Your team name"><button class="qc-btn" type="submit">Create team</button></form>':own?'<span class="qc-tag">You already have a team here</span>':"")+'</article>';
+      }).join(""):'<div class="qc-note">No tournament has been published yet. Check again later.</div>';
+      $("qcMyTeams").innerHTML=currentData.teams?.length?currentData.teams.map(teamCard).join(""):'<div class="qc-note">You have not joined a tournament team yet.</div>';
+      $("qcInvites").innerHTML=(currentData.invites||[]).map(inv=>'<article class="qc-card"><h3>'+esc(inv.teamName)+'</h3><p class="qc-muted">'+esc(inv.captainName)+' invited you to '+esc(inv.tournamentTitle)+'.</p><div class="qc-actions"><button class="qc-btn qc-invite-response" data-id="'+esc(inv.id)+'" data-decision="accept">Accept</button><button class="qc-btn alt qc-invite-response" data-id="'+esc(inv.id)+'" data-decision="decline">Decline</button></div></article>').join("");
+      $("qcInvitesPanel").classList.toggle("qc-hidden",!currentData.invites?.length);
+      const isOwner=String(currentUser.email||"").toLowerCase()==="peterejidike53@gmail.com";
+      $("qcAdmin").classList.toggle("qc-hidden",!isOwner);
+      $("qcPendingTeams").innerHTML=currentData.pendingTeams?.length?currentData.pendingTeams.map(team=>'<article class="qc-card"><h3>'+esc(team.teamName)+'</h3><p class="qc-muted">'+esc(team.tournamentTitle)+' · '+(team.memberNames||[]).map(esc).join(", ")+'</p><div class="qc-actions"><button class="qc-btn qc-approve" data-team="'+esc(team.id)+'" data-decision="approve">Approve</button><button class="qc-btn danger qc-approve" data-team="'+esc(team.id)+'" data-decision="reject">Reject</button></div></article>').join(""):'<div class="qc-note">No pending teams.</div>';
+      status("Tournament information updated.");
+    }catch(error){status(error.message,true);}
+  }
+  document.addEventListener("submit",async event=>{
+    const form=event.target;
+    try{
+      if(form.matches(".qc-create-team-form")){event.preventDefault();const tournamentId=form.dataset.tournament,teamName=new FormData(form).get("teamName");await api("create-team",{tournamentId,teamName});status("Team created. Invite three other students.");await refresh();}
+      if(form.matches(".qc-invite-form")){event.preventDefault();const teamId=form.dataset.team,invitee=new FormData(form).get("invitee");await api("invite-member",{teamId,invitee});status("Team invitation sent.");form.reset();await refresh();}
+    }catch(error){status(error.message,true);}
+  });
+  document.addEventListener("click",async event=>{
+    const b=event.target.closest("button");if(!b)return;
+    try{
+      if(b.matches(".qc-invite-response")){b.disabled=true;await api("respond-invite",{inviteId:b.dataset.id,decision:b.dataset.decision});await refresh();}
+      if(b.matches(".qc-submit-team")){b.disabled=true;await api("submit-team",{teamId:b.dataset.team});await refresh();}
+      if(b.matches(".qc-approve")){b.disabled=true;await api("approve-team",{teamId:b.dataset.team,decision:b.dataset.decision});await refresh();}
+    }catch(error){status(error.message,true);b.disabled=false;}
+  });
+  $("qcRefresh").addEventListener("click",refresh);
+  $("qcCreateForm").addEventListener("submit",async event=>{
+    event.preventDefault();const button=event.submitter;button.disabled=true;
+    try{
+      const toIso=id=>new Date($(id).value).toISOString();
+      const subjects=$("qcSubjects").value.split(",").map(x=>x.trim()).filter(Boolean);
+      await api("create-tournament",{title:$("qcTitle").value,description:$("qcDescription").value,teamLimit:Number($("qcTeamLimit").value),registrationOpensAt:toIso("qcOpens"),registrationClosesAt:toIso("qcCloses"),subjects,questionCount:Number($("qcQuestions").value),matchDurationMinutes:Number($("qcDuration").value)});
+      event.target.reset();$("qcTeamLimit").value="32";$("qcQuestions").value="20";$("qcDuration").value="30";status("Tournament created successfully.");await refresh();
+    }catch(error){status(error.message,true);}finally{button.disabled=false;}
+  });
+  onAuthStateChanged(auth,async user=>{
+    if(!user){status("Please sign in to LA2 to use the Quiz Championship.",true);return;}
+    currentUser=user;await refresh();
+  });
+</script>
+</body>
+</html>
