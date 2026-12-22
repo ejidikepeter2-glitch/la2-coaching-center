@@ -154,7 +154,7 @@ export default async function handler(req, res) {
       if (!tournamentRef) fail(400,"Choose a tournament.");
       const snap = await db.collection("tournamentMatches").where("tournamentId","==",tournamentId).limit(500).get();
       const matches = snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.stage||"").localeCompare(b.stage||"")||(a.groupName||"").localeCompare(b.groupName||"")||Number(a.roundNumber||0)-Number(b.roundNumber||0));
-      return res.status(200).json({matches:matches.map(m=>({id:m.id,stage:m.stage,groupName:m.groupName||"",roundNumber:m.roundNumber||0,teamAName:m.teamA?.teamName||"",teamBName:m.teamB?.teamName||"",status:m.status,scheduledAt:m.scheduledAt?.toDate?.().toISOString?.()||null,teamAScore:m.status==="completed"?m.teamAScore:null,teamBScore:m.status==="completed"?m.teamBScore:null,winnerTeamId:m.status==="completed"?m.winnerTeamId:null}))});
+      return res.status(200).json({matches:matches.map(m=>({id:m.id,stage:m.stage,groupName:m.groupName||"",roundNumber:m.roundNumber||0,teamAId:m.teamAId,teamBId:m.teamBId,teamAName:m.teamA?.teamName||"",teamBName:m.teamB?.teamName||"",isPlayer:(m.participantUids||[]).includes(actor.uid),status:m.status,scheduledAt:m.scheduledAt?.toDate?.().toISOString?.()||null,teamAScore:m.status==="completed"?m.teamAScore:null,teamBScore:m.status==="completed"?m.teamBScore:null,winnerTeamId:m.status==="completed"?m.winnerTeamId:null}))});
     }
 
     if (action === "schedule-match" || action === "schedule-round") {
