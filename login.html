@@ -489,9 +489,10 @@
     async function checkAccountModeration(email, user = null) {
       if (!user) return true;
       const deviceKeyHash = await getDeviceKeyHash();
-      const headers = {"Content-Type":"application/json","Authorization":"Bearer " + await user.getIdToken()};
+      const headers = {"Content-Type":"application/json"};
       let serviceProblem = "";
       try {
+        headers.Authorization = "Bearer " + await user.getIdToken();
         const response = await fetch("/api/account-moderation", {
           method:"POST", headers,
           body:JSON.stringify({action:"check",email:String(email||user.email||"").trim().toLowerCase(),deviceKeyHash})
