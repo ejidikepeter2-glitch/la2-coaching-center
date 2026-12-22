@@ -47,10 +47,12 @@ export default async function handler(req, res) {
         db.collection("tournamentTeams").where("memberUids", "array-contains", actor.uid).limit(10).get(),
         db.collection("tournamentInvites").where("inviteeUid", "==", actor.uid).limit(30).get()
       ]);
+      const notices = await db.collection("tournamentNotifications").doc(actor.uid).collection("items").orderBy("createdAt","desc").limit(20).get();
       const result = {
         tournaments: tournaments.docs.map(d => ({ id: d.id, ...d.data(), createdAt: d.data().createdAt?.toDate?.().toISOString?.() || null })),
         teams: myTeams.docs.map(d => ({ id: d.id, ...d.data() })),
-        invites: invites.docs.filter(d => d.data().status === "pending").map(d => ({ id: d.id, ...d.data() }))
+        invites: invites.docs.filter(d => d.data().status === "pending").map(d => ({ id: d.id, ...d.data() })),
+        notifications: notices.docs.map(d => ({ id:d.id, ...d.data(), createdAt:d.data().createdAt?.toDate?.().toISOString?.() || null }))
       };
       if (isAdmin) {
         const pending = await db.collection("tournamentTeams").where("status", "==", "pending_approval").limit(100).get();
