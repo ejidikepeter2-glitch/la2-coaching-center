@@ -443,10 +443,10 @@ export default async function handler(req, res) {
       if(match.status!=="live"||!match.participantUids?.includes(actor.uid)) fail(409,"This match is not active for your account.");
       const eventId=safeId(body.eventId)||randomUUID().replace(/-/g,"");
       const eventRef=matchRef.collection("securityEvents").doc(actor.uid+"_"+eventId);
-      let newStrike=0, team=null, disqualified=false;
+      let newStrike=0, team=null, disqualified=false, duplicateEvent=false;
       await db.runTransaction(async tx=>{
         const [fresh,oldEvent]=await Promise.all([tx.get(matchRef),tx.get(eventRef)]);
-        if(oldEvent.exists) return;
+        if(oldEvent.exists){newStrike=Number(fresh.data()?.securityStrikes?.[actor.uid]||0);team=fresh.data()?.teamA?.memberUids?.includes(actor.uid)?fresh.data().teamAId:fresh.data()?.teamBId;duplicateEvent=true;return;}
         if(!fresh.exists||fresh.data().status!=="live") fail(409,"This match is no longer live.");
         const data=fresh.data(), strikes={...(data.securityStrikes||{})};
         newStrike=Number(strikes[actor.uid]||0)+1;strikes[actor.uid]=newStrike;
@@ -457,6 +457,7 @@ export default async function handler(req, res) {
         tx.update(matchRef,updates);
         tx.create(eventRef,{uid:actor.uid,eventType,strike:newStrike,createdAt:FieldValue.serverTimestamp(),userAgent:clean(body.userAgent,240)});
       });
+      if(duplicateEvent)return res.status(200).json({success:true,warning:newStrike,disqualified:false,message:"This security event was already recorded."});
       const playerName=await getProfileName(db,actor.uid);
       const teamData=team===match.teamAId?match.teamA:match.teamB;
       if(disqualified){
