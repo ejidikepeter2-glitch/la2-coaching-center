@@ -487,21 +487,57 @@
       return Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,"0")).join("");
     }
     async function checkAccountModeration(email, user = null) {
+      if (!user) return true;
       const deviceKeyHash = await getDeviceKeyHash();
-      const headers = {"Content-Type":"application/json"};
-      if (user) headers.Authorization = "Bearer " + await user.getIdToken();
-      const response = await fetch("/api/account-moderation",{method:"POST",headers,body:JSON.stringify({action:"check",email:String(email||user?.email||"").trim().toLowerCase(),deviceKeyHash})});
-      const result = await response.json().catch(()=>({}));
-      if (!response.ok) throw new Error(result.error || "Could not verify account status. Please try again.");
-      if (result.blocked) {
-        if (user) await signOut(auth).catch(()=>{});
-        throw new Error(result.message || "This account or device is currently restricted.");
+      const headers = {"Content-Type":"application/json","Authorization":"Bearer " + await user.getIdToken()};
+      let serviceProblem = "";
+      try {
+        const response = await fetch("/api/account-moderation", {
+          method:"POST", headers,
+          body:JSON.stringify({action:"check",email:String(email||user.email||"").trim().toLowerCase(),deviceKeyHash})
+        });
+        const result = await response.json().catch(()=>({}));
+        if (response.ok) {
+          if (result.blocked) {
+            await signOut(auth).catch(()=>{});
+            throw new Error(result.message || "This account or device is currently restricted.");
+          }
+          await fetch("/api/account-moderation", {
+            method:"POST", headers,
+            body:JSON.stringify({action:"register-device",deviceKeyHash})
+          }).catch(()=>{});
+          return true;
+        }
+        serviceProblem = result.error || "The LA2 security service is temporarily unavailable.";
+      } catch (error) {
+        if (error?.message && !/Failed to fetch|NetworkError|Load failed/i.test(error.message)) throw error;
+        serviceProblem = "The LA2 security service could not be reached from this connection.";
       }
-      if (user) {
-        const token=await user.getIdToken();
-        await fetch("/api/account-moderation",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({action:"register-device",deviceKeyHash})}).catch(()=>{});
+
+      // Fail-safe fallback: Firestore rules expose only the signed-in user's own
+      // restriction record. This keeps the account ban check active if the API
+      // endpoint is temporarily unreachable; device-wide matching needs the API.
+      try {
+        const restrictionSnap = await getDoc(doc(db, "accountRestrictions", user.uid));
+        if (restrictionSnap.exists()) {
+          const restriction = restrictionSnap.data() || {};
+          const expiry = restriction.expiresAt?.toDate ? restriction.expiresAt.toDate().getTime() :
+            restriction.expiresAt ? new Date(restriction.expiresAt).getTime() : 0;
+          const active = restriction.active === true &&
+            (restriction.permanent === true || expiry > Date.now());
+          if (active) {
+            await signOut(auth).catch(()=>{});
+            throw new Error(restriction.permanent
+              ? "This LA2 account has been permanently restricted."
+              : "This LA2 account is temporarily restricted. " + (restriction.reason || "Please contact LA2 support."));
+          }
+        }
+        showMessage(serviceProblem + " Your account restriction was checked, but device-wide security matching is temporarily unavailable. Please retry on a stable connection.", true);
+        return true;
+      } catch (fallbackError) {
+        if (fallbackError?.message && /permanently restricted|temporarily restricted/.test(fallbackError.message)) throw fallbackError;
+        throw new Error(serviceProblem + " Please check your connection and try again.");
       }
-      return true;
     }
     async function goToApp(user = auth.currentUser) {
       if (isRedirecting) return;
@@ -688,7 +724,6 @@
           if (password.length < 8 || !/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/[0-9]/.test(password)) throw new Error("Use at least 8 characters with uppercase, lowercase and a number.");
           if (password !== confirmPassword) throw new Error("Your passwords do not match.");
           if (!acceptTermsInput.checked) throw new Error("Please confirm the student account agreement before continuing.");
-          await checkAccountModeration(email);
           sessionStorage.setItem("la2_signup_activation_pending", "1");
           const cred = await createUserWithEmailAndPassword(auth, email, password);
           await updateProfile(cred.user, { displayName: name });
@@ -696,13 +731,10 @@
           try { await setDoc(doc(db,"publicProfiles",cred.user.uid),profileData); } catch(profileError) { console.warn("Student details can be completed later in My Profile:",profileError.message); }
           await sendEmailVerification(cred.user); sessionStorage.setItem("la2_verify_sent_at", String(Date.now()));
         } else {
-          if (!(await checkAccountModeration(email))) throw new Error("This account or device is currently restricted.");
-          const credential = await signInWithEmailAndPassword(auth, email, password);
-          await checkAccountModeration(email,credential.user);
+          await signInWithEmailAndPassword(auth, email, password);
         }
 
-        if (auth.currentUser) await checkAccountModeration(auth.currentUser.email,auth.currentUser);
-        goToApp(auth.currentUser);
+        if (auth.currentUser) await goToApp(auth.currentUser);
       } catch (err) {
         showMessage(err.message.replace("Firebase: ", ""));
         submitBtn.disabled = false;
