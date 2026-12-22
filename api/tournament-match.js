@@ -562,6 +562,7 @@ export default async function handler(req, res) {
       if(disqualified){
         await db.collection("tournamentTeams").doc(team).set({status:"disqualified",disqualifiedAt:FieldValue.serverTimestamp(),disqualificationReason:"Player "+playerName+" received three match security warnings."},{merge:true});
         const message="Player "+playerName+" was disqualified after the third security warning for attempting to leave the active match page. Their team, "+teamData.teamName+", has been disqualified from the tournament.";
+        await matchRef.update({disqualificationReason:message});
         for(const uid of teamData.memberUids||[]) await notify(db,uid,"Team disqualified — LA2 Quiz Championship",message,{type:"tournament_disqualification",matchId,playerUid:actor.uid});
         return res.status(200).json({success:true,warning:newStrike,disqualified:true,message});
       }
