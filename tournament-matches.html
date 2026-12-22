@@ -24,7 +24,7 @@
       <div><label for="knockoutTime" class="muted">Shared knockout round start time</label><input id="knockoutTime" class="input" type="datetime-local"><select id="knockoutStage" class="input"><option value="round_of_16">Round of 16</option><option value="quarter_final">Quarter-finals</option><option value="semi_final">Semi-finals</option><option value="grand_final">Grand final</option></select><button id="scheduleKnockout" class="btn">Schedule selected round</button></div>
     </div>
   </section>
-  <section class="panel"><div class="row"><h2>All fixtures</h2><span class="tag" id="matchCount">0 matches</span></div><div id="matches" class="muted">Select a tournament.</div></section>
+  <section class="panel"><div class="row"><h2>Group standings</h2><span class="tag">Win 3 · Draw 1 · Loss 0</span></div><div id="standings" class="muted">Select a tournament.</div></section><section class="panel"><div class="row"><h2>All fixtures</h2><span class="tag" id="matchCount">0 matches</span></div><div id="matches" class="muted">Select a tournament.</div><div id="advancePanel" class="hide" style="border-top:1px solid var(--line);padding-top:14px;margin-top:14px"><p class="muted">Advance after every match in the current round is complete.</p><button id="advance" class="btn">Advance tournament round</button></div></section>
 </main>
 <script type="module">
 import {auth} from "./firebase-config.js";
@@ -50,6 +50,10 @@ async function loadMatches(){
  try{
   const result=await api("/api/tournament-match",{action:"list-matches",tournamentId:id});
   const matches=result.matches||[];$("matchCount").textContent=matches.length+" matches";
+  const standings=await api("/api/tournament-match",{action:"get-standings",tournamentId:id});
+  $("standings").innerHTML=Object.keys(standings.groups||{}).length?Object.entries(standings.groups).map(([group,rows])=>"<h3>"+esc(group)+"</h3><div style=\"overflow:auto\"><table style=\"width:100%;border-collapse:collapse;font-size:.82rem\"><thead><tr><th align=\"left\">Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>Pts</th><th>Diff</th></tr></thead><tbody>"+rows.map(t=>"<tr><td>"+esc(t.teamName)+"</td><td align=\"center\">"+t.played+"</td><td align=\"center\">"+t.wins+"</td><td align=\"center\">"+t.draws+"</td><td align=\"center\">"+t.losses+"</td><td align=\"center\"><b>"+t.points+"</b></td><td align=\"center\">"+Number(t.scoreDifference).toFixed(2)+"</td></tr>").join("")+"</tbody></table></div>").join(""):"Group standings will appear after fixtures are generated.";
+  const selectedTournament=(data.tournaments||[]).find(t=>t.id===id);
+  $("advancePanel").classList.toggle("hide",!isAdmin||!selectedTournament?.fixturesGenerated||selectedTournament?.status==="completed");
   $("matches").innerHTML=matches.length?matches.map(m=>{
    const date=m.scheduledAt?new Date(m.scheduledAt).toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short"}):"Not scheduled";
    const score=m.status==="completed"?"<div class='score'>"+Number(m.teamAScore).toFixed(2)+" — "+Number(m.teamBScore).toFixed(2)+"</div>":"";
