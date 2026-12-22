@@ -38,6 +38,7 @@
   </section>
   <p id="qcStatus" class="qc-status" role="status">Connecting to LA2…</p>
   <section id="qcInvitesPanel" class="qc-panel qc-hidden"><h2>Your team invitations</h2><div id="qcInvites" class="qc-list"></div></section>
+  <section class="qc-panel"><div class="qc-row"><div><h2>Fixtures, live matches & spectators</h2><p class="qc-muted">Open the match centre to follow fixtures, enter your match room or spectate another team.</p></div><a class="qc-btn" href="./tournament-matches.html">Open Match Centre</a></div></section>
   <section class="qc-grid">
     <div class="qc-panel"><div class="qc-row"><h2>Available tournaments</h2><button id="qcRefresh" class="qc-btn alt" type="button">Refresh</button></div><div id="qcTournaments" class="qc-list"><div class="qc-note">Loading tournaments…</div></div></div>
     <div class="qc-panel"><h2>My teams</h2><div id="qcMyTeams" class="qc-list"><div class="qc-note">You have not joined a tournament team yet.</div></div></div>
@@ -93,8 +94,8 @@
       $("qcMyTeams").innerHTML=currentData.teams?.length?currentData.teams.map(teamCard).join(""):'<div class="qc-note">You have not joined a tournament team yet.</div>';
       $("qcInvites").innerHTML=(currentData.invites||[]).map(inv=>'<article class="qc-card"><h3>'+esc(inv.teamName)+'</h3><p class="qc-muted">'+esc(inv.captainName)+' invited you to '+esc(inv.tournamentTitle)+'.</p><div class="qc-actions"><button class="qc-btn qc-invite-response" data-id="'+esc(inv.id)+'" data-decision="accept">Accept</button><button class="qc-btn alt qc-invite-response" data-id="'+esc(inv.id)+'" data-decision="decline">Decline</button></div></article>').join("");
       $("qcInvitesPanel").classList.toggle("qc-hidden",!currentData.invites?.length);
-      const isOwner=String(currentUser.email||"").toLowerCase()==="peterejidike53@gmail.com";
-      $("qcAdmin").classList.toggle("qc-hidden",!isOwner);
+      const isAdmin=Array.isArray(currentData.pendingTeams);
+      $("qcAdmin").classList.toggle("qc-hidden",!isAdmin);
       $("qcPendingTeams").innerHTML=currentData.pendingTeams?.length?currentData.pendingTeams.map(team=>'<article class="qc-card"><h3>'+esc(team.teamName)+'</h3><p class="qc-muted">'+esc(team.tournamentTitle)+' · '+(team.memberNames||[]).map(esc).join(", ")+'</p><div class="qc-actions"><button class="qc-btn qc-approve" data-team="'+esc(team.id)+'" data-decision="approve">Approve</button><button class="qc-btn danger qc-approve" data-team="'+esc(team.id)+'" data-decision="reject">Reject</button></div></article>').join(""):'<div class="qc-note">No pending teams.</div>';
       status("Tournament information updated.");
     }catch(error){status(error.message,true);}
