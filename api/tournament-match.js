@@ -109,7 +109,7 @@ function nextStage(stage) {
 async function getMatchQuestionSet(db, tournament, match) {
   const requested = Math.max(5, Math.min(60, Number(match.questionCount || tournament.questionCount) || 20));
   const subjects = Array.isArray(tournament.subjects) ? tournament.subjects.map(x=>clean(x,50)).filter(Boolean) : [];
-  const snapshot = await db.collection("pastQuestions").where("published", "==", true).limit(600).get();
+  const snapshot = await db.collection("tournamentQuestionBank").where("approved", "==", true).limit(600).get();
   const candidates = snapshot.docs.filter(d => {
     const q = d.data();
     return q.questionText && q.options && q.options.A && q.options.B && q.options.C && q.options.D &&
@@ -117,7 +117,7 @@ async function getMatchQuestionSet(db, tournament, match) {
   });
   const eligible = [];
   for (const doc of shuffled(candidates)) {
-    const answerSnap = await db.collection("pastQuestionAnswers").doc(doc.id).get();
+    const answerSnap = await db.collection("tournamentQuestionKeys").doc(doc.id).get();
     if (!answerSnap.exists) continue;
     const answer = answerSnap.data() || {};
     const key = clean(answer.correctOption, 2).toUpperCase();
@@ -199,6 +199,55 @@ export default async function handler(req, res) {
       const snap = await db.collection("tournamentMatches").where("tournamentId","==",tournamentId).limit(500).get();
       const matches = snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.stage||"").localeCompare(b.stage||"")||(a.groupName||"").localeCompare(b.groupName||"")||Number(a.roundNumber||0)-Number(b.roundNumber||0));
       return res.status(200).json({matches:matches.map(m=>({id:m.id,stage:m.stage,groupName:m.groupName||"",roundNumber:m.roundNumber||0,teamAId:m.teamAId,teamBId:m.teamBId,teamAName:m.teamA?.teamName||"",teamBName:m.teamB?.teamName||"",isPlayer:(m.participantUids||[]).includes(actor.uid),status:m.status,scheduledAt:m.scheduledAt?.toDate?.().toISOString?.()||null,teamAScore:m.status==="completed"?m.teamAScore:null,teamBScore:m.status==="completed"?m.teamBScore:null,winnerTeamId:m.status==="completed"?m.winnerTeamId:null}))});
+    }
+
+    if (action === "question-candidates") {
+      if (!isAdmin) fail(403,"Only the Super Admin or an Admin can review tournament questions.");
+      const subject=clean(body.subject,50).toLowerCase();
+      const source=await db.collection("pastQuestions").where("published","==",true).limit(150).get();
+      const rows=[];
+      for(const doc of source.docs){
+        const q=doc.data();
+        if(subject&&clean(q.subject,50).toLowerCase()!==subject)continue;
+        const [key,approved]=await Promise.all([
+          db.collection("pastQuestionAnswers").doc(doc.id).get(),
+          db.collection("tournamentQuestionBank").doc(doc.id).get()
+        ]);
+        rows.push({id:doc.id,subject:clean(q.subject,50),exam:clean(q.exam,20),year:clean(q.year,20),
+          questionText:clean(q.questionText,500),hasAnswerKey:key.exists,approved:approved.exists&&approved.data()?.approved===true});
+      }
+      return res.status(200).json({questions:rows});
+    }
+
+    if (action === "approve-questions") {
+      if (!isAdmin) fail(403,"Only the Super Admin or an Admin can approve tournament questions.");
+      const ids=Array.isArray(body.questionIds)?[...new Set(body.questionIds.map(safeId).filter(Boolean))].slice(0,100):[];
+      if(!ids.length)fail(400,"Select at least one question to approve.");
+      const batch=db.batch();let approvedCount=0,skippedCount=0;
+      for(const id of ids){
+        const [questionSnap,keySnap]=await Promise.all([
+          db.collection("pastQuestions").doc(id).get(),
+          db.collection("pastQuestionAnswers").doc(id).get()
+        ]);
+        if(!questionSnap.exists||!keySnap.exists){skippedCount++;continue;}
+        const q=questionSnap.data(),key=keySnap.data()||{};
+        const optionKeys=["A","B","C","D","E"].filter(k=>q.options?.[k]);
+        const answerIndex=optionKeys.indexOf(clean(key.correctOption,2).toUpperCase());
+        if(q.published!==true||!q.questionText||answerIndex<0){skippedCount++;continue;}
+        const diagram=String(q.diagramUrl||"");
+        batch.set(db.collection("tournamentQuestionBank").doc(id),{
+          sourceQuestionId:id,exam:clean(q.exam,20),subject:clean(q.subject,50),year:clean(q.year,20),
+          topic:clean(q.topic,100),questionText:String(q.questionText),options:optionKeys.map(k=>String(q.options[k])),
+          diagramUrl:(diagram.startsWith("https://firebasestorage.googleapis.com/")||diagram.startsWith("https://res.cloudinary.com/"))?diagram.slice(0,2000):"",
+          approved:true,approvedBy:actor.uid,approvedAt:FieldValue.serverTimestamp()
+        });
+        batch.set(db.collection("tournamentQuestionKeys").doc(id),{
+          answerIndex,explanation:clean(key.explanation,2000),approvedBy:actor.uid,approvedAt:FieldValue.serverTimestamp()
+        });
+        approvedCount++;
+      }
+      if(approvedCount)await batch.commit();
+      return res.status(200).json({success:true,approvedCount,skippedCount,message:approvedCount+" questions approved for LA2 tournaments. "+skippedCount+" skipped because an approved answer key was missing or invalid."});
     }
 
     if (action === "get-standings") {
