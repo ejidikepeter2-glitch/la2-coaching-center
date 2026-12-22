@@ -117,23 +117,26 @@ async function getMatchQuestionSet(db, tournament, match) {
       (!subjects.length || subjects.some(s => s.toLowerCase() === clean(q.subject,50).toLowerCase()));
   });
   const eligible = [];
-  for (const doc of shuffled(candidates)) {
-    const answerSnap = await db.collection("tournamentQuestionKeys").doc(doc.id).get();
-    if (!answerSnap.exists) continue;
-    const answer = answerSnap.data() || {};
-    const q = doc.data();
-    const options = Array.isArray(q.options) ? q.options.map(String) : ["A","B","C","D","E"].filter(k=>q.options?.[k]).map(k=>String(q.options[k]));
-    const answerIndex = Number.isInteger(answer.answerIndex) ? answer.answerIndex :
-      ["A","B","C","D","E"].filter(k=>q.options?.[k]).indexOf(clean(answer.correctOption,2).toUpperCase());
-    if (answerIndex < 0 || answerIndex >= options.length) continue;
-    const diagram = String(q.diagramUrl || "");
-    eligible.push({
-      public: { questionId:doc.id, questionText:String(q.questionText), options,
-        diagramUrl:(diagram.startsWith("https://firebasestorage.googleapis.com/")||diagram.startsWith("https://res.cloudinary.com/"))?diagram.slice(0,2000):"",
-        subject:clean(q.subject,50), topic:clean(q.topic,100) },
-      answer: { answerIndex, explanation:clean(answer.explanation,2000) }
-    });
-    if (eligible.length >= requested) break;
+  const randomized = shuffled(candidates);
+  for (let offset=0;offset<randomized.length && eligible.length<requested;offset+=100) {
+    const chunk=randomized.slice(offset,offset+100);
+    const answerSnaps=await db.getAll(...chunk.map(doc=>db.collection("tournamentQuestionKeys").doc(doc.id)));
+    for(let i=0;i<chunk.length && eligible.length<requested;i++){
+      const doc=chunk[i],answerSnap=answerSnaps[i];
+      if(!answerSnap.exists)continue;
+      const answer=answerSnap.data()||{},q=doc.data();
+      const options=Array.isArray(q.options)?q.options.map(String):["A","B","C","D","E"].filter(k=>q.options?.[k]).map(k=>String(q.options[k]));
+      const answerIndex=Number.isInteger(answer.answerIndex)?answer.answerIndex:
+        ["A","B","C","D","E"].filter(k=>q.options?.[k]).indexOf(clean(answer.correctOption,2).toUpperCase());
+      if(answerIndex<0||answerIndex>=options.length)continue;
+      const diagram=String(q.diagramUrl||"");
+      eligible.push({
+        public:{questionId:doc.id,questionText:String(q.questionText),options,
+          diagramUrl:(diagram.startsWith("https://firebasestorage.googleapis.com/")||diagram.startsWith("https://res.cloudinary.com/"))?diagram.slice(0,2000):"",
+          subject:clean(q.subject,50),topic:clean(q.topic,100)},
+        answer:{answerIndex,explanation:clean(answer.explanation,2000)}
+      });
+    }
   }
   return eligible;
 }
