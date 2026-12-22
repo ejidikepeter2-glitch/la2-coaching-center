@@ -201,6 +201,122 @@ export default async function handler(req, res) {
       return res.status(200).json({matches:matches.map(m=>({id:m.id,stage:m.stage,groupName:m.groupName||"",roundNumber:m.roundNumber||0,teamAId:m.teamAId,teamBId:m.teamBId,teamAName:m.teamA?.teamName||"",teamBName:m.teamB?.teamName||"",isPlayer:(m.participantUids||[]).includes(actor.uid),status:m.status,scheduledAt:m.scheduledAt?.toDate?.().toISOString?.()||null,teamAScore:m.status==="completed"?m.teamAScore:null,teamBScore:m.status==="completed"?m.teamBScore:null,winnerTeamId:m.status==="completed"?m.winnerTeamId:null}))});
     }
 
+    if (action === "get-standings") {
+      if (!tournamentRef) fail(400,"Choose a tournament.");
+      const standings=await buildStandings(db,tournamentId);
+      return res.status(200).json({groups:standings});
+    }
+
+    if (action === "create-tiebreaker") {
+      if (!isAdmin) fail(403,"Only the Super Admin or an Admin can arrange a tiebreaker.");
+      if (!matchRef) fail(400,"Choose the tied match.");
+      const snap=await matchRef.get();
+      if(!snap.exists||snap.data().status!=="completed"||snap.data().isDraw!==true) fail(409,"A tiebreaker can only be created for a completed tied match.");
+      const source=snap.data();
+      const old=await db.collection("tournamentMatches").where("parentMatchId","==",matchId).limit(1).get();
+      if(!old.empty) fail(409,"A tiebreaker has already been created for this match.");
+      const ref=db.collection("tournamentMatches").doc(randomUUID().replace(/-/g,""));
+      await ref.set({
+        tournamentId:source.tournamentId,tournamentTitle:source.tournamentTitle,stage:"sudden_death",
+        parentMatchId:matchId,teamAId:source.teamAId,teamBId:source.teamBId,
+        teamA:source.teamA,teamB:source.teamB,participantUids:source.participantUids,
+        status:"unscheduled",questionCount:5,durationMinutes:5,schedulingMode:"separate",
+        createdAt:FieldValue.serverTimestamp()
+      });
+      return res.status(201).json({success:true,matchId:ref.id,message:"Five-question sudden-death tiebreaker created. Schedule it separately."});
+    }
+
+    if (action === "advance-round") {
+      if (!isAdmin) fail(403,"Only the Super Admin or an Admin can advance tournament rounds.");
+      if (!tournamentRef) fail(400,"Choose a tournament.");
+      const tSnap=await tournamentRef.get();
+      if(!tSnap.exists) fail(404,"Tournament not found.");
+      const tournament=tSnap.data(), currentStage=clean(body.stage||tournament.stage||"group",30);
+      const allSnap=await db.collection("tournamentMatches").where("tournamentId","==",tournamentId).get();
+      const all=allSnap.docs.map(d=>({id:d.id,...d.data()}));
+      if(currentStage==="group"){
+        const teamsSnap=await db.collection("tournamentTeams").where("tournamentId","==",tournamentId).get();
+        const disqualified=new Set(teamsSnap.docs.filter(d=>d.data().status==="disqualified").map(d=>d.id));
+        const batch=db.batch();
+        let changed=false;
+        for(const m of all.filter(x=>x.stage==="group"&&!["completed","disqualified"].includes(x.status))){
+          const dq=disqualified.has(m.teamAId)?m.teamAId:disqualified.has(m.teamBId)?m.teamBId:null;
+          if(dq){batch.update(db.collection("tournamentMatches").doc(m.id),{status:"disqualified",disqualifiedTeamId:dq,winnerTeamId:dq===m.teamAId?m.teamBId:m.teamAId,disqualificationReason:"Team disqualified earlier in the tournament.",completedAt:FieldValue.serverTimestamp()});changed=true;}
+        }
+        if(changed)await batch.commit();
+        const refreshed=await db.collection("tournamentMatches").where("tournamentId","==",tournamentId).where("stage","==","group").get();
+        if(refreshed.docs.some(d=>!["completed","disqualified"].includes(d.data().status))) fail(409,"The group stage is not finished. Every group match must be completed or forfeited first.");
+        const standings=await buildStandings(db,tournamentId);
+        const groupNames=Object.keys(standings).sort();
+        if(!groupNames.length||groupNames.some(name=>standings[name].length<2))fail(409,"Group standings are incomplete.");
+        const qualifiers=groupNames.map(name=>({group:name,first:standings[name][0],second:standings[name][1]}));
+        const qualifiedCount=qualifiers.length*2;
+        const stage=qualifiedCount===16?"round_of_16":qualifiedCount===8?"quarter_final":qualifiedCount===4?"semi_final":null;
+        if(!stage)fail(409,"The tournament needs 4, 8 or 16 group qualifiers to form the knockout bracket.");
+        const pairs=[];
+        for(let i=0;i<qualifiers.length;i+=2){
+          const a=qualifiers[i],b=qualifiers[i+1];
+          if(!b)fail(409,"An even number of groups is required for knockout progression.");
+          pairs.push([a.first,b.second],[b.first,a.second]);
+        }
+        const createBatch=db.batch();
+        for(const [a,b] of pairs){
+          const teamA=(await db.collection("tournamentTeams").doc(a.teamId).get()).data();
+          const teamB=(await db.collection("tournamentTeams").doc(b.teamId).get()).data();
+          const ref=db.collection("tournamentMatches").doc(randomUUID().replace(/-/g,""));
+          createBatch.set(ref,{tournamentId,tournamentTitle:tournament.title,stage,roundNumber:1,teamAId:a.teamId,teamBId:b.teamId,
+            teamA:{teamName:a.teamName,memberUids:teamA.memberUids,memberNames:teamA.memberNames},
+            teamB:{teamName:b.teamName,memberUids:teamB.memberUids,memberNames:teamB.memberNames},
+            participantUids:[...teamA.memberUids,...teamB.memberUids],status:"unscheduled",schedulingMode:"separate",createdAt:FieldValue.serverTimestamp()});
+        }
+        createBatch.update(tournamentRef,{stage,status:"knockout",qualifiedTeamIds:qualifiers.flatMap(q=>[q.first.teamId,q.second.teamId]),updatedAt:FieldValue.serverTimestamp()});
+        await createBatch.commit();
+        return res.status(201).json({success:true,stage,matchCount:pairs.length,qualifiers:qualifiers.map(q=>({group:q.group,first:q.first.teamName,second:q.second.teamName})),message:"Group stage complete. "+stage.replaceAll("_"," ")+" fixtures have been created."});
+      }
+
+      const stageMatches=all.filter(m=>m.stage===currentStage);
+      if(!stageMatches.length)fail(404,"No matches were found for the selected round.");
+      if(stageMatches.some(m=>!["completed","disqualified"].includes(m.status)))fail(409,"This round is not finished. Complete or forfeit every match first.");
+      const winners=[];
+      for(const m of stageMatches){
+        let winnerId=m.status==="disqualified"?(m.disqualifiedTeamId===m.teamAId?m.teamBId:m.teamAId):m.winnerTeamId;
+        let cursor=m;
+        while(!winnerId&&cursor.isDraw===true){
+          const child=all.find(x=>x.parentMatchId===cursor.id);
+          if(!child)fail(409,"A tied match needs a sudden-death tiebreaker before the next round can be created.");
+          if(!["completed","disqualified"].includes(child.status))fail(409,"A sudden-death tiebreaker is still pending.");
+          winnerId=child.status==="disqualified"?(child.disqualifiedTeamId===child.teamAId?child.teamBId:child.teamAId):child.winnerTeamId;
+          cursor=child;
+        }
+        if(!winnerId)fail(409,"A match winner could not be determined.");
+        winners.push(winnerId);
+      }
+      const next=nextStage(currentStage);
+      if(next==="completed"){
+        if(winners.length!==1)fail(409,"The grand final must have exactly one winner.");
+        const championSnap=await db.collection("tournamentTeams").doc(winners[0]).get();
+        const champion=championSnap.data()||{};
+        await tournamentRef.update({stage:"completed",status:"completed",championTeamId:winners[0],championTeamName:champion.teamName||"Champion",completedAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});
+        return res.status(200).json({success:true,champion:champion.teamName||"Champion",message:(champion.teamName||"The winning team")+" are the LA2 Quiz Championship champions!"});
+      }
+      if(!next)fail(409,"No next round exists for this stage.");
+      const newPairs=[];
+      for(let i=0;i<winners.length;i+=2){if(!winners[i+1])fail(409,"The number of winners is not even.");newPairs.push([winners[i],winners[i+1]]);}
+      const createBatch=db.batch();
+      for(const [aId,bId] of newPairs){
+        const [aSnap,bSnap]=await Promise.all([db.collection("tournamentTeams").doc(aId).get(),db.collection("tournamentTeams").doc(bId).get()]);
+        if(!aSnap.exists||!bSnap.exists)fail(409,"A qualified team record is missing.");
+        const a=aSnap.data(),b=bSnap.data(),ref=db.collection("tournamentMatches").doc(randomUUID().replace(/-/g,""));
+        createBatch.set(ref,{tournamentId,tournamentTitle:tournament.title,stage:next,roundNumber:1,teamAId:aId,teamBId:bId,
+          teamA:{teamName:a.teamName,memberUids:a.memberUids,memberNames:a.memberNames},
+          teamB:{teamName:b.teamName,memberUids:b.memberUids,memberNames:b.memberNames},
+          participantUids:[...a.memberUids,...b.memberUids],status:"unscheduled",schedulingMode:"separate",createdAt:FieldValue.serverTimestamp()});
+      }
+      createBatch.update(tournamentRef,{stage:next,status:"knockout",updatedAt:FieldValue.serverTimestamp()});
+      await createBatch.commit();
+      return res.status(201).json({success:true,stage:next,matchCount:newPairs.length,message:next.replaceAll("_"," ")+" fixtures have been created."});
+    }
+
     if (action === "schedule-match" || action === "schedule-round") {
       if (!isAdmin) fail(403,"Only the Super Admin or an Admin can schedule official matches.");
       if (!tournamentRef) fail(400,"Choose a tournament.");
