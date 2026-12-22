@@ -212,7 +212,7 @@ export default async function handler(req, res) {
       const attemptSnap=await matchRef.collection("attempts").doc(actor.uid).get();
       const attempt=attemptSnap.exists?attemptSnap.data():null;
       return res.status(200).json({
-        id:matchId,stage:match.stage,status:match.status,teamA:match.teamA,teamB:match.teamB,
+        id:matchId,stage:match.stage,status:match.status,teamAId:match.teamAId,teamBId:match.teamBId,teamA:match.teamA,teamB:match.teamB,
         startedAt:match.startedAt?.toDate?.().toISOString?.()||null,endsAt:match.endsAt?.toDate?.().toISOString?.()||null,
         questions:match.status==="live"?publicQuestions(match):[],
         submitted:!!attempt,score:attempt?.score??null,total:attempt?.total??match.questionCount??0,
@@ -253,7 +253,7 @@ export default async function handler(req, res) {
       const scores=match.status==="completed"?{teamAScore:match.teamAScore,teamBScore:match.teamBScore,winnerTeamId:match.winnerTeamId}:null;
       const liveProgress=match.status==="live"&&match.startedAt?.toDate?.().getTime()+60000<Date.now();
       return res.status(200).json({
-        id:matchId,stage:match.stage,status:match.status,
+        id:matchId,stage:match.stage,status:match.status,teamAId:match.teamAId,teamBId:match.teamBId,
         teamA:{teamName:match.teamA.teamName,memberNames:match.teamA.memberNames},
         teamB:{teamName:match.teamB.teamName,memberNames:match.teamB.memberNames},
         supporterCounts:{teamA:supportersSnap.docs.filter(d=>d.data().teamId===match.teamAId).length,teamB:supportersSnap.docs.filter(d=>d.data().teamId===match.teamBId).length},
