@@ -112,7 +112,8 @@ async function getMatchQuestionSet(db, tournament, match) {
   const snapshot = await db.collection("tournamentQuestionBank").where("approved", "==", true).limit(600).get();
   const candidates = snapshot.docs.filter(d => {
     const q = d.data();
-    return q.questionText && q.options && q.options.A && q.options.B && q.options.C && q.options.D &&
+    const options = Array.isArray(q.options) ? q.options : ["A","B","C","D","E"].filter(k=>q.options?.[k]).map(k=>q.options[k]);
+    return q.questionText && options.length >= 4 &&
       (!subjects.length || subjects.some(s => s.toLowerCase() === clean(q.subject,50).toLowerCase()));
   });
   const eligible = [];
@@ -120,23 +121,20 @@ async function getMatchQuestionSet(db, tournament, match) {
     const answerSnap = await db.collection("tournamentQuestionKeys").doc(doc.id).get();
     if (!answerSnap.exists) continue;
     const answer = answerSnap.data() || {};
-    const key = clean(answer.correctOption, 2).toUpperCase();
-    const answerIndex = ["A","B","C","D","E"].indexOf(key);
-    if (answerIndex < 0) continue;
     const q = doc.data();
-    const options = ["A","B","C","D","E"].filter(k=>q.options[k]).map(k=>String(q.options[k]));
-    const correctOptionKeys = ["A","B","C","D","E"].filter(k=>q.options[k]);
-    const actualIndex = correctOptionKeys.indexOf(key);
-    if (actualIndex < 0) continue;
+    const options = Array.isArray(q.options) ? q.options.map(String) : ["A","B","C","D","E"].filter(k=>q.options?.[k]).map(k=>String(q.options[k]));
+    const answerIndex = Number.isInteger(answer.answerIndex) ? answer.answerIndex :
+      ["A","B","C","D","E"].filter(k=>q.options?.[k]).indexOf(clean(answer.correctOption,2).toUpperCase());
+    if (answerIndex < 0 || answerIndex >= options.length) continue;
+    const diagram = String(q.diagramUrl || "");
     eligible.push({
       public: { questionId:doc.id, questionText:String(q.questionText), options,
-        diagramUrl:/^https:\/\/(?:firebasestorage\.googleapis\.com|res\.cloudinary\.com)\//i.test(String(q.diagramUrl||""))?String(q.diagramUrl).slice(0,2000):"",
+        diagramUrl:(diagram.startsWith("https://firebasestorage.googleapis.com/")||diagram.startsWith("https://res.cloudinary.com/"))?diagram.slice(0,2000):"",
         subject:clean(q.subject,50), topic:clean(q.topic,100) },
-      answer: { answerIndex:actualIndex, explanation:clean(answer.explanation,2000) }
+      answer: { answerIndex, explanation:clean(answer.explanation,2000) }
     });
     if (eligible.length >= requested) break;
   }
-  if (eligible.length < requested) fail(409, "The approved LA2 question bank does not have enough published questions with answer keys for this tournament's selected subjects. Required: "+requested+"; available: "+eligible.length+".");
   return eligible;
 }
 export default async function handler(req, res) {
