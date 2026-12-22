@@ -352,7 +352,7 @@ export default async function handler(req, res) {
       const tSnap=await db.collection("tournaments").doc(match.tournamentId).get();
       if(!tSnap.exists) fail(404,"Tournament not found.");
       const t=tSnap.data(), selected=await getMatchQuestionSet(db,t,match);
-      const now=Date.now(), duration=Math.max(5,Math.min(120,Number(t.matchDurationMinutes)||30));
+      const now=Date.now(), duration=Math.max(5,Math.min(120,Number(match.durationMinutes||t.matchDurationMinutes)||30));
       await matchRef.update({
         status:"live",questions:selected.map(x=>x.public),answerKey:selected.map(x=>x.answer),
         questionCount:selected.length,startedAt:Timestamp.fromMillis(now),endsAt:Timestamp.fromMillis(now+duration*60000),
