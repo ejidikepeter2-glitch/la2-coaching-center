@@ -113,7 +113,7 @@ export default async function handler(req, res) {
     const matchRef = matchId ? db.collection("tournamentMatches").doc(matchId) : null;
 
     if (action === "generate-group-fixtures") {
-      if (!isOwner) fail(403, "Only the Super Admin can generate official fixtures.");
+      if (!isAdmin) fail(403, "Only the Super Admin or an Admin can generate official fixtures.");
       if (!tournamentRef) fail(400, "Choose a tournament.");
       const tSnap = await tournamentRef.get();
       if (!tSnap.exists) fail(404, "Tournament not found.");
@@ -154,13 +154,11 @@ export default async function handler(req, res) {
       if (!tournamentRef) fail(400,"Choose a tournament.");
       const snap = await db.collection("tournamentMatches").where("tournamentId","==",tournamentId).limit(500).get();
       const matches = snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.stage||"").localeCompare(b.stage||"")||(a.groupName||"").localeCompare(b.groupName||"")||Number(a.roundNumber||0)-Number(b.roundNumber||0));
-      const member = matches.some(m=>m.participantUids?.includes(actor.uid));
-      if (!isAdmin && !member) fail(403,"You are not a tournament participant.");
       return res.status(200).json({matches:matches.map(m=>({id:m.id,stage:m.stage,groupName:m.groupName||"",roundNumber:m.roundNumber||0,teamAName:m.teamA?.teamName||"",teamBName:m.teamB?.teamName||"",status:m.status,scheduledAt:m.scheduledAt?.toDate?.().toISOString?.()||null,teamAScore:m.status==="completed"?m.teamAScore:null,teamBScore:m.status==="completed"?m.teamBScore:null,winnerTeamId:m.status==="completed"?m.winnerTeamId:null}))});
     }
 
     if (action === "schedule-match" || action === "schedule-round") {
-      if (!isOwner) fail(403,"Only the Super Admin can schedule official matches.");
+      if (!isAdmin) fail(403,"Only the Super Admin or an Admin can schedule official matches.");
       if (!tournamentRef) fail(400,"Choose a tournament.");
       const scheduledAt = new Date(body.scheduledAt);
       if (!Number.isFinite(scheduledAt.getTime()) || scheduledAt.getTime() < Date.now()-60000) fail(400,"Choose a valid future date and time.");
@@ -184,7 +182,7 @@ export default async function handler(req, res) {
     }
 
     if (action === "start-match") {
-      if (!isOwner) fail(403,"Only the Super Admin can start official matches.");
+      if (!isAdmin) fail(403,"Only the Super Admin or an Admin can start official matches.");
       if (!matchRef) fail(400,"Choose a match.");
       const snap=await matchRef.get();
       if(!snap.exists) fail(404,"Match not found.");
@@ -218,6 +216,7 @@ export default async function handler(req, res) {
         startedAt:match.startedAt?.toDate?.().toISOString?.()||null,endsAt:match.endsAt?.toDate?.().toISOString?.()||null,
         questions:match.status==="live"?publicQuestions(match):[],
         submitted:!!attempt,score:attempt?.score??null,total:attempt?.total??match.questionCount??0,
+        warningCount:Number(match.securityStrikes?.[actor.uid]||0),disqualificationReason:match.disqualificationReason||"",
         result:match.status==="completed"?{teamAScore:match.teamAScore,teamBScore:match.teamBScore,winnerTeamId:match.winnerTeamId,isDraw:match.isDraw}:null
       });
     }
@@ -251,7 +250,6 @@ export default async function handler(req, res) {
       const match=snap.data();
       if((match.participantUids||[]).includes(actor.uid)) fail(409,"Players should open their match room, not spectator mode.");
       const supportersSnap=await matchRef.collection("supporters").get();
-      const attemptSnap=match.status==="completed"?await matchRef.collection("attempts").get():null;
       const scores=match.status==="completed"?{teamAScore:match.teamAScore,teamBScore:match.teamBScore,winnerTeamId:match.winnerTeamId}:null;
       const liveProgress=match.status==="live"&&match.startedAt?.toDate?.().getTime()+60000<Date.now();
       return res.status(200).json({
