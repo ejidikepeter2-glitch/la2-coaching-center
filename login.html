@@ -734,7 +734,11 @@
           await signInWithEmailAndPassword(auth, email, password);
         }
 
-        if (auth.currentUser) await goToApp(auth.currentUser);
+        const routed = auth.currentUser ? await goToApp(auth.currentUser) : false;
+        if (!routed && !isRedirecting) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = isSignUp ? "Create Account" : "Sign In";
+        }
       } catch (err) {
         showMessage(err.message.replace("Firebase: ", ""));
         submitBtn.disabled = false;
