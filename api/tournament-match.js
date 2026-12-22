@@ -341,6 +341,40 @@ export default async function handler(req, res) {
       return res.status(200).json({success:true,scheduledCount:targets.length,message:targets.length+" matches scheduled to start together."});
     }
 
+    if (action === "start-round") {
+      if (!isAdmin) fail(403,"Only the Super Admin or an Admin can start official rounds.");
+      if (!tournamentRef) fail(400,"Choose a tournament.");
+      const stage=clean(body.stage,30), roundNumber=Number(body.roundNumber||0);
+      const roundSnap=await db.collection("tournamentMatches").where("tournamentId","==",tournamentId).where("stage","==",stage).get();
+      const targets=roundSnap.docs.filter(d=>stage!=="group"||Number(d.data().roundNumber)===roundNumber);
+      if(!targets.length)fail(404,"No matches were found for this round.");
+      if(targets.some(d=>d.data().status!=="scheduled"))fail(409,"Every match in this round must be scheduled before starting the round.");
+      if(targets.some(d=>!d.data().scheduledAt||d.data().scheduledAt.toDate().getTime()>Date.now()))fail(409,"The scheduled start time has not arrived yet.");
+      const scheduleTimes=new Set(targets.map(d=>d.data().scheduledAt.toDate().getTime()));
+      if(scheduleTimes.size!==1||targets.some(d=>d.data().schedulingMode!=="simultaneous"))fail(409,"This round was not scheduled as one simultaneous session. Start each separately scheduled match instead.");
+      const tSnap=await tournamentRef.get();if(!tSnap.exists)fail(404,"Tournament not found.");
+      const tournament=tSnap.data(),now=Date.now(),duration=Math.max(5,Math.min(120,Number(tournament.matchDurationMinutes)||30));
+      const prepared=await Promise.all(targets.map(async d=>{
+        const m=d.data();
+        const [teamA,teamB]=await Promise.all([db.collection("tournamentTeams").doc(m.teamAId).get(),db.collection("tournamentTeams").doc(m.teamBId).get()]);
+        if(teamA.data()?.status==="disqualified"||teamB.data()?.status==="disqualified"){
+          const dq=teamA.data()?.status==="disqualified"?m.teamAId:m.teamBId;
+          await d.ref.update({status:"disqualified",disqualifiedTeamId:dq,winnerTeamId:dq===m.teamAId?m.teamBId:m.teamAId,disqualificationReason:"A team was disqualified earlier in the tournament.",completedAt:FieldValue.serverTimestamp()});
+          return null;
+        }
+        const questions=await getMatchQuestionSet(db,tournament,m);
+        return {ref:d.ref,match:m,questions};
+      }));
+      const ready=prepared.filter(Boolean);
+      await Promise.all(ready.map(async item=>{
+        await item.ref.update({status:"live",questions:item.questions.map(x=>x.public),answerKey:item.questions.map(x=>x.answer),
+          questionCount:item.questions.length,startedAt:Timestamp.fromMillis(now),endsAt:Timestamp.fromMillis(now+duration*60000),
+          durationMinutes:duration,securityStrikes:{},spectatorDelaySeconds:60});
+        for(const uid of item.match.participantUids||[]) await notify(db,uid,"LA2 tournament round started",item.match.teamA.teamName+" vs "+item.match.teamB.teamName+" has started. Open your match room now.",{type:"tournament_match",matchId:item.ref.id});
+      }));
+      return res.status(200).json({success:true,startedCount:ready.length,forfeitedCount:targets.length-ready.length,message:ready.length+" matches started simultaneously."});
+    }
+
     if (action === "start-match") {
       if (!isAdmin) fail(403,"Only the Super Admin or an Admin can start official matches.");
       if (!matchRef) fail(400,"Choose a match.");
