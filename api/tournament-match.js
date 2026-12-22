@@ -282,6 +282,7 @@ export default async function handler(req, res) {
       const tSnap=await tournamentRef.get();
       if(!tSnap.exists) fail(404,"Tournament not found.");
       const tournament=tSnap.data(), currentStage=clean(body.stage||tournament.stage||"group",30);
+      if(tournament.stage&&tournament.stage!==currentStage)fail(409,"The tournament has already moved to "+String(tournament.stage).replaceAll("_"," ")+". Refresh the match centre.");
       const allSnap=await db.collection("tournamentMatches").where("tournamentId","==",tournamentId).get();
       const all=allSnap.docs.map(d=>({id:d.id,...d.data()}));
       if(currentStage==="group"){
@@ -386,6 +387,7 @@ export default async function handler(req, res) {
       const snap=await db.collection("tournamentMatches").where("tournamentId","==",tournamentId).get();
       const targets=snap.docs.filter(d=>d.data().stage===stage&&(stage!=="group"||Number(d.data().roundNumber)===roundNumber));
       if(!targets.length) fail(404,"No matches were found for that round.");
+      if(targets.some(d=>!["unscheduled","scheduled"].includes(d.data().status)))fail(409,"This round already contains a live, completed or disqualified match and cannot be rescheduled.");
       const batch=db.batch();
       targets.forEach(d=>batch.update(d.ref,{status:"scheduled",scheduledAt:Timestamp.fromDate(scheduledAt),schedulingMode:"simultaneous",scheduledBy:actor.uid,updatedAt:FieldValue.serverTimestamp()}));
       await batch.commit();
