@@ -62,8 +62,52 @@ async function finalizeIfExpired(db, matchRef, match) {
   });
   return { ...match, status:"completed", teamAScore:a.average, teamBScore:b.average, winnerTeamId, isDraw:!winnerTeamId };
 }
+async function buildStandings(db, tournamentId) {
+  const snap=await db.collection("tournamentMatches").where("tournamentId","==",tournamentId).where("stage","==","group").get();
+  const groups=new Map(), h2h=new Map();
+  const ensure=(groupName,teamId,team)=>{
+    if(!groups.has(groupName))groups.set(groupName,new Map());
+    const group=groups.get(groupName);
+    if(!group.has(teamId))group.set(teamId,{teamId,teamName:team.teamName,groupName,played:0,wins:0,draws:0,losses:0,points:0,for:0,against:0,scoreDifference:0});
+    return group.get(teamId);
+  };
+  for(const doc of snap.docs){
+    const m=doc.data(), a=ensure(m.groupName,m.teamAId,m.teamA), b=ensure(m.groupName,m.teamBId,m.teamB);
+    if(m.status==="completed"){
+      const as=Number(m.teamAScore||0),bs=Number(m.teamBScore||0);
+      a.played++;b.played++;a.for+=as;a.against+=bs;b.for+=bs;b.against+=as;
+      if(as>bs){a.wins++;a.points+=3;b.losses++;}
+      else if(bs>as){b.wins++;b.points+=3;a.losses++;}
+      else{a.draws++;b.draws++;a.points++;b.points++;}
+      h2h.set(m.teamAId+"_"+m.teamBId,as>bs?3:as===bs?1:0);
+      h2h.set(m.teamBId+"_"+m.teamAId,bs>as?3:as===bs?1:0);
+    } else if(m.status==="disqualified"){
+      const disq=m.disqualifiedTeamId||null;
+      if(disq===m.teamAId){a.played++;a.losses++;b.played++;b.wins++;b.points+=3;}
+      else if(disq===m.teamBId){b.played++;b.losses++;a.played++;a.wins++;a.points+=3;}
+    }
+  }
+  const result={};
+  for(const [groupName,teams] of groups){
+    const list=[...teams.values()];
+    list.forEach(t=>t.scoreDifference=t.for-t.against);
+    list.sort((a,b)=>{
+      if(b.points!==a.points)return b.points-a.points;
+      const ah=h2h.get(a.teamId+"_"+b.teamId)||0,bh=h2h.get(b.teamId+"_"+a.teamId)||0;
+      if(ah!==bh)return bh-ah;
+      if(b.scoreDifference!==a.scoreDifference)return b.scoreDifference-a.scoreDifference;
+      if(b.for!==a.for)return b.for-a.for;
+      return a.teamName.localeCompare(b.teamName);
+    });
+    result[groupName]=list;
+  }
+  return result;
+}
+function nextStage(stage) {
+  return ({round_of_16:"quarter_final",quarter_final:"semi_final",semi_final:"grand_final",grand_final:"completed"})[stage]||null;
+}
 async function getMatchQuestionSet(db, tournament, match) {
-  const requested = Math.max(5, Math.min(60, Number(tournament.questionCount) || 20));
+  const requested = Math.max(5, Math.min(60, Number(match.questionCount || tournament.questionCount) || 20));
   const subjects = Array.isArray(tournament.subjects) ? tournament.subjects.map(x=>clean(x,50)).filter(Boolean) : [];
   const snapshot = await db.collection("pastQuestions").where("published", "==", true).limit(600).get();
   const candidates = snapshot.docs.filter(d => {
