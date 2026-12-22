@@ -111,8 +111,17 @@ export default async function handler(req, res) {
 
     if (action === "invite-member") {
       if (!teamId) return res.status(400).json({ error: "Choose a team." });
-      const inviteeUid = safeId(body.inviteeUid);
-      if (!inviteeUid || inviteeUid === actor.uid) return res.status(400).json({ error: "Choose another valid student." });
+      let inviteeUid = safeId(body.inviteeUid);
+      const inviteTarget = clean(body.invitee, 254).replace(/^@/, "").toLowerCase();
+      if (!inviteeUid && inviteTarget) {
+        if (inviteTarget.includes("@")) {
+          try { inviteeUid = (await auth.getUserByEmail(inviteTarget)).uid; } catch { inviteeUid = ""; }
+        } else {
+          const claim = await db.collection("usernameClaims").doc(inviteTarget).get();
+          if (claim.exists) inviteeUid = safeId(claim.data().uid);
+        }
+      }
+      if (!inviteeUid || inviteeUid === actor.uid) return res.status(404).json({ error: "Student not found. Enter their registered LA2 username or email address." });
       const teamRef = db.collection("tournamentTeams").doc(teamId), teamSnap = await teamRef.get();
       if (!teamSnap.exists) return res.status(404).json({ error: "Team not found." });
       const team = teamSnap.data();
