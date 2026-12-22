@@ -33,6 +33,7 @@ async function sendSecurity(eventType){if(!user||mode!=="play"||locked||!match||
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")sendSecurity("visibility_hidden");});
 ["copy","cut","contextmenu","selectstart"].forEach(type=>document.addEventListener(type,event=>{if(mode==="play"&&match?.status==="live"){event.preventDefault();if(type==="copy"||type==="cut")status("Copying is disabled during official tournament matches.");}}));
 document.addEventListener("paste",event=>{if(mode==="play"&&match?.status==="live"){event.preventDefault();status("Pasting is disabled during official tournament matches.");}});
+window.addEventListener("beforeunload",event=>{if(mode==="play"&&match?.status==="live"&&!locked){sendSecurity("page_exit");event.preventDefault();event.returnValue="";}});
 window.addEventListener("pagehide",()=>sendSecurity("page_exit"));
 $("fullscreen").addEventListener("click",async()=>{try{if(!document.fullscreenElement){await document.documentElement.requestFullscreen();fullscreenUsed=true;$("fullscreen").textContent="Full-screen mode active";}else await document.exitFullscreen();}catch{status("Full-screen mode is not supported by this browser. Stay on the match page.",true);}});
 document.addEventListener("fullscreenchange",()=>{if(fullscreenUsed&&!document.fullscreenElement)sendSecurity("fullscreen_exit");});
