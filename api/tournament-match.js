@@ -1,0 +1,328 @@
+import { initializeApp, cert, getApps } from "firebase-admin/app";
+import { getAuth } from "firebase-admin/auth";
+import { getFirestore, FieldValue, Timestamp } from "firebase-admin/firestore";
+import { assertAccountAllowed } from "./_account-access.js";
+import { randomUUID } from "node:crypto";
+
+const OWNER_EMAIL = "peterejidike53@gmail.com";
+const clean = (v, max = 160) => String(v ?? "").trim().slice(0, max);
+function getAdmin() {
+  if (getApps().length) return getApps()[0];
+  const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+  if (!raw) throw new Error("FIREBASE_SERVICE_ACCOUNT_JSON is not configured.");
+  return initializeApp({ credential: cert(JSON.parse(raw)), storageBucket: "jamb-cbt-mock.firebasestorage.app" });
+}
+function fail(status, message) { const e = new Error(message); e.statusCode = status; throw e; }
+function safeId(value) { const s = clean(value, 128); return /^[A-Za-z0-9_-]{1,128}$/.test(s) ? s : ""; }
+function shuffled(items) {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
+  return out;
+}
+function publicQuestions(match) {
+  return (match.questions || []).map(q => ({
+    questionId: q.questionId, questionText: q.questionText, options: q.options,
+    diagramUrl: q.diagramUrl || "", subject: q.subject || "", topic: q.topic || ""
+  }));
+}
+async function notify(db, uid, title, body, extra = {}) {
+  await db.collection("tournamentNotifications").doc(uid).collection("items").add({
+    title: clean(title, 100), body: clean(body, 500), ...extra,
+    read: false, createdAt: FieldValue.serverTimestamp()
+  });
+}
+async function getProfileName(db, uid) {
+  const snap = await db.collection("publicProfiles").doc(uid).get();
+  return clean(snap.data()?.displayName || snap.data()?.username || "LA2 Student", 80);
+}
+async function finalizeIfExpired(db, matchRef, match) {
+  if (match.status !== "live" || !match.endsAt || match.endsAt.toDate().getTime() > Date.now()) return match;
+  const attemptsSnap = await matchRef.collection("attempts").get();
+  const attempts = {};
+  attemptsSnap.docs.forEach(d => attempts[d.id] = d.data());
+  const participantUids = match.participantUids || [];
+  for (const uid of participantUids) {
+    if (!attempts[uid]) {
+      const zero = { uid, answers: (match.questions || []).map(() => -1), score: 0, total: (match.questions || []).length, submittedAt: FieldValue.serverTimestamp(), autoSubmitted: true };
+      await matchRef.collection("attempts").doc(uid).create(zero).catch(() => {});
+      attempts[uid] = zero;
+    }
+  }
+  const scoreFor = teamId => {
+    const team = teamId === match.teamAId ? match.teamA : match.teamB;
+    const scores = (team.memberUids || []).map(uid => Number(attempts[uid]?.score || 0));
+    return { average: scores.length ? scores.reduce((a,b)=>a+b,0)/4 : 0, individualScores: scores };
+  };
+  const a = scoreFor(match.teamAId), b = scoreFor(match.teamBId);
+  const winnerTeamId = a.average === b.average ? null : a.average > b.average ? match.teamAId : match.teamBId;
+  await matchRef.update({
+    status: "completed", completedAt: FieldValue.serverTimestamp(),
+    teamAScore: a.average, teamBScore: b.average, teamAIndividualScores: a.individualScores,
+    teamBIndividualScores: b.individualScores, winnerTeamId, isDraw: !winnerTeamId
+  });
+  return { ...match, status:"completed", teamAScore:a.average, teamBScore:b.average, winnerTeamId, isDraw:!winnerTeamId };
+}
+async function getMatchQuestionSet(db, tournament, match) {
+  const requested = Math.max(5, Math.min(60, Number(tournament.questionCount) || 20));
+  const subjects = Array.isArray(tournament.subjects) ? tournament.subjects.map(x=>clean(x,50)).filter(Boolean) : [];
+  const snapshot = await db.collection("pastQuestions").where("published", "==", true).limit(600).get();
+  const candidates = snapshot.docs.filter(d => {
+    const q = d.data();
+    return q.questionText && q.options && q.options.A && q.options.B && q.options.C && q.options.D &&
+      (!subjects.length || subjects.some(s => s.toLowerCase() === clean(q.subject,50).toLowerCase()));
+  });
+  const eligible = [];
+  for (const doc of shuffled(candidates)) {
+    const answerSnap = await db.collection("pastQuestionAnswers").doc(doc.id).get();
+    if (!answerSnap.exists) continue;
+    const answer = answerSnap.data() || {};
+    const key = clean(answer.correctOption, 2).toUpperCase();
+    const answerIndex = ["A","B","C","D","E"].indexOf(key);
+    if (answerIndex < 0) continue;
+    const q = doc.data();
+    const options = ["A","B","C","D","E"].filter(k=>q.options[k]).map(k=>String(q.options[k]));
+    const correctOptionKeys = ["A","B","C","D","E"].filter(k=>q.options[k]);
+    const actualIndex = correctOptionKeys.indexOf(key);
+    if (actualIndex < 0) continue;
+    eligible.push({
+      public: { questionId:doc.id, questionText:String(q.questionText), options,
+        diagramUrl:/^https:\/\/(?:firebasestorage\.googleapis\.com|res\.cloudinary\.com)\//i.test(String(q.diagramUrl||""))?String(q.diagramUrl).slice(0,2000):"",
+        subject:clean(q.subject,50), topic:clean(q.topic,100) },
+      answer: { answerIndex:actualIndex, explanation:clean(answer.explanation,2000) }
+    });
+    if (eligible.length >= requested) break;
+  }
+  if (eligible.length < requested) fail(409, "The approved LA2 question bank does not have enough published questions with answer keys for this tournament's selected subjects. Required: "+requested+"; available: "+eligible.length+".");
+  return eligible;
+}
+export default async function handler(req, res) {
+  if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
+  try {
+    const token = (req.headers.authorization || "").startsWith("Bearer ") ? req.headers.authorization.slice(7) : "";
+    if (!token) return res.status(401).json({ error: "Please sign in." });
+    const app = getAdmin(), auth = getAuth(app), db = getFirestore(app);
+    const actor = await auth.verifyIdToken(token);
+    await assertAccountAllowed(db, actor.uid);
+    const userSnap = await db.collection("users").doc(actor.uid).get();
+    const role = clean(userSnap.data()?.role || "student").toLowerCase();
+    const isOwner = clean(actor.email).toLowerCase() === OWNER_EMAIL;
+    const isAdmin = isOwner || role === "admin";
+    const body = req.body || {}, action = clean(body.action, 40);
+    const tournamentId = safeId(body.tournamentId), matchId = safeId(body.matchId);
+    const tournamentRef = tournamentId ? db.collection("tournaments").doc(tournamentId) : null;
+    const matchRef = matchId ? db.collection("tournamentMatches").doc(matchId) : null;
+
+    if (action === "generate-group-fixtures") {
+      if (!isOwner) fail(403, "Only the Super Admin can generate official fixtures.");
+      if (!tournamentRef) fail(400, "Choose a tournament.");
+      const tSnap = await tournamentRef.get();
+      if (!tSnap.exists) fail(404, "Tournament not found.");
+      const t = tSnap.data();
+      if (t.fixturesGenerated) fail(409, "Group fixtures have already been generated.");
+      const teamSnap = await db.collection("tournamentTeams").where("tournamentId","==",tournamentId).where("status","==","approved").get();
+      const teams = shuffled(teamSnap.docs.map(d=>({id:d.id,...d.data()})));
+      if (teams.length !== Number(t.teamLimit)) fail(409, "Exactly "+t.teamLimit+" approved teams are required. Currently approved: "+teams.length+".");
+      if (teams.some(team => team.memberCount !== 4 || (team.memberUids||[]).length !== 4)) fail(409, "Every approved team must have four accepted players.");
+      const groupCount = teams.length / 4;
+      const groups = [];
+      for (let g=0;g<groupCount;g++) groups.push(teams.slice(g*4,g*4+4));
+      const roundPairs = [[[0,1],[2,3]],[[0,2],[1,3]],[[0,3],[1,2]]];
+      const batch = db.batch(), created = [];
+      groups.forEach((group,g)=>{
+        const groupName = "Group "+String.fromCharCode(65+g);
+        group.forEach(team=>batch.update(db.collection("tournamentTeams").doc(team.id),{groupName,groupIndex:g}));
+        roundPairs.forEach((pairs,roundIndex)=>pairs.forEach(([a,b],pairIndex)=>{
+          const ref = db.collection("tournamentMatches").doc(randomUUID().replace(/-/g,""));
+          const match = {
+            tournamentId, tournamentTitle:t.title, stage:"group", groupName,
+            roundNumber:roundIndex+1, matchNumber:pairIndex+1,
+            teamAId:group[a].id, teamBId:group[b].id,
+            teamA:{teamName:group[a].teamName,memberUids:group[a].memberUids,memberNames:group[a].memberNames},
+            teamB:{teamName:group[b].teamName,memberUids:group[b].memberUids,memberNames:group[b].memberNames},
+            participantUids:[...group[a].memberUids,...group[b].memberUids],
+            status:"unscheduled", schedulingMode:"separate", createdAt:FieldValue.serverTimestamp()
+          };
+          batch.set(ref,match); created.push(ref.id);
+        }));
+      });
+      batch.update(tournamentRef,{fixturesGenerated:true,groupCount,stage:"group",status:"fixtures_ready",updatedAt:FieldValue.serverTimestamp()});
+      await batch.commit();
+      return res.status(201).json({success:true,groupCount,matchCount:created.length,matchIds:created});
+    }
+
+    if (action === "list-matches") {
+      if (!tournamentRef) fail(400,"Choose a tournament.");
+      const snap = await db.collection("tournamentMatches").where("tournamentId","==",tournamentId).limit(500).get();
+      const matches = snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.stage||"").localeCompare(b.stage||"")||(a.groupName||"").localeCompare(b.groupName||"")||Number(a.roundNumber||0)-Number(b.roundNumber||0));
+      const member = matches.some(m=>m.participantUids?.includes(actor.uid));
+      if (!isAdmin && !member) fail(403,"You are not a tournament participant.");
+      return res.status(200).json({matches:matches.map(m=>({id:m.id,stage:m.stage,groupName:m.groupName||"",roundNumber:m.roundNumber||0,teamAName:m.teamA?.teamName||"",teamBName:m.teamB?.teamName||"",status:m.status,scheduledAt:m.scheduledAt?.toDate?.().toISOString?.()||null,teamAScore:m.status==="completed"?m.teamAScore:null,teamBScore:m.status==="completed"?m.teamBScore:null,winnerTeamId:m.status==="completed"?m.winnerTeamId:null}))});
+    }
+
+    if (action === "schedule-match" || action === "schedule-round") {
+      if (!isOwner) fail(403,"Only the Super Admin can schedule official matches.");
+      if (!tournamentRef) fail(400,"Choose a tournament.");
+      const scheduledAt = new Date(body.scheduledAt);
+      if (!Number.isFinite(scheduledAt.getTime()) || scheduledAt.getTime() < Date.now()-60000) fail(400,"Choose a valid future date and time.");
+      const mode = action === "schedule-round" ? "simultaneous" : "separate";
+      if (action === "schedule-match") {
+        if (!matchRef) fail(400,"Choose a match.");
+        const snap=await matchRef.get();
+        if(!snap.exists||snap.data().tournamentId!==tournamentId) fail(404,"Match not found.");
+        if(!["unscheduled","scheduled"].includes(snap.data().status)) fail(409,"This match can no longer be scheduled.");
+        await matchRef.update({status:"scheduled",scheduledAt:Timestamp.fromDate(scheduledAt),schedulingMode:mode,scheduledBy:actor.uid,updatedAt:FieldValue.serverTimestamp()});
+        return res.status(200).json({success:true,message:"Match scheduled."});
+      }
+      const stage=clean(body.stage,20), roundNumber=Number(body.roundNumber||0);
+      const snap=await db.collection("tournamentMatches").where("tournamentId","==",tournamentId).where("stage","==",stage).get();
+      const targets=snap.docs.filter(d=>stage!=="group"||Number(d.data().roundNumber)===roundNumber);
+      if(!targets.length) fail(404,"No matches were found for that round.");
+      const batch=db.batch();
+      targets.forEach(d=>batch.update(d.ref,{status:"scheduled",scheduledAt:Timestamp.fromDate(scheduledAt),schedulingMode:"simultaneous",scheduledBy:actor.uid,updatedAt:FieldValue.serverTimestamp()}));
+      await batch.commit();
+      return res.status(200).json({success:true,scheduledCount:targets.length,message:targets.length+" matches scheduled to start together."});
+    }
+
+    if (action === "start-match") {
+      if (!isOwner) fail(403,"Only the Super Admin can start official matches.");
+      if (!matchRef) fail(400,"Choose a match.");
+      const snap=await matchRef.get();
+      if(!snap.exists) fail(404,"Match not found.");
+      const match=snap.data();
+      if(match.status!=="scheduled") fail(409,"This match is not scheduled or has already started.");
+      if(!match.scheduledAt || match.scheduledAt.toDate().getTime()>Date.now()) fail(409,"This match is not due to start yet.");
+      const tSnap=await db.collection("tournaments").doc(match.tournamentId).get();
+      if(!tSnap.exists) fail(404,"Tournament not found.");
+      const t=tSnap.data(), selected=await getMatchQuestionSet(db,t,match);
+      const now=Date.now(), duration=Math.max(5,Math.min(120,Number(t.matchDurationMinutes)||30));
+      await matchRef.update({
+        status:"live",questions:selected.map(x=>x.public),answerKey:selected.map(x=>x.answer),
+        questionCount:selected.length,startedAt:Timestamp.fromMillis(now),endsAt:Timestamp.fromMillis(now+duration*60000),
+        durationMinutes:duration,securityStrikes:{},spectatorDelaySeconds:60
+      });
+      for(const uid of match.participantUids||[]) await notify(db,uid,"LA2 tournament match started",match.teamA.teamName+" vs "+match.teamB.teamName+" has started. Open your match room now.",{type:"tournament_match",matchId});
+      return res.status(200).json({success:true,message:"Match started with "+selected.length+" identical randomized questions for all eight players."});
+    }
+
+    if (action === "get-match") {
+      if (!matchRef) fail(400,"Choose a match.");
+      let snap=await matchRef.get();
+      if(!snap.exists) fail(404,"Match not found.");
+      let match=snap.data();
+      if(!(match.participantUids||[]).includes(actor.uid)) fail(403,"You are not a player in this match.");
+      match=await finalizeIfExpired(db,matchRef,match);
+      const attemptSnap=await matchRef.collection("attempts").doc(actor.uid).get();
+      const attempt=attemptSnap.exists?attemptSnap.data():null;
+      return res.status(200).json({
+        id:matchId,stage:match.stage,status:match.status,teamA:match.teamA,teamB:match.teamB,
+        startedAt:match.startedAt?.toDate?.().toISOString?.()||null,endsAt:match.endsAt?.toDate?.().toISOString?.()||null,
+        questions:match.status==="live"?publicQuestions(match):[],
+        submitted:!!attempt,score:attempt?.score??null,total:attempt?.total??match.questionCount??0,
+        result:match.status==="completed"?{teamAScore:match.teamAScore,teamBScore:match.teamBScore,winnerTeamId:match.winnerTeamId,isDraw:match.isDraw}:null
+      });
+    }
+
+    if (action === "submit-match") {
+      if (!matchRef) fail(400,"Choose a match.");
+      const answers=body.answers;
+      const snap=await matchRef.get();
+      if(!snap.exists) fail(404,"Match not found.");
+      const match=snap.data();
+      if(match.status!=="live") fail(409,"This match is not accepting answers.");
+      if(!match.participantUids?.includes(actor.uid)) fail(403,"You are not a player in this match.");
+      if(match.endsAt?.toDate?.().getTime()<=Date.now()) fail(409,"The match timer has ended.");
+      if(!Array.isArray(answers)||answers.length!==match.questions.length||answers.some(x=>!Number.isInteger(Number(x))||Number(x)<-1||Number(x)>4)) fail(400,"Submit one valid answer for each question.");
+      const score=answers.reduce((n,value,i)=>n+(Number(value)===Number(match.answerKey[i].answerIndex)?1:0),0);
+      const attemptRef=matchRef.collection("attempts").doc(actor.uid);
+      await db.runTransaction(async tx=>{
+        const old=await tx.get(attemptRef);
+        if(old.exists) fail(409,"You have already submitted your answers.");
+        tx.create(attemptRef,{uid:actor.uid,answers:answers.map(Number),score,total:answers.length,submittedAt:FieldValue.serverTimestamp()});
+      });
+      const all=await matchRef.collection("attempts").get();
+      if((match.participantUids||[]).every(uid=>all.docs.some(d=>d.id===uid))) await finalizeIfExpired(db,matchRef,{...match,endsAt:Timestamp.fromMillis(Date.now()-1)});
+      return res.status(200).json({success:true,score,total:answers.length,message:"Your answers have been submitted securely."});
+    }
+
+    if (action === "spectate") {
+      if (!matchRef) fail(400,"Choose a match.");
+      const snap=await matchRef.get();
+      if(!snap.exists) fail(404,"Match not found.");
+      const match=snap.data();
+      if((match.participantUids||[]).includes(actor.uid)) fail(409,"Players should open their match room, not spectator mode.");
+      const supportersSnap=await matchRef.collection("supporters").get();
+      const attemptSnap=match.status==="completed"?await matchRef.collection("attempts").get():null;
+      const scores=match.status==="completed"?{teamAScore:match.teamAScore,teamBScore:match.teamBScore,winnerTeamId:match.winnerTeamId}:null;
+      const liveProgress=match.status==="live"&&match.startedAt?.toDate?.().getTime()+60000<Date.now();
+      return res.status(200).json({
+        id:matchId,stage:match.stage,status:match.status,
+        teamA:{teamName:match.teamA.teamName,memberNames:match.teamA.memberNames},
+        teamB:{teamName:match.teamB.teamName,memberNames:match.teamB.memberNames},
+        supporterCounts:{teamA:supportersSnap.docs.filter(d=>d.data().teamId===match.teamAId).length,teamB:supportersSnap.docs.filter(d=>d.data().teamId===match.teamBId).length},
+        submittedCount:liveProgress?(await matchRef.collection("attempts").get()).size:null,
+        scores
+      });
+    }
+
+    if (action === "support-team") {
+      if (!matchRef) fail(400,"Choose a match.");
+      const teamId=safeId(body.teamId), snap=await matchRef.get();
+      if(!snap.exists) fail(404,"Match not found.");
+      const match=snap.data();
+      if((match.participantUids||[]).includes(actor.uid)) fail(409,"Players cannot support a team in their own match.");
+      if(![match.teamAId,match.teamBId].includes(teamId)) fail(400,"Choose one of the teams in this match.");
+      await matchRef.collection("supporters").doc(actor.uid).set({uid:actor.uid,teamId,updatedAt:FieldValue.serverTimestamp()});
+      return res.status(200).json({success:true,message:"Your support has been recorded."});
+    }
+
+    if (action === "security-event") {
+      if (!matchRef) fail(400,"Choose a match.");
+      const eventType=clean(body.eventType,40);
+      if(!["visibility_hidden","page_exit","fullscreen_exit"].includes(eventType)) fail(400,"Unsupported security event.");
+      const matchSnap=await matchRef.get();
+      if(!matchSnap.exists) fail(404,"Match not found.");
+      const match=matchSnap.data();
+      if(match.status!=="live"||!match.participantUids?.includes(actor.uid)) fail(409,"This match is not active for your account.");
+      const eventId=safeId(body.eventId)||randomUUID().replace(/-/g,"");
+      const eventRef=matchRef.collection("securityEvents").doc(actor.uid+"_"+eventId);
+      let newStrike=0, team=null, disqualified=false;
+      await db.runTransaction(async tx=>{
+        const [fresh,oldEvent]=await Promise.all([tx.get(matchRef),tx.get(eventRef)]);
+        if(oldEvent.exists) return;
+        if(!fresh.exists||fresh.data().status!=="live") fail(409,"This match is no longer live.");
+        const data=fresh.data(), strikes={...(data.securityStrikes||{})};
+        newStrike=Number(strikes[actor.uid]||0)+1;strikes[actor.uid]=newStrike;
+        const teamId=data.teamA.memberUids.includes(actor.uid)?data.teamAId:data.teamBId;
+        team=teamId;
+        const updates={securityStrikes:strikes,updatedAt:FieldValue.serverTimestamp()};
+        if(newStrike>=3){updates.status="disqualified";updates.disqualifiedUid=actor.uid;updates.disqualifiedTeamId=teamId;updates.disqualifiedAt=FieldValue.serverTimestamp();updates.disqualificationReason="Third security warning: "+eventType;disqualified=true;}
+        tx.update(matchRef,updates);
+        tx.create(eventRef,{uid:actor.uid,eventType,strike:newStrike,createdAt:FieldValue.serverTimestamp(),userAgent:clean(body.userAgent,240)});
+      });
+      const playerName=await getProfileName(db,actor.uid);
+      const teamData=team===match.teamAId?match.teamA:match.teamB;
+      if(disqualified){
+        await db.collection("tournamentTeams").doc(team).set({status:"disqualified",disqualifiedAt:FieldValue.serverTimestamp(),disqualificationReason:"Player "+playerName+" received three match security warnings."},{merge:true});
+        const message="Player "+playerName+" was disqualified after the third security warning for attempting to leave the active match page. Their team, "+teamData.teamName+", has been disqualified from this tournament match.";
+        for(const uid of teamData.memberUids||[]) await notify(db,uid,"Team disqualified — LA2 Quiz Championship",message,{type:"tournament_disqualification",matchId,playerUid:actor.uid});
+        return res.status(200).json({success:true,warning:newStrike,disqualified:true,message});
+      }
+      await notify(db,actor.uid,"LA2 tournament security warning "+newStrike+"/3","You attempted to leave the active match page. Warning "+newStrike+" of 3. A third warning disqualifies your entire team.",{type:"tournament_security_warning",matchId});
+      return res.status(200).json({success:true,warning:newStrike,disqualified:false,message:"Security warning "+newStrike+" of 3. Return to the match. A third warning disqualifies your team."});
+    }
+
+    if (action === "admin-security-report") {
+      if (!isAdmin) fail(403,"Admin access required.");
+      if (!matchRef) fail(400,"Choose a match.");
+      const [events,matchSnap]=await Promise.all([matchRef.collection("securityEvents").orderBy("createdAt","desc").limit(100).get(),matchRef.get()]);
+      if(!matchSnap.exists) fail(404,"Match not found.");
+      return res.status(200).json({events:events.docs.map(d=>({id:d.id,...d.data(),createdAt:d.data().createdAt?.toDate?.().toISOString?.()||null})),matchStatus:matchSnap.data().status});
+    }
+
+    return res.status(400).json({error:"Unknown tournament match action."});
+  } catch(error) {
+    const status=Number(error.statusCode)||409;
+    if(status>=500) console.error("LA2 tournament match error:",error);
+    return res.status(status).json({error:status>=500?"Tournament match service is temporarily unavailable. Please try again.":error.message});
+  }
+}
