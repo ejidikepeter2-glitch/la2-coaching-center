@@ -299,6 +299,7 @@ export default async function handler(req, res) {
         const groupNames=Object.keys(standings).sort();
         if(!groupNames.length||groupNames.some(name=>standings[name].length<2))fail(409,"Group standings are incomplete.");
         const qualifiers=groupNames.map(name=>{const eligible=standings[name].filter(team=>!disqualified.has(team.teamId));return {group:name,first:eligible[0],second:eligible[1]};});
+        if(qualifiers.some(q=>!q.first||!q.second))fail(409,"A group has fewer than two eligible teams after disqualifications. Super Admin review is required.");
         const qualifiedCount=qualifiers.length*2;
         const stage=qualifiedCount===16?"round_of_16":qualifiedCount===8?"quarter_final":qualifiedCount===4?"semi_final":null;
         if(!stage)fail(409,"The tournament needs 4, 8 or 16 group qualifiers to form the knockout bracket.");
