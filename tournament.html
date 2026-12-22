@@ -37,6 +37,7 @@
     <div class="qc-row"><span class="qc-muted">Team score = average of all four players</span><span class="qc-tag">Africa/Lagos · WAT</span></div>
   </section>
   <p id="qcStatus" class="qc-status" role="status">Connecting to LA2…</p>
+  <section id="qcNoticePanel" class="qc-panel qc-hidden"><h2>Team &amp; security notifications</h2><div id="qcNotifications" class="qc-list"></div></section>
   <section id="qcInvitesPanel" class="qc-panel qc-hidden"><h2>Your team invitations</h2><div id="qcInvites" class="qc-list"></div></section>
   <section class="qc-panel"><div class="qc-row"><div><h2>Fixtures, live matches & spectators</h2><p class="qc-muted">Open the match centre to follow fixtures, enter your match room or spectate another team.</p></div><a class="qc-btn" href="./tournament-matches.html">Open Match Centre</a></div></section>
   <section class="qc-grid">
@@ -92,6 +93,8 @@
         return '<article class="qc-card"><div class="qc-row"><h3>'+esc(t.title)+'</h3><span class="qc-tag">'+esc(t.status)+'</span></div><p class="qc-muted">'+esc(t.description||"Official LA2 tournament")+'</p><p class="qc-members">'+Number(t.teamLimit||0)+' teams · 4 players per team · '+Number(t.questionCount||20)+' questions per match</p>'+(canCreate?'<form class="qc-create-team-form" data-tournament="'+esc(t.id)+'"><label>Create your team</label><input class="qc-input" name="teamName" required maxlength="50" placeholder="Your team name"><button class="qc-btn" type="submit">Create team</button></form>':own?'<span class="qc-tag">You already have a team here</span>':"")+'</article>';
       }).join(""):'<div class="qc-note">No tournament has been published yet. Check again later.</div>';
       $("qcMyTeams").innerHTML=currentData.teams?.length?currentData.teams.map(teamCard).join(""):'<div class="qc-note">You have not joined a tournament team yet.</div>';
+      $("qcNotifications").innerHTML=(currentData.notifications||[]).map(n=>'<article class="qc-card"><div class="qc-row"><strong>'+esc(n.title)+'</strong><span class="qc-tag">'+esc(n.type||"update")+'</span></div><p class="qc-muted">'+esc(n.body)+'</p></article>').join("");
+      $("qcNoticePanel").classList.toggle("qc-hidden",!currentData.notifications?.length);
       $("qcInvites").innerHTML=(currentData.invites||[]).map(inv=>'<article class="qc-card"><h3>'+esc(inv.teamName)+'</h3><p class="qc-muted">'+esc(inv.captainName)+' invited you to '+esc(inv.tournamentTitle)+'.</p><div class="qc-actions"><button class="qc-btn qc-invite-response" data-id="'+esc(inv.id)+'" data-decision="accept">Accept</button><button class="qc-btn alt qc-invite-response" data-id="'+esc(inv.id)+'" data-decision="decline">Decline</button></div></article>').join("");
       $("qcInvitesPanel").classList.toggle("qc-hidden",!currentData.invites?.length);
       const isAdmin=Array.isArray(currentData.pendingTeams);
