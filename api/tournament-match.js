@@ -383,8 +383,17 @@ export default async function handler(req, res) {
       const match=snap.data();
       if(match.status!=="scheduled") fail(409,"This match is not scheduled or has already started.");
       if(!match.scheduledAt || match.scheduledAt.toDate().getTime()>Date.now()) fail(409,"This match is not due to start yet.");
-      const tSnap=await db.collection("tournaments").doc(match.tournamentId).get();
+      const [tSnap,teamASnap,teamBSnap]=await Promise.all([
+        db.collection("tournaments").doc(match.tournamentId).get(),
+        db.collection("tournamentTeams").doc(match.teamAId).get(),
+        db.collection("tournamentTeams").doc(match.teamBId).get()
+      ]);
       if(!tSnap.exists) fail(404,"Tournament not found.");
+      if(teamASnap.data()?.status==="disqualified"||teamBSnap.data()?.status==="disqualified"){
+        const dq=teamASnap.data()?.status==="disqualified"?match.teamAId:match.teamBId;
+        await matchRef.update({status:"disqualified",disqualifiedTeamId:dq,winnerTeamId:dq===match.teamAId?match.teamBId:match.teamAId,disqualificationReason:"A team was disqualified earlier in the tournament.",completedAt:FieldValue.serverTimestamp()});
+        return res.status(200).json({success:true,message:"This match is a forfeit because one team was disqualified earlier."});
+      }
       const t=tSnap.data(), selected=await getMatchQuestionSet(db,t,match);
       const now=Date.now(), duration=Math.max(5,Math.min(120,Number(match.durationMinutes||t.matchDurationMinutes)||30));
       await matchRef.update({
