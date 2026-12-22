@@ -45,12 +45,12 @@ export default async function handler(req, res) {
       const [tournaments, myTeams, invites] = await Promise.all([
         db.collection("tournaments").orderBy("createdAt", "desc").limit(30).get(),
         db.collection("tournamentTeams").where("memberUids", "array-contains", actor.uid).limit(10).get(),
-        db.collection("tournamentInvites").where("inviteeUid", "==", actor.uid).where("status", "==", "pending").limit(20).get()
+        db.collection("tournamentInvites").where("inviteeUid", "==", actor.uid).limit(30).get()
       ]);
       const result = {
         tournaments: tournaments.docs.map(d => ({ id: d.id, ...d.data(), createdAt: d.data().createdAt?.toDate?.().toISOString?.() || null })),
         teams: myTeams.docs.map(d => ({ id: d.id, ...d.data() })),
-        invites: invites.docs.map(d => ({ id: d.id, ...d.data() }))
+        invites: invites.docs.filter(d => d.data().status === "pending").map(d => ({ id: d.id, ...d.data() }))
       };
       if (isAdmin) {
         const pending = await db.collection("tournamentTeams").where("status", "==", "pending_approval").limit(100).get();
@@ -189,7 +189,7 @@ export default async function handler(req, res) {
       const team = snap.data();
       await ref.update({ status: body.decision === "approve" ? "approved" : "rejected", approvalStatus: body.decision, reviewedBy: actor.uid, reviewedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
       for (const uid of team.memberUids || []) await notify(db, uid, "Tournament team " + (body.decision === "approve" ? "approved" : "not approved"), team.teamName + (body.decision === "approve" ? " has been approved for the tournament." : " was not approved. Contact the Super Admin for details."), { type: "team_approval", teamId });
-      return res.status(200).json({ success: true, message: "Team " + body.decision + "d." });
+      return res.status(200).json({ success: true, message: body.decision === "approve" ? "Team approved." : "Team rejected." });
     }
 
     if (action === "admin-teams") {
