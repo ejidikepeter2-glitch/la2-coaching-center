@@ -63,7 +63,7 @@ async function finalizeIfExpired(db, matchRef, match) {
   return { ...match, status:"completed", teamAScore:a.average, teamBScore:b.average, winnerTeamId, isDraw:!winnerTeamId };
 }
 async function buildStandings(db, tournamentId) {
-  const snap=await db.collection("tournamentMatches").where("tournamentId","==",tournamentId).where("stage","==","group").get();
+  const snap=await db.collection("tournamentMatches").where("tournamentId","==",tournamentId).get();
   const groups=new Map(), h2h=new Map();
   const ensure=(groupName,teamId,team)=>{
     if(!groups.has(groupName))groups.set(groupName,new Map());
@@ -71,7 +71,7 @@ async function buildStandings(db, tournamentId) {
     if(!group.has(teamId))group.set(teamId,{teamId,teamName:team.teamName,groupName,played:0,wins:0,draws:0,losses:0,points:0,for:0,against:0,scoreDifference:0});
     return group.get(teamId);
   };
-  for(const doc of snap.docs){
+  for(const doc of snap.docs.filter(d=>d.data().stage==="group")){
     const m=doc.data(), a=ensure(m.groupName,m.teamAId,m.teamA), b=ensure(m.groupName,m.teamBId,m.teamB);
     if(m.status==="completed"){
       const as=Number(m.teamAScore||0),bs=Number(m.teamBScore||0);
@@ -161,8 +161,8 @@ export default async function handler(req, res) {
       if (!tSnap.exists) fail(404, "Tournament not found.");
       const t = tSnap.data();
       if (t.fixturesGenerated) fail(409, "Group fixtures have already been generated.");
-      const teamSnap = await db.collection("tournamentTeams").where("tournamentId","==",tournamentId).where("status","==","approved").get();
-      const teams = shuffled(teamSnap.docs.map(d=>({id:d.id,...d.data()})));
+      const teamSnap = await db.collection("tournamentTeams").where("tournamentId","==",tournamentId).get();
+      const teams = shuffled(teamSnap.docs.filter(d=>d.data().status==="approved").map(d=>({id:d.id,...d.data()})));
       if (teams.length !== Number(t.teamLimit)) fail(409, "Exactly "+t.teamLimit+" approved teams are required. Currently approved: "+teams.length+".");
       if (teams.some(team => team.memberCount !== 4 || (team.memberUids||[]).length !== 4)) fail(409, "Every approved team must have four accepted players.");
       const groupCount = teams.length / 4;
@@ -291,8 +291,8 @@ export default async function handler(req, res) {
           if(dq){batch.update(db.collection("tournamentMatches").doc(m.id),{status:"disqualified",disqualifiedTeamId:dq,winnerTeamId:dq===m.teamAId?m.teamBId:m.teamAId,disqualificationReason:"Team disqualified earlier in the tournament.",completedAt:FieldValue.serverTimestamp()});changed=true;}
         }
         if(changed)await batch.commit();
-        const refreshed=await db.collection("tournamentMatches").where("tournamentId","==",tournamentId).where("stage","==","group").get();
-        if(refreshed.docs.some(d=>!["completed","disqualified"].includes(d.data().status))) fail(409,"The group stage is not finished. Every group match must be completed or forfeited first.");
+        const refreshed=await db.collection("tournamentMatches").where("tournamentId","==",tournamentId).get();
+        if(refreshed.docs.filter(d=>d.data().stage==="group").some(d=>!["completed","disqualified"].includes(d.data().status))) fail(409,"The group stage is not finished. Every group match must be completed or forfeited first.");
         const standings=await buildStandings(db,tournamentId);
         const groupNames=Object.keys(standings).sort();
         if(!groupNames.length||groupNames.some(name=>standings[name].length<2))fail(409,"Group standings are incomplete.");
@@ -380,8 +380,8 @@ export default async function handler(req, res) {
         return res.status(200).json({success:true,message:"Match scheduled."});
       }
       const stage=clean(body.stage,20), roundNumber=Number(body.roundNumber||0);
-      const snap=await db.collection("tournamentMatches").where("tournamentId","==",tournamentId).where("stage","==",stage).get();
-      const targets=snap.docs.filter(d=>stage!=="group"||Number(d.data().roundNumber)===roundNumber);
+      const snap=await db.collection("tournamentMatches").where("tournamentId","==",tournamentId).get();
+      const targets=snap.docs.filter(d=>d.data().stage===stage&&(stage!=="group"||Number(d.data().roundNumber)===roundNumber));
       if(!targets.length) fail(404,"No matches were found for that round.");
       const batch=db.batch();
       targets.forEach(d=>batch.update(d.ref,{status:"scheduled",scheduledAt:Timestamp.fromDate(scheduledAt),schedulingMode:"simultaneous",scheduledBy:actor.uid,updatedAt:FieldValue.serverTimestamp()}));
@@ -393,8 +393,8 @@ export default async function handler(req, res) {
       if (!isAdmin) fail(403,"Only the Super Admin or an Admin can start official rounds.");
       if (!tournamentRef) fail(400,"Choose a tournament.");
       const stage=clean(body.stage,30), roundNumber=Number(body.roundNumber||0);
-      const roundSnap=await db.collection("tournamentMatches").where("tournamentId","==",tournamentId).where("stage","==",stage).get();
-      const targets=roundSnap.docs.filter(d=>stage!=="group"||Number(d.data().roundNumber)===roundNumber);
+      const roundSnap=await db.collection("tournamentMatches").where("tournamentId","==",tournamentId).get();
+      const targets=roundSnap.docs.filter(d=>d.data().stage===stage&&(stage!=="group"||Number(d.data().roundNumber)===roundNumber));
       if(!targets.length)fail(404,"No matches were found for this round.");
       if(targets.some(d=>d.data().status!=="scheduled"))fail(409,"Every match in this round must be scheduled before starting the round.");
       if(targets.some(d=>!d.data().scheduledAt||d.data().scheduledAt.toDate().getTime()>Date.now()))fail(409,"The scheduled start time has not arrived yet.");
