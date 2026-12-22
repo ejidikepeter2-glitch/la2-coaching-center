@@ -501,14 +501,22 @@ export default async function handler(req, res) {
       const match=snap.data();
       if((match.participantUids||[]).includes(actor.uid)) fail(409,"Players should open their match room, not spectator mode.");
       const supportersSnap=await matchRef.collection("supporters").get();
-      const scores=match.status==="completed"?{teamAScore:match.teamAScore,teamBScore:match.teamBScore,winnerTeamId:match.winnerTeamId}:null;
-      const liveProgress=match.status==="live"&&match.startedAt?.toDate?.().getTime()+60000<Date.now();
+      const delayMs=60000,cutoff=Date.now()-delayMs;
+      const attemptSnap=match.status==="live"?await matchRef.collection("attempts").get():null;
+      const published=attemptSnap?attemptSnap.docs.filter(d=>d.data().submittedAt?.toDate?.().getTime()<=cutoff):[];
+      const provisionalAverage=team=>{
+        const scores=(team.memberUids||[]).map(uid=>{const row=published.find(d=>d.id===uid);return row?Number(row.data().score||0):0;});
+        return scores.reduce((a,b)=>a+b,0)/4;
+      };
+      const scores=match.status==="completed"
+        ?{teamAScore:match.teamAScore,teamBScore:match.teamBScore,winnerTeamId:match.winnerTeamId,provisional:false}
+        :published.length?{teamAScore:provisionalAverage(match.teamA),teamBScore:provisionalAverage(match.teamB),provisional:true,visibleSubmissions:published.length}:null;
       return res.status(200).json({
         id:matchId,stage:match.stage,status:match.status,teamAId:match.teamAId,teamBId:match.teamBId,
         teamA:{teamName:match.teamA.teamName,memberNames:match.teamA.memberNames},
         teamB:{teamName:match.teamB.teamName,memberNames:match.teamB.memberNames},
         supporterCounts:{teamA:supportersSnap.docs.filter(d=>d.data().teamId===match.teamAId).length,teamB:supportersSnap.docs.filter(d=>d.data().teamId===match.teamBId).length},
-        submittedCount:liveProgress?(await matchRef.collection("attempts").get()).size:null,
+        submittedCount:match.status==="live"?published.length:null,
         scores
       });
     }
