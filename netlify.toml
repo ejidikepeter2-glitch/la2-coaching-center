@@ -16,6 +16,11 @@
   status = 200
 
 [[redirects]]
+  from = "/api/tournament"
+  to = "/.netlify/functions/tournament"
+  status = 200
+
+[[redirects]]
   from = "/api/cloudinary-media"
   to = "/.netlify/functions/cloudinary-media"
   status = 200
