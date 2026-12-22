@@ -95,8 +95,8 @@ export default async function handler(req, res) {
       if (!tournamentSnap.exists || tournamentSnap.data().status !== "registration") return res.status(409).json({ error: "Team registration is not open." });
       const now = Date.now(), t = tournamentSnap.data();
       if (t.registrationOpensAt?.toDate?.().getTime() > now || t.registrationClosesAt?.toDate?.().getTime() < now) return res.status(409).json({ error: "Team registration is not open at this time." });
-      const existing = await db.collection("tournamentTeams").where("tournamentId", "==", tournamentId).where("memberUids", "array-contains", actor.uid).limit(1).get();
-      if (!existing.empty) return res.status(409).json({ error: "You already belong to a tournament team. Leave that team before creating another." });
+      const existing = await db.collection("tournamentTeams").where("memberUids", "array-contains", actor.uid).limit(100).get();
+      if (existing.docs.some(d => d.data().tournamentId === tournamentId)) return res.status(409).json({ error: "You already belong to a team in this tournament." });
       const teamName = clean(body.teamName, 50);
       if (teamName.length < 3) return res.status(400).json({ error: "Team name must contain at least 3 characters." });
       const name = await profileName(db, actor.uid, actor.name || actor.email);
@@ -129,8 +129,8 @@ export default async function handler(req, res) {
       const team = teamSnap.data();
       if (team.captainUid !== actor.uid || team.status !== "forming" || team.memberCount >= 4) return res.status(403).json({ error: "Only the captain can invite students while the team has open slots." });
       if (team.memberUids.includes(inviteeUid)) return res.status(409).json({ error: "That student is already on this team." });
-      const membership = await db.collection("tournamentTeams").where("tournamentId", "==", team.tournamentId).where("memberUids", "array-contains", inviteeUid).limit(1).get();
-      if (!membership.empty) return res.status(409).json({ error: "That student already belongs to a tournament team." });
+      const membership = await db.collection("tournamentTeams").where("memberUids", "array-contains", inviteeUid).limit(100).get();
+      if (membership.docs.some(d => d.data().tournamentId === team.tournamentId)) return res.status(409).json({ error: "That student already belongs to a team in this tournament." });
       const profile = await db.collection("publicProfiles").doc(inviteeUid).get();
       if (!profile.exists) return res.status(404).json({ error: "Student profile not found." });
       const inviteRef = db.collection("tournamentInvites").doc(teamId + "_" + inviteeUid);
@@ -162,8 +162,8 @@ export default async function handler(req, res) {
         const team = freshTeam.data();
         if (decision === "accept") {
           if (team.memberCount >= 4 || team.memberUids.includes(actor.uid)) fail(409, "This team is already full or you are already a member.");
-          const other = await tx.get(db.collection("tournamentTeams").where("tournamentId", "==", invite.tournamentId).where("memberUids", "array-contains", actor.uid).limit(1));
-          if (!other.empty) fail(409, "You already belong to another tournament team.");
+          const other = await tx.get(db.collection("tournamentTeams").where("memberUids", "array-contains", actor.uid).limit(100));
+          if (other.docs.some(d => d.data().tournamentId === invite.tournamentId)) fail(409, "You already belong to another team in this tournament.");
           tx.update(teamRef, { memberUids: [...team.memberUids, actor.uid], memberNames: [...team.memberNames, displayName], memberCount: team.memberCount + 1, updatedAt: FieldValue.serverTimestamp() });
         }
         tx.update(inviteRef, { status: decision === "accept" ? "accepted" : "declined", respondedAt: FieldValue.serverTimestamp() });
