@@ -815,6 +815,52 @@
     .module-drawer #modulesGrid { padding:0 16px 16px; }
     .hero { background:rgba(35,40,42,.82); }
     .stat-box { background:rgba(20,24,25,.72); }
+
+    /* Dashboard layout polish: consistent card rhythm and responsive alignment */
+    .wrap { max-width: 1160px; gap: 22px; }
+    header.glass { align-items: center; }
+    .nav-links { justify-content: flex-end; }
+    .hero { padding: clamp(24px, 4vw, 42px); }
+    .hero-meta { row-gap: 9px; }
+    .hero-actions { align-items: center; }
+    .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; gap: 18px; }
+    .card { min-width: 0; min-height: 224px; padding: 22px; height: 100%; }
+    .card > div:first-child { flex: 1; }
+    .card h2 { line-height: 1.3; }
+    .card p { max-width: 52ch; }
+    .card-link { margin-top: auto; padding-top: 2px; }
+    .championship-card {
+      background: linear-gradient(145deg, rgba(7, 127, 91, .24), rgba(56, 189, 248, .10) 58%, rgba(255,255,255,.055));
+      border-color: rgba(52, 211, 153, .58);
+      box-shadow: 0 12px 30px rgba(2, 10, 27, .24), inset 0 1px 0 rgba(255,255,255,.08);
+    }
+    .championship-card .card-num { color: #6ee7b7; }
+    .championship-card .card-tag { background: rgba(16, 185, 129, .2); color: #a7f3d0; }
+    .championship-card .card-link { color: #6ee7b7; }
+    .module-drawer { width: 100%; }
+    .module-drawer #modulesGrid { padding: 0 18px 18px; }
+    .trust-section { width: 100%; }
+    @media (max-width: 980px) {
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      header.glass { align-items: flex-start; }
+      .nav-links { justify-content: flex-start; }
+    }
+    @media (max-width: 600px) {
+      body { padding: 12px 10px 90px; }
+      .wrap { gap: 14px; }
+      header.glass { padding: 14px; }
+      .nav-links { gap: 5px; }
+      .nav-link { padding: 7px 9px; font-size: .78rem; }
+      .grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+      .card { min-height: 190px; padding: 19px; }
+      .module-drawer #modulesGrid { padding: 0 10px 12px; }
+      .module-drawer > summary { padding: 14px; flex-wrap: wrap; }
+      .quick-search-row { align-items: stretch; }
+      .search-input { min-width: 0; width: 100%; }
+      .hero-actions .btn { flex: 1 1 130px; }
+      .stats-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
   </style>
   <link rel="stylesheet" href="./theme.css">
 </head>
@@ -843,6 +889,7 @@
         <a href="announcements.html" class="nav-link">Updates</a>
         <a href="library.html" class="nav-link">Library</a>
         <a href="past-questions.html" class="nav-link">Past Questions</a>
+        <a href="tournament.html" class="nav-link">Quiz Championship</a>
         <a href="question-importer.html" class="nav-link" data-tutor-only="true">Question Importer</a>
         <a href="about.html" class="nav-link">About</a>
         <a href="network-help.html" class="nav-link">Connection Help</a>
@@ -925,7 +972,6 @@
           <h2>Peer Study Room</h2>
           <p>Connect directly with a study partner or tutor for free voice and video revision with zero minute limits.</p>
         </div>
-        
       </article>
 
       <article class="card" data-keywords="ai assistant tutor maths science english step by step">
@@ -980,10 +1026,22 @@
         <h2>Announcements &amp; Updates</h2><p>Stay informed about tutor announcements, class changes, exam reminders and important LA2 news.</p></div>
         <a href="announcements.html" class="card-link">View Announcements →</a>
       </article>
+      <article class="card championship-card" data-keywords="quiz championship tournament multiplayer team competition create team join team invite teammates fixtures standings live match spectate support">
+        <div>
+          <div class="card-top">
+            <span class="card-num">09 • QUIZ CHAMPIONSHIP</span>
+            <span class="card-tag">Multiplayer</span>
+          </div>
+          <h2>LA2 Quiz Championship</h2>
+          <p>Build a four-player team, invite your classmates, compete in organised quiz tournaments, follow fixtures and standings, and spectate live matches.</p>
+        </div>
+        <a href="tournament.html" class="card-link">Enter Quiz Championship →</a>
+      </article>
+
       <article class="card" style="grid-column: 1 / -1;" data-keywords="staff tutor studio admin creator about">
         <div>
           <div class="card-top">
-            <span class="card-num">05 • PLATFORM &amp; ABOUT</span>
+            <span class="card-num">10 • PLATFORM &amp; ABOUT</span>
             <span class="card-tag">Platform Info</span>
           </div>
           <h2>About LA2 Coaching Center &amp; Creator</h2>
