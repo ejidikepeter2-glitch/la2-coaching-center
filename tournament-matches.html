@@ -70,6 +70,24 @@
     .panel>.row .tag{max-width:48%;text-align:center}
     .actions>.btn,.actions>a.btn{flex:1 1 100%;text-align:center;justify-content:center}
   }
+  /* Mobile-first containment: prevent any card or control from widening the viewport. */
+  *,*::before,*::after{box-sizing:border-box}
+  html,body{width:100%;max-width:100%;overflow-x:hidden}
+  .wrap,.panel,.match,.top,#standings,#matches{min-width:0;max-width:100%}
+  .top>a{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+  .panel>.row>*{min-width:0}
+  @media(max-width:680px){
+    .top{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:12px!important}
+    .top>a{align-self:flex-start;max-width:100%;min-height:42px}
+    .panel>.row{display:flex;flex-direction:column;align-items:stretch!important;gap:10px}
+    .panel>.row>.btn{width:100%}
+    .panel>.row .tag{max-width:100%;align-self:flex-start;white-space:normal;text-align:left}
+    #tournamentInfo{margin:0;overflow-wrap:anywhere}
+    #standings{width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+    #matches{width:100%;overflow:hidden}
+    .match .actions{display:grid;grid-template-columns:minmax(0,1fr);width:100%}
+    .match .actions>*{min-width:0;width:100%;text-align:center;justify-content:center;overflow-wrap:anywhere}
+  }
   @media(max-width:390px){
     html[data-theme] body{padding-left:10px!important;padding-right:10px!important}
     .top{grid-template-columns:minmax(0,1fr)!important}
@@ -94,7 +112,7 @@
     </div>
   </section>
   <section id="questionAdmin" class="panel hide"><h2>Approve tournament questions</h2><p class="muted">Only questions with a valid answer key can be approved. Approved question text and answer keys are copied into server-only tournament collections; existing Past Questions permissions are not changed.</p><div class="grid"><div><label class="muted" for="questionSubject">Filter by subject (optional)</label><input id="questionSubject" class="input" placeholder="e.g. Mathematics"></div><div class="actions" style="align-items:end"><button id="loadQuestions" class="btn alt">Load candidates</button><button id="approveQuestions" class="btn">Approve selected</button></div></div><div id="questionCandidates" class="muted">Load questions to review.</div></section>
-  <section class="panel"><div class="row"><h2>Group standings / knockout bracket</h2><span class="tag">Win 3 · Draw 1 · Loss 0</span></div><div id="standings" class="muted">Select a tournament.</div></section><section class="panel"><div class="row"><h2>All fixtures</h2><span class="tag" id="matchCount">0 matches</span></div><div id="matches" class="muted">Select a tournament.</div><div id="advancePanel" class="hide" style="border-top:1px solid var(--line);padding-top:14px;margin-top:14px"><p class="muted">Advance after every match in the current round is complete.</p><button id="advance" class="btn">Advance tournament round</button></div></section>
+  <section class="panel"><div class="row"><h2>Standings & tournament progress</h2><span id="scoringHelp" class="tag">How scoring works</span></div><p id="scoringDescription" class="muted">In group matches, a win earns 3 points, a draw earns 1 point, and a loss earns 0 points. In knockout matches, the winner advances to the next round.</p><div id="standings" class="muted">Select a tournament.</div></section><section class="panel"><div class="row"><h2>All fixtures</h2><span class="tag" id="matchCount">0 matches</span></div><div id="matches" class="muted">Select a tournament.</div><div id="advancePanel" class="hide" style="border-top:1px solid var(--line);padding-top:14px;margin-top:14px"><p class="muted">Advance after every match in the current round is complete.</p><button id="advance" class="btn">Advance tournament round</button></div></section>
 </main>
 <script type="module">
 import {auth} from "./firebase-config.js";
@@ -136,8 +154,8 @@ async function loadMatches(){
   const result=await api("/api/tournament-match",{action:"list-matches",tournamentId:id});
   const matches=result.matches||[];$("matchCount").textContent=matches.length+" matches";
   const standings=await api("/api/tournament-match",{action:"get-standings",tournamentId:id});
-  $("standings").innerHTML=Object.keys(standings.groups||{}).length?Object.entries(standings.groups).map(([group,rows])=>"<h3>"+esc(group)+"</h3><div style=\"overflow:auto\"><table style=\"width:100%;border-collapse:collapse;font-size:.82rem\"><thead><tr><th align=\"left\">Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>Pts</th><th>Diff</th></tr></thead><tbody>"+rows.map(t=>"<tr><td>"+esc(t.teamName)+"</td><td align=\"center\">"+t.played+"</td><td align=\"center\">"+t.wins+"</td><td align=\"center\">"+t.draws+"</td><td align=\"center\">"+t.losses+"</td><td align=\"center\"><b>"+t.points+"</b></td><td align=\"center\">"+Number(t.scoreDifference).toFixed(2)+"</td></tr>").join("")+"</tbody></table></div>").join(""):"Group standings will appear after fixtures are generated.";
-  const selectedTournament=(data.tournaments||[]).find(t=>t.id===id);
+  $("standings").innerHTML=Object.keys(standings.groups||{}).length?Object.entries(standings.groups).map(([group,rows])=>"<h3>"+esc(group)+"</h3><div style=\"overflow:auto\"><table style=\"width:100%;border-collapse:collapse;font-size:.82rem\"><thead><tr><th align=\"left\">Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>Pts</th><th>Diff</th></tr></thead><tbody>"+rows.map(t=>"<tr><td>"+esc(t.teamName)+"</td><td align=\"center\">"+t.played+"</td><td align=\"center\">"+t.wins+"</td><td align=\"center\">"+t.draws+"</td><td align=\"center\">"+t.losses+"</td><td align=\"center\"><b>"+t.points+"</b></td><td align=\"center\">"+Number(t.scoreDifference).toFixed(2)+"</td></tr>").join("")+"</tbody></table></div>").join(""):"No group table yet. Once the approved teams are ready, the Admin can generate the fixtures. Four-team tournaments go straight to semi-finals; larger tournaments begin with group matches.";
+  const selectedTournament=(data.tournaments||[]).find(t=>t.id===id);\n  const isFourTeam=Number(selectedTournament?.teamLimit)===4;\n  $("scoringHelp").textContent=isFourTeam?"Knockout format":"Group-stage points";\n  $("scoringDescription").textContent=isFourTeam?"This tournament has four teams: two semi-final matches are played first. Each winning team advances to the grand final. There is no group table or group-points scoring.":"During the group stage, a win earns 3 points, a draw earns 1 point, and a loss earns 0 points. Teams are ranked by points and other tie-breakers. The top teams then advance to knockout matches, where the winner moves on and the loser is eliminated.";
   $("advancePanel").classList.toggle("hide",!isAdmin||!selectedTournament?.fixturesGenerated||selectedTournament?.status==="completed");
   $("matches").innerHTML=matches.length?matches.map(m=>{
    const date=m.scheduledAt?new Date(m.scheduledAt).toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short"}):"Not scheduled";
@@ -146,7 +164,7 @@ async function loadMatches(){
     const adminButtons=isAdmin?'<div class="actions">'+(m.status==="scheduled"?"<button class='btn startMatch' data-id='"+esc(m.id)+"'>Start match</button>":"")+(m.status==="completed"&&m.stage!=="group"&&m.teamAScore===m.teamBScore?"<button class='btn alt tieBreak' data-id='"+esc(m.id)+"'>Create sudden-death tiebreaker</button>":"")+'<button class="btn alt securityReport" data-id="'+esc(m.id)+'">Security report</button>'+'<a class="btn alt" href="./tournament-match.html?match='+encodeURIComponent(m.id)+'&mode=spectate">Spectate</a></div>':"";
    const playerButton=m.isPlayer?'<a class="btn" href="./tournament-match.html?match='+encodeURIComponent(m.id)+'&mode=play">Open match room</a>':'<a class="btn alt" href="./tournament-match.html?match='+encodeURIComponent(m.id)+'&mode=spectate">Watch match</a>';
    return '<article class="match"><div class="row"><span class="tag">'+esc(m.stage.replaceAll("_"," "))+(m.groupName?" · "+esc(m.groupName):"")+'</span><span class="tag">'+esc(m.status)+'</span></div><h3>'+esc(m.teamAName)+' vs '+esc(m.teamBName)+'</h3><p class="muted">Group round '+Number(m.roundNumber||0)+' · '+esc(date)+'</p>'+score+'<div class="actions">'+playerButton+adminButtons+'</div>'+schedule+'</article>';
-  }).join(""):'<div class="muted">No fixtures yet. The Super Admin/Admin can generate group fixtures after all teams are approved.</div>';
+  }).join(""):'<div class="muted">No fixtures yet. The Super Admin/Admin can generate the tournament fixtures after all required teams are approved. A four-team tournament starts with two semi-finals; larger tournaments start with group matches.</div>';
   return true;
  }catch(e){msg(e.message,true);return false;}
 }
