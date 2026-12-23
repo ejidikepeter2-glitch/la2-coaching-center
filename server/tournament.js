@@ -50,13 +50,17 @@ export default async function handler(req, res) {
       const notices = await db.collection("tournamentNotifications").doc(actor.uid).collection("items").orderBy("createdAt","desc").limit(20).get();
       const result = {
         tournaments: tournaments.docs.map(d => ({ id: d.id, ...d.data(), createdAt: d.data().createdAt?.toDate?.().toISOString?.() || null })),
-        teams: myTeams.docs.map(d => ({ id: d.id, ...d.data() })),
+        teams: myTeams.docs.filter(d => d.data().status !== "deleted").map(d => ({ id: d.id, ...d.data() })),
         invites: invites.docs.filter(d => d.data().status === "pending").map(d => ({ id: d.id, ...d.data() })),
         notifications: notices.docs.map(d => ({ id:d.id, ...d.data(), createdAt:d.data().createdAt?.toDate?.().toISOString?.() || null }))
       };
       if (isAdmin) {
-        const pending = await db.collection("tournamentTeams").where("status", "==", "pending_approval").limit(100).get();
+        const [pending, allTeams] = await Promise.all([
+          db.collection("tournamentTeams").where("status", "==", "pending_approval").limit(100).get(),
+          db.collection("tournamentTeams").orderBy("createdAt", "desc").limit(150).get()
+        ]);
         result.pendingTeams = pending.docs.map(d => ({ id: d.id, ...d.data() }));
+        result.adminTeams = allTeams.docs.filter(d => d.data().status !== "deleted").map(d => ({ id: d.id, ...d.data() }));
       }
       return res.status(200).json(result);
     }
@@ -96,7 +100,7 @@ export default async function handler(req, res) {
       const now = Date.now(), t = tournamentSnap.data();
       if (t.registrationOpensAt?.toDate?.().getTime() > now || t.registrationClosesAt?.toDate?.().getTime() < now) return res.status(409).json({ error: "Team registration is not open at this time." });
       const existing = await db.collection("tournamentTeams").where("memberUids", "array-contains", actor.uid).limit(100).get();
-      if (existing.docs.some(d => d.data().tournamentId === tournamentId)) return res.status(409).json({ error: "You already belong to a team in this tournament." });
+      if (existing.docs.some(d => d.data().tournamentId === tournamentId && d.data().status !== "deleted")) return res.status(409).json({ error: "You already belong to a team in this tournament." });
       const teamName = clean(body.teamName, 50);
       if (teamName.length < 3) return res.status(400).json({ error: "Team name must contain at least 3 characters." });
       const name = await profileName(db, actor.uid, actor.name || actor.email);
@@ -130,7 +134,7 @@ export default async function handler(req, res) {
       if (team.captainUid !== actor.uid || team.status !== "forming" || team.memberCount >= 4) return res.status(403).json({ error: "Only the captain can invite students while the team has open slots." });
       if (team.memberUids.includes(inviteeUid)) return res.status(409).json({ error: "That student is already on this team." });
       const membership = await db.collection("tournamentTeams").where("memberUids", "array-contains", inviteeUid).limit(100).get();
-      if (membership.docs.some(d => d.data().tournamentId === team.tournamentId)) return res.status(409).json({ error: "That student already belongs to a team in this tournament." });
+      if (membership.docs.some(d => d.data().tournamentId === team.tournamentId && d.data().status !== "deleted")) return res.status(409).json({ error: "That student already belongs to a team in this tournament." });
       const profile = await db.collection("publicProfiles").doc(inviteeUid).get();
       if (!profile.exists) return res.status(404).json({ error: "Student profile not found." });
       const inviteRef = db.collection("tournamentInvites").doc(teamId + "_" + inviteeUid);
@@ -163,13 +167,45 @@ export default async function handler(req, res) {
         if (decision === "accept") {
           if (team.memberCount >= 4 || team.memberUids.includes(actor.uid)) fail(409, "This team is already full or you are already a member.");
           const other = await tx.get(db.collection("tournamentTeams").where("memberUids", "array-contains", actor.uid).limit(100));
-          if (other.docs.some(d => d.data().tournamentId === invite.tournamentId)) fail(409, "You already belong to another team in this tournament.");
+          if (other.docs.some(d => d.data().tournamentId === invite.tournamentId && d.data().status !== "deleted")) fail(409, "You already belong to another team in this tournament.");
           tx.update(teamRef, { memberUids: [...team.memberUids, actor.uid], memberNames: [...team.memberNames, displayName], memberCount: team.memberCount + 1, updatedAt: FieldValue.serverTimestamp() });
         }
         tx.update(inviteRef, { status: decision === "accept" ? "accepted" : "declined", respondedAt: FieldValue.serverTimestamp() });
       });
       await notify(db, invite.captainUid, "Team invitation " + (decision === "accept" ? "accepted" : "declined"), displayName + (decision === "accept" ? " joined " : " declined the invitation to ") + invite.teamName + ".", { type: "team_invite_response", teamId: invite.teamId });
       return res.status(200).json({ success: true, message: decision === "accept" ? "You joined the team." : "Invitation declined." });
+    }
+
+    if (action === "remove-member") {
+      if (!teamId) return res.status(400).json({ error: "Choose a team." });
+      const targetUid = safeId(body.memberUid);
+      const ref = db.collection("tournamentTeams").doc(teamId), snap = await ref.get();
+      if (!snap.exists || snap.data().status === "deleted") return res.status(404).json({ error: "Team not found." });
+      const team = snap.data();
+      if (team.captainUid !== actor.uid || !["forming", "pending_approval"].includes(team.status)) return res.status(403).json({ error: "Only the team owner can remove members before approval." });
+      if (!targetUid || targetUid === team.captainUid || !(team.memberUids || []).includes(targetUid)) return res.status(400).json({ error: "Choose a team member other than the team owner." });
+      const index = team.memberUids.indexOf(targetUid), removedName = team.memberNames?.[index] || "A team member";
+      const memberUids = team.memberUids.filter(uid => uid !== targetUid), memberNames = (team.memberNames || []).filter((_, i) => i !== index);
+      await ref.update({ memberUids, memberNames, memberCount: memberUids.length, status: "forming", approvalStatus: "not_submitted", updatedAt: FieldValue.serverTimestamp() });
+      const pending = await db.collection("tournamentInvites").where("teamId", "==", teamId).where("inviteeUid", "==", targetUid).get();
+      for (const d of pending.docs) if (d.data().status === "pending" || d.data().status === "accepted") await d.ref.update({ status: "removed", respondedAt: FieldValue.serverTimestamp() });
+      await notify(db, targetUid, "Removed from tournament team", "The owner removed you from " + team.teamName + ".", { type: "team_member_removed", teamId });
+      for (const uid of memberUids) await notify(db, uid, "Team membership updated", removedName + " was removed from " + team.teamName + ".", { type: "team_update", teamId });
+      return res.status(200).json({ success: true, message: removedName + " was removed from the team." });
+    }
+
+    if (action === "delete-team") {
+      if (!teamId) return res.status(400).json({ error: "Choose a team." });
+      const ref = db.collection("tournamentTeams").doc(teamId), snap = await ref.get();
+      if (!snap.exists || snap.data().status === "deleted") return res.status(404).json({ error: "Team not found." });
+      const team = snap.data(), owner = team.captainUid === actor.uid;
+      if (!isAdmin && !owner) return res.status(403).json({ error: "Only the team owner or an LA2 Admin can delete this team." });
+      if (owner && !isAdmin && !["forming", "pending_approval", "rejected"].includes(team.status)) return res.status(403).json({ error: "The owner can delete a team only before it is approved. Ask an Admin for help after approval." });
+      await ref.update({ status: "deleted", approvalStatus: "deleted", deletedAt: FieldValue.serverTimestamp(), deletedBy: actor.uid, deletionReason: clean(body.reason, 240) || (isAdmin && !owner ? "Removed by an LA2 Admin." : "Deleted by the team owner."), updatedAt: FieldValue.serverTimestamp() });
+      const invites = await db.collection("tournamentInvites").where("teamId", "==", teamId).get();
+      for (const invite of invites.docs) if (invite.data().status === "pending") await invite.ref.update({ status: "cancelled", respondedAt: FieldValue.serverTimestamp() });
+      for (const uid of team.memberUids || []) await notify(db, uid, "Tournament team deleted", team.teamName + " was deleted by " + (isAdmin ? "an LA2 Admin." : "the team owner."), { type: "team_deleted", teamId });
+      return res.status(200).json({ success: true, message: "Team deleted. Its match history is preserved." });
     }
 
     if (action === "submit-team") {
