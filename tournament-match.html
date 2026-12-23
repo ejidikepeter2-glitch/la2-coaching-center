@@ -2,10 +2,23 @@
 <html lang="en"><head>
 <script type="module" src="./auth-guard.js"></script>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#071b24"><title>LA2 Tournament Match</title><link rel="stylesheet" href="./theme.css">
+  <script src="./theme.js" defer></script>
 <style>
 :root{--bg:#071b24;--panel:#112730;--line:rgba(148,206,190,.2);--ink:#effcf7;--muted:#a7c4ba;--accent:#31c48d;--gold:#f4c96b;--red:#ff8585}
 body{margin:0;padding:14px;background:linear-gradient(145deg,#071b24,#102a32);color:var(--ink);font-family:system-ui,sans-serif}.wrap{max-width:850px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0 18px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.panel,.question{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:16px;margin:12px 0}.muted{color:var(--muted);font-size:.9rem;line-height:1.55}h1{font-size:clamp(1.5rem,5vw,2.2rem);margin:0}h2{font-size:1.1rem;margin:0 0 12px}.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.tag{padding:5px 9px;border-radius:99px;background:#31c48d20;color:#91f1c8;font-size:.75rem;font-weight:800}.btn{border:0;border-radius:10px;padding:11px 14px;background:var(--accent);color:#06271c;font-weight:850;cursor:pointer}.btn.alt{background:#23414a;color:var(--ink);border:1px solid var(--line)}.btn:disabled{opacity:.5}.input{width:100%;box-sizing:border-box;background:#061820;color:var(--ink);border:1px solid var(--line);padding:12px;border-radius:11px;font:inherit}.question{margin:12px 0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.question p{white-space:pre-wrap;line-height:1.65;user-select:none;-webkit-user-select:none}.option{display:flex;gap:10px;align-items:flex-start;padding:11px;border:1px solid var(--line);border-radius:10px;margin:8px 0;background:#0b2029}.option input{margin-top:4px}.status{min-height:22px;color:var(--gold)}.timer{font-size:1.8rem;font-weight:900;font-variant-numeric:tabular-nums}.hide{display:none!important}.warning{border:1px solid #b35a5a;background:#662f35;color:#ffe4e4;border-radius:12px;padding:12px}.actions{display:flex;gap:8px;flex-wrap:wrap}a{color:#91f1c8}.score{font-size:1.5rem;font-weight:900}@media(max-width:500px){body{padding:10px}.panel,.question{padding:13px}}
-</style></head>
+
+  /* Shared LA2 navigation and improved match-room alignment */
+  html[data-theme] body{background:var(--la2-bg)!important;color:var(--la2-text)!important;padding:22px 16px 48px!important}
+  .wrap{max-width:900px;display:grid;gap:13px}.top{padding:8px 2px 16px;border-bottom:1px solid var(--la2-line);margin:0 0 4px;align-items:center}
+  .panel,.question{background:var(--la2-panel)!important;color:var(--la2-text)!important;border:1px solid var(--la2-line)!important;border-radius:18px;padding:clamp(15px,2.4vw,22px);margin:0;box-shadow:0 8px 24px #0000000b}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.muted{color:var(--la2-muted)!important;line-height:1.6}
+  .btn{background:var(--la2-accent)!important;color:#fff!important;border-radius:11px;min-height:43px}.btn.alt{background:var(--la2-panel-soft)!important;color:var(--la2-text)!important;border:1px solid var(--la2-line)!important}
+  .input{background:var(--la2-panel-soft)!important;color:var(--la2-text)!important;border:1px solid var(--la2-line)!important;border-radius:11px}
+  .option{background:var(--la2-panel-soft)!important;color:var(--la2-text)!important;border-color:var(--la2-line)!important;border-radius:12px;padding:13px;line-height:1.5}
+  .tag{background:color-mix(in srgb,var(--la2-accent) 14%,var(--la2-panel-soft));color:var(--la2-text);border:1px solid var(--la2-line)}
+  .question p{color:var(--la2-text)!important;line-height:1.7}
+  @media(max-width:600px){html[data-theme] body{padding:18px 11px 40px!important}.wrap{gap:11px}.grid{grid-template-columns:1fr}.top{align-items:flex-start}.panel,.question{padding:14px}.actions .btn{flex:1 1 100%}#submitAnswers{width:100%}}
+ </style></head>
 <body><main class="wrap">
 <header class="top"><div><div class="muted">LA2 QUIZ CHAMPIONSHIP</div><h1 id="heading">Match room</h1></div><a href="./tournament-matches.html">← Fixtures</a></header>
 <p id="status" class="status">Connecting to match…</p>

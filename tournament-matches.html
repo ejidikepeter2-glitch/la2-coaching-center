@@ -5,11 +5,23 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#071b24"><title>Tournament Fixtures | LA2</title>
   <link rel="stylesheet" href="./theme.css">
+  <script src="./theme.js" defer></script>
   <style>
     :root{--bg:#071b24;--panel:#112730;--line:rgba(148,206,190,.2);--ink:#effcf7;--muted:#a7c4ba;--accent:#31c48d;--gold:#f4c96b}
     body{margin:0;background:linear-gradient(145deg,#071b24,#102a32);color:var(--ink);font-family:system-ui,sans-serif;padding:14px}
     .wrap{max-width:1050px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:8px 0 18px}.panel,.match{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:16px;margin:12px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}.muted{color:var(--muted);font-size:.88rem;line-height:1.5}h1{font-size:clamp(1.6rem,5vw,2.3rem);margin:0}h2{font-size:1.1rem;margin:0 0 10px}.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.btn{border:0;border-radius:10px;padding:10px 13px;background:var(--accent);color:#06271c;font-weight:800;cursor:pointer}.btn.alt{background:#23414a;color:var(--ink);border:1px solid var(--line)}.btn:disabled{opacity:.45}.input{width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid var(--line);background:#061820;color:var(--ink);margin:5px 0 10px;font:inherit}.tag{border-radius:99px;padding:5px 9px;background:#31c48d20;color:#91f1c8;font-size:.75rem;font-weight:800}.status{color:var(--gold);min-height:22px}.actions{display:flex;gap:8px;flex-wrap:wrap}.match{display:grid;gap:10px}.match h3{margin:0;font-size:1rem}.score{font-size:1.2rem;font-weight:850}.hide{display:none!important}a{color:#91f1c8}@media(max-width:500px){body{padding:10px}.panel,.match{padding:13px}}
-  </style>
+  
+  /* Shared LA2 navigation and consistent responsive match-centre styling */
+  html[data-theme] body{background:var(--la2-bg)!important;color:var(--la2-text)!important;padding:22px 16px 48px!important}
+  .wrap{max-width:1120px;display:grid;gap:14px}.top{padding:8px 2px 16px;border-bottom:1px solid var(--la2-line);margin:0 0 4px;align-items:center}
+  .panel,.match{background:var(--la2-panel)!important;color:var(--la2-text)!important;border:1px solid var(--la2-line)!important;border-radius:18px;padding:clamp(15px,2.4vw,22px);margin:0;box-shadow:0 8px 24px #0000000b}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.muted{color:var(--la2-muted)!important;line-height:1.6}
+  .btn{background:var(--la2-accent)!important;color:#fff!important;border-radius:11px;min-height:42px}.btn.alt{background:var(--la2-panel-soft)!important;color:var(--la2-text)!important;border:1px solid var(--la2-line)!important}
+  .input{background:var(--la2-panel-soft)!important;color:var(--la2-text)!important;border:1px solid var(--la2-line)!important;border-radius:11px;min-height:44px}
+  .tag{background:color-mix(in srgb,var(--la2-accent) 14%,var(--la2-panel-soft));color:var(--la2-text);border:1px solid var(--la2-line)}
+  table{min-width:560px}th,td{padding:9px 7px;border-bottom:1px solid var(--la2-line)}
+  @media(max-width:650px){html[data-theme] body{padding:18px 11px 40px!important}.wrap{gap:11px}.grid{grid-template-columns:1fr}.top{align-items:flex-start}.panel,.match{padding:14px}.actions .btn{flex:1 1 100%}}
+ </style>
 </head>
 <body><main class="wrap">
   <header class="top"><div><div class="muted">LA2 COACHING CENTER</div><h1>Fixtures & Match Centre</h1></div><a href="./tournament.html">← Tournament lobby</a></header>

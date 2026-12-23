@@ -7,6 +7,7 @@
   <meta name="theme-color" content="#071f2a">
   <title>Quiz Championship | LA2 Coaching Center</title>
   <link rel="stylesheet" href="./theme.css">
+  <script src="./theme.js" defer></script>
   <style>
     :root{--qc-bg:#071b24;--qc-panel:rgba(17,39,48,.88);--qc-line:rgba(148,206,190,.2);--qc-text:#effcf7;--qc-muted:#a7c4ba;--qc-accent:#31c48d;--qc-gold:#f4c96b;--qc-danger:#f47777}
     body{margin:0;background:radial-gradient(circle at 10% 0%,rgba(49,196,141,.16),transparent 34%),linear-gradient(145deg,#071b24,#102a32 58%,#071b24);color:var(--qc-text);font-family:system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh;padding:18px 14px 50px}
@@ -22,7 +23,27 @@
     .qc-input{width:100%;box-sizing:border-box;margin:5px 0 12px;padding:11px 12px;border-radius:11px;border:1px solid var(--qc-line);background:#061820;color:var(--qc-text);font:inherit}
     label{font-size:.84rem;color:var(--qc-muted)}.qc-actions{display:flex;gap:8px;flex-wrap:wrap}.qc-list{display:grid;gap:10px}.qc-note{padding:12px;border:1px solid var(--qc-line);border-radius:12px;color:var(--qc-muted);font-size:.9rem}.qc-status{min-height:22px;margin:8px 0;color:var(--qc-gold);font-size:.9rem}.qc-members{font-size:.88rem;color:var(--qc-muted);line-height:1.7}.qc-hidden{display:none!important}
     @media(max-width:560px){body{padding:12px 10px 36px}.qc-hero,.qc-panel,.qc-card{padding:15px;border-radius:16px}.qc-btn{flex:1}}
-  </style>
+  
+  /* LA2 shared shell + refined championship layout */
+  html[data-theme] body{background:var(--la2-bg)!important;color:var(--la2-text)!important;padding:24px 18px 56px!important}
+  .qc-wrap{max-width:1120px;margin:0 auto;display:grid;gap:18px}
+  .qc-top{padding:8px 2px 16px;border-bottom:1px solid var(--la2-line);margin:0;align-items:center}
+  .qc-brand{gap:13px}.qc-logo{width:48px;height:48px;border-radius:15px;box-shadow:0 8px 22px #0002}
+  .qc-hero,.qc-panel,.qc-card{background:var(--la2-panel)!important;color:var(--la2-text)!important;border:1px solid var(--la2-line)!important;border-radius:20px;box-shadow:0 10px 28px #0000000c}
+  .qc-hero{padding:clamp(22px,4vw,38px);background:linear-gradient(125deg,color-mix(in srgb,var(--la2-accent) 13%,var(--la2-panel)),var(--la2-panel))!important;margin:0}
+  .qc-hero h1{letter-spacing:-.035em;line-height:1.08}.qc-muted{color:var(--la2-muted)!important;line-height:1.65}
+  .qc-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:0;align-items:start}
+  .qc-panel{padding:clamp(16px,2.5vw,24px);min-width:0}.qc-card{padding:16px;box-shadow:none}
+  .qc-row{align-items:center}.qc-panel h2{font-size:1.12rem;letter-spacing:-.015em}
+  .qc-btn{background:var(--la2-accent)!important;color:#fff!important;border-radius:12px;min-height:42px;padding:10px 16px;box-shadow:0 5px 14px color-mix(in srgb,var(--la2-accent) 18%,transparent)}
+  .qc-btn.alt{background:var(--la2-panel-soft)!important;color:var(--la2-text)!important;border:1px solid var(--la2-line)!important;box-shadow:none}
+  .qc-btn.danger{background:#a83c48!important;color:#fff!important}.qc-input{background:var(--la2-panel-soft)!important;color:var(--la2-text)!important;border:1px solid var(--la2-line)!important;border-radius:12px;min-height:44px}
+  .qc-tag{background:color-mix(in srgb,var(--la2-accent) 14%,var(--la2-panel-soft));color:var(--la2-text);border:1px solid var(--la2-line)}
+  .qc-status{padding:0 4px;margin:0;min-height:22px}.qc-list{gap:12px}.qc-actions{align-items:center}
+  .qc-panel form{margin-top:12px}.qc-panel hr{border-color:var(--la2-line)!important}
+  @media(max-width:760px){html[data-theme] body{padding:18px 12px 42px!important}.qc-wrap{gap:13px}.qc-grid{grid-template-columns:1fr}.qc-top{align-items:flex-start}.qc-back{white-space:nowrap}.qc-hero{padding:21px}.qc-row>.qc-btn,.qc-row>a.qc-btn{width:auto}}
+  @media(max-width:420px){.qc-top{gap:8px}.qc-brand strong{font-size:14px}.qc-brand small{font-size:11px}.qc-back{font-size:12px;padding:8px 10px}.qc-actions .qc-btn{flex:1 1 100%}}
+ </style>
 </head>
 <body>
 <div class="qc-wrap">
