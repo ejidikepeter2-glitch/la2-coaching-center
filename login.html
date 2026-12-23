@@ -760,7 +760,7 @@
           try { await setDoc(doc(db,"publicProfiles",cred.user.uid),profileData); } catch(profileError) { console.warn("Student details can be completed later in My Profile:",profileError.message); }
           await sendEmailVerification(cred.user); sessionStorage.setItem("la2_verify_sent_at", String(Date.now()));
           sessionStorage.setItem("la2_activation_email", email);
-          signupInProgress = false;\n          sessionStorage.setItem("la2_activation_email", email);\n          signupInProgress = false;
+          signupInProgress = false;
         } else {
           await signInWithEmailAndPassword(auth, email, password);
         }
