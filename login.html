@@ -542,14 +542,17 @@
       // these users through LA2's email-link activation flow.
       if (isGoogleAccount) {
         try {
-          await setDoc(doc(db, "publicProfiles", user.uid), {
+          const profileRef = doc(db, "publicProfiles", user.uid);
+          const existingProfileSnap = await getDoc(profileRef);
+          const existingProfile = existingProfileSnap.exists() ? existingProfileSnap.data() : {};
+          await setDoc(profileRef, {
             uid: user.uid,
-            displayName: user.displayName || user.email?.split("@")[0] || "LA2 Student",
-            role: "student",
-            profileVisible: true,
-            showOnlineStatus: false,
-            allowFriendRequests: true,
-            activationRequired: false,
+            displayName: user.displayName || existingProfile.displayName || user.email?.split("@")[0] || "LA2 Student",
+            // Preserve an existing role; never overwrite staff/admin profile roles.
+            role: existingProfile.role || "student",
+            profileVisible: existingProfile.profileVisible ?? true,
+            showOnlineStatus: existingProfile.showOnlineStatus ?? false,
+            allowFriendRequests: existingProfile.allowFriendRequests ?? true,
             updatedAt: serverTimestamp()
           }, { merge: true });
         } catch (googleProfileError) {
@@ -756,7 +759,7 @@
           signupInProgress = true;
           const cred = await createUserWithEmailAndPassword(auth, email, password);
           await updateProfile(cred.user, { displayName: name });
-          const profileData = {uid:cred.user.uid,displayName:name,role:"student",activationRequired:true,school:schoolNameInput.value.trim(),classLevel:classLevelInput.value.trim(),subjects:subjectInterestsInput.value.split(",").map(x=>x.trim()).filter(Boolean).slice(0,12),profileVisible:true,showOnlineStatus:false,allowFriendRequests:true,photoURL:"",updatedAt:serverTimestamp()};
+          const profileData = {uid:cred.user.uid,displayName:name,role:"student",school:schoolNameInput.value.trim(),classLevel:classLevelInput.value.trim(),subjects:subjectInterestsInput.value.split(",").map(x=>x.trim()).filter(Boolean).slice(0,12),profileVisible:true,showOnlineStatus:false,allowFriendRequests:true,photoURL:"",updatedAt:serverTimestamp()};
           try { await setDoc(doc(db,"publicProfiles",cred.user.uid),profileData); } catch(profileError) { console.warn("Student details can be completed later in My Profile:",profileError.message); }
           await sendEmailVerification(cred.user); sessionStorage.setItem("la2_verify_sent_at", String(Date.now()));
           sessionStorage.setItem("la2_activation_email", email);
