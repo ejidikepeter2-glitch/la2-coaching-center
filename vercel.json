@@ -4,5 +4,15 @@
     "api/ask-ai.js": {
       "maxDuration": 60
     }
-  }
+  },
+  "rewrites": [
+    {
+      "source": "/api/tournament-match",
+      "destination": "/api/tournament?handler=match"
+    },
+    {
+      "source": "/api/send-call-push",
+      "destination": "/api/send-push?handler=call"
+    }
+  ]
 }
