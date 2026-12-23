@@ -14,6 +14,7 @@ function getAdmin() {
 }
 function fail(status, message) { const e = new Error(message); e.statusCode = status; throw e; }
 function safeId(value) { const s = clean(value, 128); return /^[A-Za-z0-9_-]{1,128}$/.test(s) ? s : ""; }
+function safeQuestionImage(q) { const raw=String(q?.diagramUrl||q?.imageUrl||q?.questionImageUrl||q?.imageURL||"").trim(); return /^https:\/\/(firebasestorage\.googleapis\.com|res\.cloudinary\.com)\//i.test(raw) ? raw.slice(0,2000) : ""; }
 function shuffled(items) {
   const out = [...items];
   for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
@@ -129,10 +130,10 @@ async function getMatchQuestionSet(db, tournament, match) {
       const answerIndex=Number.isInteger(answer.answerIndex)?answer.answerIndex:
         ["A","B","C","D","E"].filter(k=>q.options?.[k]).indexOf(clean(answer.correctOption,2).toUpperCase());
       if(answerIndex<0||answerIndex>=options.length)continue;
-      const diagram=String(q.diagramUrl||"");
+      const diagram=safeQuestionImage(q);
       eligible.push({
         public:{questionId:doc.id,questionText:String(q.questionText),options,
-          diagramUrl:(diagram.startsWith("https://firebasestorage.googleapis.com/")||diagram.startsWith("https://res.cloudinary.com/"))?diagram.slice(0,2000):"",
+          diagramUrl:diagram,
           subject:clean(q.subject,50),topic:clean(q.topic,100)},
         answer:{answerIndex,explanation:clean(answer.explanation,2000)}
       });
@@ -168,6 +169,25 @@ export default async function handler(req, res) {
       const teams = shuffled(teamSnap.docs.filter(d=>d.data().status==="approved").map(d=>({id:d.id,...d.data()})));
       if (teams.length !== Number(t.teamLimit)) fail(409, "Exactly "+t.teamLimit+" approved teams are required. Currently approved: "+teams.length+".");
       if (teams.some(team => team.memberCount !== 4 || (team.memberUids||[]).length !== 4)) fail(409, "Every approved team must have four accepted players.");
+      if (Number(t.teamLimit) === 4) {
+        const batch = db.batch(), created = [];
+        const pairs = [[teams[0], teams[1]], [teams[2], teams[3]]];
+        pairs.forEach(([a,b], index) => {
+          const ref = db.collection("tournamentMatches").doc(randomUUID().replace(/-/g,""));
+          batch.set(ref, {
+            tournamentId, tournamentTitle:t.title, stage:"semi_final", roundNumber:1,
+            matchNumber:index+1, teamAId:a.id, teamBId:b.id,
+            teamA:{teamName:a.teamName,memberUids:a.memberUids,memberNames:a.memberNames},
+            teamB:{teamName:b.teamName,memberUids:b.memberUids,memberNames:b.memberNames},
+            participantUids:[...a.memberUids,...b.memberUids],
+            status:"unscheduled", schedulingMode:"separate", createdAt:FieldValue.serverTimestamp()
+          });
+          created.push(ref.id);
+        });
+        batch.update(tournamentRef,{fixturesGenerated:true,groupCount:0,stage:"semi_final",status:"knockout",format:"4-team-knockout",updatedAt:FieldValue.serverTimestamp()});
+        await batch.commit();
+        return res.status(201).json({success:true,groupCount:0,matchCount:created.length,matchIds:created,stage:"semi_final",message:"Four-team knockout fixtures created: two semi-finals. Winners advance directly to the grand final."});
+      }
       const groupCount = teams.length / 4;
       const groups = [];
       for (let g=0;g<groupCount;g++) groups.push(teams.slice(g*4,g*4+4));
@@ -205,17 +225,22 @@ export default async function handler(req, res) {
     if (action === "question-candidates") {
       if (!isAdmin) fail(403,"Only the Super Admin or an Admin can review tournament questions.");
       const subject=clean(body.subject,50).toLowerCase();
-      const source=await db.collection("pastQuestions").where("published","==",true).limit(150).get();
+      const source=await db.collection("pastQuestions").where("published","==",true).limit(300).get();
+      const candidates=source.docs.filter(doc=>!subject||clean(doc.data().subject,50).toLowerCase()===subject);
       const rows=[];
-      for(const doc of source.docs){
-        const q=doc.data();
-        if(subject&&clean(q.subject,50).toLowerCase()!==subject)continue;
-        const [key,approved]=await Promise.all([
-          db.collection("pastQuestionAnswers").doc(doc.id).get(),
-          db.collection("tournamentQuestionBank").doc(doc.id).get()
+      // Batch related document reads to avoid serial per-question latency.
+      for(let offset=0;offset<candidates.length;offset+=100){
+        const chunk=candidates.slice(offset,offset+100);
+        const refs=chunk.flatMap(doc=>[
+          db.collection("pastQuestionAnswers").doc(doc.id),
+          db.collection("tournamentQuestionBank").doc(doc.id)
         ]);
-        rows.push({id:doc.id,subject:clean(q.subject,50),exam:clean(q.exam,20),year:clean(q.year,20),
-          questionText:clean(q.questionText,500),hasAnswerKey:key.exists,approved:approved.exists&&approved.data()?.approved===true});
+        const snapshots=await db.getAll(...refs);
+        for(let i=0;i<chunk.length;i++){
+          const doc=chunk[i],q=doc.data(),key=snapshots[i*2],approved=snapshots[i*2+1];
+          rows.push({id:doc.id,subject:clean(q.subject,50),exam:clean(q.exam,20),year:clean(q.year,20),
+            questionText:clean(q.questionText,500),diagramUrl:safeQuestionImage(q),hasAnswerKey:key.exists,approved:approved.exists&&approved.data()?.approved===true});
+        }
       }
       return res.status(200).json({questions:rows});
     }

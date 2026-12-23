@@ -62,7 +62,7 @@
   <section class="qc-hero">
     <span class="qc-tag">LA2 COMPETITIVE LEARNING</span>
     <h1>Quiz Championship</h1>
-    <p class="qc-muted">Build a four-player team, compete in scheduled rounds and follow the road to the grand final. Every official tournament is managed by the LA2 Super Admin.</p>
+    <p class="qc-muted">Build a four-player team, compete in scheduled rounds and follow the road to the grand final. Tournaments can run with as few as four teams. Every official tournament is managed by the LA2 Super Admin.</p>
     <div class="qc-row"><span class="qc-muted">Team score = average of all four players</span><span class="qc-tag">Africa/Lagos · WAT</span></div>
   </section>
   <p id="qcStatus" class="qc-status" role="status">Connecting to LA2…</p>
@@ -75,11 +75,11 @@
   </section>
   <section id="qcAdmin" class="qc-panel qc-hidden">
     <h2>Super Admin · Tournament control</h2>
-    <p class="qc-muted">Create an official tournament and review four-player teams. Match scheduling, fixtures, question approval and security monitoring will be added in the next implementation stage.</p>
+    <p class="qc-muted">Create an official tournament and review four-player teams. Four-team tournaments use two semi-finals followed by a grand final; larger tournaments use group stages and knockout rounds.</p>
     <form id="qcCreateForm">
       <label for="qcTitle">Tournament name</label><input class="qc-input" id="qcTitle" required maxlength="100" placeholder="e.g. LA2 Inter-Class Championship">
       <label for="qcDescription">Description</label><input class="qc-input" id="qcDescription" maxlength="600" placeholder="Tournament details">
-      <label for="qcTeamLimit">Number of teams</label><select class="qc-input" id="qcTeamLimit"><option value="8">8 teams</option><option value="16">16 teams</option><option value="32" selected>32 teams</option></select>
+      <label for="qcTeamLimit">Number of teams</label><select class="qc-input" id="qcTeamLimit"><option value="4">4 teams · Semi-finals and final</option><option value="8">8 teams · Groups and semi-finals</option><option value="16">16 teams</option><option value="32" selected>32 teams</option></select>
       <label for="qcOpens">Registration opens (Nigeria time)</label><input class="qc-input" id="qcOpens" type="datetime-local" required>
       <label for="qcCloses">Registration closes (Nigeria time)</label><input class="qc-input" id="qcCloses" type="datetime-local" required>
       <label for="qcSubjects">Subjects (comma separated)</label><input class="qc-input" id="qcSubjects" placeholder="Mathematics, English Language, Biology">
@@ -159,7 +159,7 @@
       const toIso=id=>new Date($(id).value).toISOString();
       const subjects=$("qcSubjects").value.split(",").map(x=>x.trim()).filter(Boolean);
       await api("create-tournament",{title:$("qcTitle").value,description:$("qcDescription").value,teamLimit:Number($("qcTeamLimit").value),registrationOpensAt:toIso("qcOpens"),registrationClosesAt:toIso("qcCloses"),subjects,questionCount:Number($("qcQuestions").value),matchDurationMinutes:Number($("qcDuration").value)});
-      event.target.reset();$("qcTeamLimit").value="32";$("qcQuestions").value="20";$("qcDuration").value="30";status("Tournament created successfully.");await refresh();
+      event.target.reset();$("qcTeamLimit").value="4";$("qcQuestions").value="20";$("qcDuration").value="30";status("Tournament created successfully.");await refresh();
     }catch(error){status(error.message,true);}finally{button.disabled=false;}
   });
   onAuthStateChanged(auth,async user=>{
