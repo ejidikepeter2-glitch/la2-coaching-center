@@ -384,7 +384,7 @@
 
     <div class="divider">or continue with email</div>
 
-    <div class="tabs" hidden aria-hidden="true"><button type="button" class="tab" id="loginTab">Sign In</button><button type="button" class="tab" id="signupTab">Create Account</button></div>
+    <div class="tabs" role="group" aria-label="Choose sign-in or account creation"><button type="button" class="tab" id="loginTab">Sign In</button><button type="button" class="tab" id="signupTab">Create Account</button></div>
     <div class="page-switch">Already have an account? <a href="./login.html">Sign in</a></div>
     <div class="msg" id="feedbackBox"></div><button type="button" id="resendVerificationBtn" class="secondary-btn" hidden style="margin:10px 0">Resend activation email</button>
 
@@ -682,6 +682,8 @@
     }
 
     setMode(true);
+    loginTab.addEventListener("click", () => setMode(false));
+    signupTab.addEventListener("click", () => setMode(true));
 
     togglePwBtn.addEventListener("click", () => {
       const hidden = passwordInput.type === "password";
