@@ -537,15 +537,33 @@
       if (isRedirecting) return;
       if (!user) return false;
       try { await user.reload(); } catch (refreshError) { console.warn("Could not refresh account verification status:", refreshError); }
-      if (user.email && user.emailVerified !== true) {
+      const isGoogleAccount = (user.providerData || []).some(provider => provider.providerId === "google.com");
+      // Google OAuth has already verified the identity with Google. Do not send
+      // these users through LA2's email-link activation flow.
+      if (isGoogleAccount) {
+        try {
+          await setDoc(doc(db, "publicProfiles", user.uid), {
+            uid: user.uid,
+            displayName: user.displayName || user.email?.split("@")[0] || "LA2 Student",
+            role: "student",
+            profileVisible: true,
+            showOnlineStatus: false,
+            allowFriendRequests: true,
+            activationRequired: false,
+            updatedAt: serverTimestamp()
+          }, { merge: true });
+        } catch (googleProfileError) {
+          console.warn("Could not update Google student profile:", googleProfileError);
+          throw new Error("Google sign-in succeeded, but LA2 could not finish setting up your student profile. Please try again.");
+        }
+        sessionStorage.removeItem("la2_signup_activation_pending");
+        sessionStorage.removeItem("la2_activation_email");
+      }
+      if (user.email && user.emailVerified !== true && !isGoogleAccount) {
         let activationRequired = false;
         try {
           const activationProfile = await getDoc(doc(db, "publicProfiles", user.uid));
           activationRequired = (activationProfile.exists() && activationProfile.data().activationRequired === true) || sessionStorage.getItem("la2_signup_activation_pending") === "1";
-          if (!activationProfile.exists() && (user.providerData || []).some(provider => provider.providerId === "google.com")) {
-            await setDoc(doc(db, "publicProfiles", user.uid), { uid:user.uid, displayName:user.displayName||user.email.split("@")[0], role:"student", profileVisible:true, showOnlineStatus:false, allowFriendRequests:true, activationRequired:true, updatedAt:serverTimestamp() }, { merge:true });
-            activationRequired = true;
-          }
         } catch (activationLookupError) { console.warn("Could not check activation requirement:", activationLookupError); }
         if (activationRequired) {
           const lastSent = Number(sessionStorage.getItem("la2_verify_sent_at") || 0);
