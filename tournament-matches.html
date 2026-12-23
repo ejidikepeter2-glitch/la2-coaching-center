@@ -21,6 +21,63 @@
   .tag{background:color-mix(in srgb,var(--la2-accent) 14%,var(--la2-panel-soft));color:var(--la2-text);border:1px solid var(--la2-line)}
   table{min-width:560px}th,td{padding:9px 7px;border-bottom:1px solid var(--la2-line)}
   @media(max-width:650px){html[data-theme] body{padding:18px 11px 40px!important}.wrap{gap:11px}.grid{grid-template-columns:1fr}.top{align-items:flex-start}.panel,.match{padding:14px}.actions .btn{flex:1 1 100%}}
+ 
+  /* Match Centre — deliberate spacing, readable width and fixed-header clearance */
+  html[data-theme] body{
+    box-sizing:border-box!important;
+    width:100%!important;
+    min-height:100vh;
+    padding:94px 16px 56px!important;
+    background:var(--la2-bg)!important;
+    color:var(--la2-text)!important;
+  }
+  .wrap{width:min(100%,920px)!important;max-width:920px!important;margin:0 auto!important;display:flex!important;flex-direction:column;gap:18px!important}
+  .top{width:100%;box-sizing:border-box;display:flex;align-items:flex-start!important;justify-content:space-between;gap:14px;padding:8px 2px 18px!important;margin:0!important;border-bottom:1px solid var(--la2-line)}
+  .top>div{min-width:0;display:grid;gap:7px}
+  .top h1{font-size:clamp(1.55rem,5vw,2.15rem)!important;line-height:1.16!important;letter-spacing:-.035em;margin:0!important;overflow-wrap:anywhere}
+  .top>a{display:inline-flex;align-items:center;min-height:40px;padding:7px 12px;border-radius:11px;background:var(--la2-panel-soft);border:1px solid var(--la2-line);text-decoration:none;font-weight:650;white-space:nowrap}
+  .status{box-sizing:border-box;margin:0!important;padding:11px 14px!important;border-radius:12px;background:var(--la2-panel-soft);border:1px solid var(--la2-line);min-height:44px;display:flex;align-items:center;line-height:1.4;color:var(--la2-muted)!important;overflow-wrap:anywhere}
+  .status[data-state="error"]{color:#d85c62!important;border-color:color-mix(in srgb,#d85c62 45%,var(--la2-line))}
+  .panel,.match{box-sizing:border-box;width:100%;min-width:0;margin:0!important;padding:clamp(17px,3vw,25px)!important;border-radius:20px!important;background:var(--la2-panel)!important;border:1px solid var(--la2-line)!important;box-shadow:0 10px 28px #0000000b!important}
+  .panel{display:grid;gap:15px}
+  .panel>.row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
+  .panel h2{margin:0!important;font-size:clamp(1.08rem,3vw,1.25rem)!important;line-height:1.3}
+  .grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px!important;align-items:start}
+  .grid>div{min-width:0;display:flex;flex-direction:column;gap:9px}
+  .muted{color:var(--la2-muted)!important;line-height:1.65!important;overflow-wrap:anywhere}
+  .input{box-sizing:border-box;width:100%;min-width:0;min-height:48px;margin:0!important;padding:11px 14px!important;border-radius:13px!important;background:var(--la2-panel-soft)!important;color:var(--la2-text)!important;border:1px solid var(--la2-line)!important}
+  .btn{min-height:44px;padding:10px 16px!important;border-radius:12px!important;background:var(--la2-accent)!important;color:#fff!important;font-weight:700;white-space:normal;line-height:1.3}
+  .btn.alt{background:var(--la2-panel-soft)!important;color:var(--la2-text)!important;border:1px solid var(--la2-line)!important}
+  .tag{display:inline-flex;align-items:center;justify-content:center;min-height:30px;padding:5px 11px;border-radius:99px;background:color-mix(in srgb,var(--la2-accent) 15%,var(--la2-panel-soft));color:var(--la2-text)!important;border:1px solid var(--la2-line);font-size:.78rem;font-weight:700}
+  .actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+  .match{display:grid;gap:13px}
+  .match h3{margin:0!important;font-size:1.08rem;line-height:1.4;overflow-wrap:anywhere}
+  .score{font-size:1.35rem;font-weight:850;letter-spacing:.02em}
+  #standings{min-width:0;overflow-x:auto}
+  #standings table{width:100%;min-width:560px;border-collapse:collapse}
+  #standings th,#standings td{padding:11px 9px;border-bottom:1px solid var(--la2-line);white-space:nowrap}
+  #matches{display:grid;gap:13px;min-width:0}
+  #matches>.muted{padding:8px 0}
+  .hide{display:none!important}
+  @media(max-width:680px){
+    html[data-theme] body{padding:88px 12px 42px!important}
+    .wrap{gap:14px!important}
+    .top{display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:end!important;gap:10px!important}
+    .top>a{font-size:.88rem;padding:7px 9px}
+    .grid{grid-template-columns:minmax(0,1fr)!important;gap:13px!important}
+    .panel,.match{padding:16px!important;border-radius:17px!important}
+    .panel>.row{align-items:flex-start}
+    .panel>.row .tag{max-width:48%;text-align:center}
+    .actions>.btn,.actions>a.btn{flex:1 1 100%;text-align:center;justify-content:center}
+  }
+  @media(max-width:390px){
+    html[data-theme] body{padding-left:10px!important;padding-right:10px!important}
+    .top{grid-template-columns:minmax(0,1fr)!important}
+    .top>a{justify-self:start}
+    .panel>.row{flex-wrap:wrap}
+    .panel>.row .tag{max-width:100%}
+  }
+
  </style>
 </head>
 <body><main class="wrap">
@@ -44,8 +101,21 @@ import {auth} from "./firebase-config.js";
 import {onAuthStateChanged,getIdToken} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 const $=id=>document.getElementById(id);let user=null,data=null,isAdmin=false;
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function msg(s,error=false){$("status").textContent=s;$("status").style.color=error?"#ff9b9b":"var(--gold)";}
-async function api(path,body){const token=await getIdToken(user);const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify(body)});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Request failed.");return d;}
+function msg(s,error=false){$("status").textContent=s;$("status").dataset.state=error?"error":"ok";$("status").setAttribute("role",error?"alert":"status");}
+async function api(path,body){
+ const token=await getIdToken(user);
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
+ try{
+  const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify(body),signal:controller.signal,cache:"no-store"});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.error||("Request failed ("+r.status+")."));
+  return d;
+ }catch(error){
+  if(error.name==="AbortError")throw new Error("The tournament server took too long to respond. Check your connection and tap Refresh.");
+  if(error instanceof TypeError)throw new Error("Could not reach the tournament server. Check your internet connection and tap Refresh.");
+  throw error;
+ }finally{clearTimeout(timeout);}
+}
 async function load(){
  try{
   data=await api("/api/tournament",{action:"list"});
@@ -55,11 +125,12 @@ async function load(){
   const old=$("tournament").value;
   $("tournament").innerHTML=(data.tournaments||[]).map(t=>'<option value="'+esc(t.id)+'">'+esc(t.title)+'</option>').join("")||'<option value="">No tournaments</option>';
   if((data.tournaments||[]).some(t=>t.id===old))$("tournament").value=old;
-  await loadMatches();
+  const ok=await loadMatches();
+  if(ok)msg("Connected · tournament data is up to date.");
  }catch(e){msg(e.message,true);}
 }
 async function loadMatches(){
- const id=$("tournament").value;if(!id){$("matches").textContent="No tournament selected.";return;}
+ const id=$("tournament").value;if(!id){$("matches").textContent="No tournament selected.";return true;}
  const t=(data.tournaments||[]).find(x=>x.id===id);$("tournamentInfo").textContent=(t?.status||"")+" · "+(t?.teamLimit||0)+" team slots · "+(t?.teamScoring||"average")+" team scoring";
  try{
   const result=await api("/api/tournament-match",{action:"list-matches",tournamentId:id});
@@ -76,7 +147,8 @@ async function loadMatches(){
    const playerButton=m.isPlayer?'<a class="btn" href="./tournament-match.html?match='+encodeURIComponent(m.id)+'&mode=play">Open match room</a>':'<a class="btn alt" href="./tournament-match.html?match='+encodeURIComponent(m.id)+'&mode=spectate">Watch match</a>';
    return '<article class="match"><div class="row"><span class="tag">'+esc(m.stage.replaceAll("_"," "))+(m.groupName?" · "+esc(m.groupName):"")+'</span><span class="tag">'+esc(m.status)+'</span></div><h3>'+esc(m.teamAName)+' vs '+esc(m.teamBName)+'</h3><p class="muted">Group round '+Number(m.roundNumber||0)+' · '+esc(date)+'</p>'+score+'<div class="actions">'+playerButton+adminButtons+'</div>'+schedule+'</article>';
   }).join(""):'<div class="muted">No fixtures yet. The Super Admin/Admin can generate group fixtures after all teams are approved.</div>';
- }catch(e){msg(e.message,true);}
+  return true;
+ }catch(e){msg(e.message,true);return false;}
 }
 let questionCandidates=[];
 $("loadQuestions").addEventListener("click",async()=>{try{const d=await api("/api/tournament-match",{action:"question-candidates",subject:$("questionSubject").value});questionCandidates=d.questions||[];$("questionCandidates").innerHTML=questionCandidates.length?questionCandidates.map(q=>'<label class="match"><span><input type="checkbox" class="questionPick" value="'+esc(q.id)+'" '+(!q.hasAnswerKey||q.approved?'disabled':'')+'> <b>'+esc(q.subject)+' · '+esc(q.year)+'</b></span><span class="muted">'+esc(q.questionText)+'</span><span class="tag">'+(q.approved?'Already approved':q.hasAnswerKey?'Answer key available':'Missing answer key')+'</span></label>').join(""):'No published questions found for this filter.';msg(questionCandidates.length+" candidates loaded.");}catch(e){msg(e.message,true);}});
