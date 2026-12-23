@@ -224,17 +224,22 @@ export default async function handler(req, res) {
     if (action === "question-candidates") {
       if (!isAdmin) fail(403,"Only the Super Admin or an Admin can review tournament questions.");
       const subject=clean(body.subject,50).toLowerCase();
-      const source=await db.collection("pastQuestions").where("published","==",true).limit(150).get();
+      const source=await db.collection("pastQuestions").where("published","==",true).limit(300).get();
+      const candidates=source.docs.filter(doc=>!subject||clean(doc.data().subject,50).toLowerCase()===subject);
       const rows=[];
-      for(const doc of source.docs){
-        const q=doc.data();
-        if(subject&&clean(q.subject,50).toLowerCase()!==subject)continue;
-        const [key,approved]=await Promise.all([
-          db.collection("pastQuestionAnswers").doc(doc.id).get(),
-          db.collection("tournamentQuestionBank").doc(doc.id).get()
+      // Batch related document reads to avoid serial per-question latency.
+      for(let offset=0;offset<candidates.length;offset+=100){
+        const chunk=candidates.slice(offset,offset+100);
+        const refs=chunk.flatMap(doc=>[
+          db.collection("pastQuestionAnswers").doc(doc.id),
+          db.collection("tournamentQuestionBank").doc(doc.id)
         ]);
-        rows.push({id:doc.id,subject:clean(q.subject,50),exam:clean(q.exam,20),year:clean(q.year,20),
-          questionText:clean(q.questionText,500),hasAnswerKey:key.exists,approved:approved.exists&&approved.data()?.approved===true});
+        const snapshots=await db.getAll(...refs);
+        for(let i=0;i<chunk.length;i++){
+          const doc=chunk[i],q=doc.data(),key=snapshots[i*2],approved=snapshots[i*2+1];
+          rows.push({id:doc.id,subject:clean(q.subject,50),exam:clean(q.exam,20),year:clean(q.year,20),
+            questionText:clean(q.questionText,500),hasAnswerKey:key.exists,approved:approved.exists&&approved.data()?.approved===true});
+        }
       }
       return res.status(200).json({questions:rows});
     }
