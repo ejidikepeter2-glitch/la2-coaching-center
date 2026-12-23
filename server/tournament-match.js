@@ -1,6 +1,6 @@
 import { initializeApp, cert, getApps } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
-import { getFirestore, FieldValue, Timestamp } from "firebase-admin/firestore";
+import { getFirestore, FieldValue, Timestamp, FieldPath } from "firebase-admin/firestore";
 import { assertAccountAllowed } from "../api/_account-access.js";
 import { randomUUID } from "node:crypto";
 
@@ -224,25 +224,30 @@ export default async function handler(req, res) {
 
     if (action === "question-candidates") {
       if (!isAdmin) fail(403,"Only the Super Admin or an Admin can review tournament questions.");
-      const subject=clean(body.subject,50).toLowerCase();
-      const source=await db.collection("pastQuestions").where("published","==",true).limit(300).get();
-      const candidates=source.docs.filter(doc=>!subject||clean(doc.data().subject,50).toLowerCase()===subject);
+      const subject=clean(body.subject,50);
+      const page=Math.max(1,Math.min(100000,Math.floor(Number(body.page)||1)));
+      const pageSize=Math.max(10,Math.min(50,Math.floor(Number(body.pageSize)||25)));
+      let base=db.collection("pastQuestions").where("published","==",true);
+      if(subject)base=base.where("subject","==",subject);
+      const countSnap=await base.count().get();
+      const total=Number(countSnap.data().count||0);
+      const totalPages=Math.max(1,Math.ceil(total/pageSize));
+      const safePage=Math.min(page,totalPages);
+      const source=await base.orderBy(FieldPath.documentId()).offset((safePage-1)*pageSize).limit(pageSize).get();
       const rows=[];
-      // Batch related document reads to avoid serial per-question latency.
-      for(let offset=0;offset<candidates.length;offset+=100){
-        const chunk=candidates.slice(offset,offset+100);
-        const refs=chunk.flatMap(doc=>[
-          db.collection("pastQuestionAnswers").doc(doc.id),
-          db.collection("tournamentQuestionBank").doc(doc.id)
-        ]);
+      const refs=source.docs.flatMap(doc=>[
+        db.collection("pastQuestionAnswers").doc(doc.id),
+        db.collection("tournamentQuestionBank").doc(doc.id)
+      ]);
+      if(refs.length){
         const snapshots=await db.getAll(...refs);
-        for(let i=0;i<chunk.length;i++){
-          const doc=chunk[i],q=doc.data(),key=snapshots[i*2],approved=snapshots[i*2+1];
+        for(let i=0;i<source.docs.length;i++){
+          const doc=source.docs[i],q=doc.data(),key=snapshots[i*2],approved=snapshots[i*2+1];
           rows.push({id:doc.id,subject:clean(q.subject,50),exam:clean(q.exam,20),year:clean(q.year,20),
             questionText:clean(q.questionText,500),diagramUrl:safeQuestionImage(q),hasAnswerKey:key.exists,approved:approved.exists&&approved.data()?.approved===true});
         }
       }
-      return res.status(200).json({questions:rows});
+      return res.status(200).json({questions:rows,page:safePage,pageSize,total,totalPages,hasPrevious:safePage>1,hasNext:safePage<totalPages});
     }
 
     if (action === "approve-questions") {
