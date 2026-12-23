@@ -739,7 +739,7 @@
           await updateProfile(cred.user, { displayName: name });
           const profileData = {uid:cred.user.uid,displayName:name,role:"student",activationRequired:true,school:schoolNameInput.value.trim(),classLevel:classLevelInput.value.trim(),subjects:subjectInterestsInput.value.split(",").map(x=>x.trim()).filter(Boolean).slice(0,12),profileVisible:true,showOnlineStatus:false,allowFriendRequests:true,photoURL:"",updatedAt:serverTimestamp()};
           try { await setDoc(doc(db,"publicProfiles",cred.user.uid),profileData); } catch(profileError) { console.warn("Student details can be completed later in My Profile:",profileError.message); }
-          await sendEmailVerification(cred.user); sessionStorage.setItem("la2_verify_sent_at", String(Date.now()));
+          await sendEmailVerification(cred.user); sessionStorage.setItem("la2_verify_sent_at", String(Date.now()));\n          sessionStorage.setItem("la2_activation_email", email);\n          signupInProgress = false;
         } else {
           await signInWithEmailAndPassword(auth, email, password);
         }
