@@ -168,6 +168,25 @@ export default async function handler(req, res) {
       const teams = shuffled(teamSnap.docs.filter(d=>d.data().status==="approved").map(d=>({id:d.id,...d.data()})));
       if (teams.length !== Number(t.teamLimit)) fail(409, "Exactly "+t.teamLimit+" approved teams are required. Currently approved: "+teams.length+".");
       if (teams.some(team => team.memberCount !== 4 || (team.memberUids||[]).length !== 4)) fail(409, "Every approved team must have four accepted players.");
+      if (Number(t.teamLimit) === 4) {
+        const batch = db.batch(), created = [];
+        const pairs = [[teams[0], teams[1]], [teams[2], teams[3]]];
+        pairs.forEach(([a,b], index) => {
+          const ref = db.collection("tournamentMatches").doc(randomUUID().replace(/-/g,""));
+          batch.set(ref, {
+            tournamentId, tournamentTitle:t.title, stage:"semi_final", roundNumber:1,
+            matchNumber:index+1, teamAId:a.id, teamBId:b.id,
+            teamA:{teamName:a.teamName,memberUids:a.memberUids,memberNames:a.memberNames},
+            teamB:{teamName:b.teamName,memberUids:b.memberUids,memberNames:b.memberNames},
+            participantUids:[...a.memberUids,...b.memberUids],
+            status:"unscheduled", schedulingMode:"separate", createdAt:FieldValue.serverTimestamp()
+          });
+          created.push(ref.id);
+        });
+        batch.update(tournamentRef,{fixturesGenerated:true,groupCount:0,stage:"semi_final",status:"knockout",format:"4-team-knockout",updatedAt:FieldValue.serverTimestamp()});
+        await batch.commit();
+        return res.status(201).json({success:true,groupCount:0,matchCount:created.length,matchIds:created,stage:"semi_final",message:"Four-team knockout fixtures created: two semi-finals. Winners advance directly to the grand final."});
+      }
       const groupCount = teams.length / 4;
       const groups = [];
       for (let g=0;g<groupCount;g++) groups.push(teams.slice(g*4,g*4+4));
