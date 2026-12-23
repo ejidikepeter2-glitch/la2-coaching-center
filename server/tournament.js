@@ -71,15 +71,15 @@ export default async function handler(req, res) {
       const teamLimit = Number(body.teamLimit);
       const registrationOpensAt = new Date(body.registrationOpensAt);
       const registrationClosesAt = new Date(body.registrationClosesAt);
-      if (title.length < 4 || ![8, 16, 32].includes(teamLimit) ||
+      if (title.length < 4 || ![4, 8, 16, 32].includes(teamLimit) ||
           !Number.isFinite(registrationOpensAt.getTime()) || !Number.isFinite(registrationClosesAt.getTime()) ||
           registrationClosesAt <= registrationOpensAt) {
-        return res.status(400).json({ error: "Enter a title, choose 8, 16 or 32 teams, and provide a valid registration window." });
+        return res.status(400).json({ error: "Enter a title, choose 4, 8, 16 or 32 teams, and provide a valid registration window." });
       }
       const ref = db.collection("tournaments").doc(randomUUID().replace(/-/g, ""));
       await ref.set({
         title, description: clean(body.description, 600), teamLimit,
-        format: teamLimit === 8 ? "8-team" : teamLimit === 16 ? "16-team" : "32-team",
+        format: teamLimit === 4 ? "4-team-knockout" : teamLimit === 8 ? "8-team" : teamLimit === 16 ? "16-team" : "32-team",
         teamSize: 4, teamScoring: "average", schedulingMode: "both",
         timezone: "Africa/Lagos", status: "registration",
         registrationOpensAt: Timestamp.fromDate(registrationOpensAt),
