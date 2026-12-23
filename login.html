@@ -196,7 +196,7 @@
       background: var(--border);
     }
 
-    .tabs {
+    .page-switch{color:var(--muted);font-size:.84rem;text-align:center;padding:8px 0}.page-switch a{color:var(--blue-glow);font-weight:800;text-decoration:none}.page-switch a:hover{text-decoration:underline}\n    .tabs {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 6px;
@@ -368,7 +368,7 @@
 
     <div>
       <h1 id="formTitle">Welcome <span>Back</span></h1>
-      <p class="sub" id="formSub">Sign in or create an account to unlock Online Class, CBT Portal, and AI Tutor.</p>
+      <p class="sub" id="formSub">Sign in to continue to your classes, CBT practice and AI Tutor.</p>
     </div>
 
     <button type="button" class="google-btn" id="googleBtn">
@@ -567,6 +567,21 @@
       return true;
     }
 
+    function friendlyAuthError(error) {
+      const code = error?.code || "";
+      const messages = {
+        "auth/too-many-requests": "Too many attempts have been made. Firebase has temporarily limited requests. Please stop retrying and wait before trying again. This does not mean your details are wrong.",
+        "auth/email-already-in-use": "An account already exists with this email. Please sign in or use the activation email option.",
+        "auth/invalid-email": "Enter a valid email address.",
+        "auth/weak-password": "Choose a stronger password with at least 8 characters, uppercase, lowercase and a number.",
+        "auth/invalid-credential": "The email or password is incorrect. Check your details and try again.",
+        "auth/user-disabled": "This account has been disabled. Contact LA2 support.",
+        "auth/network-request-failed": "Network request failed. Check your internet connection and try again.",
+        "auth/operation-not-allowed": "This sign-in method is not enabled. Contact LA2 support."
+      };
+      return messages[code] || (error?.message || "Something went wrong. Please try again.").replace(/^Firebase:\\s*/, "");
+    }
+
     function showMessage(text, isSuccess = false) {
       feedbackBox.textContent = text;
       feedbackBox.classList.toggle("success", isSuccess);
@@ -595,7 +610,7 @@
       const button = document.getElementById("resendVerificationBtn");
       button.disabled = true;
       try { await sendEmailVerification(user); sessionStorage.setItem("la2_verify_sent_at", String(Date.now())); showMessage("Activation email sent. Check your inbox and spam folder.", true); }
-      catch (error) { showMessage("Could not send activation email: " + (error.message || error).replace("Firebase: ", "")); }
+      catch (error) { showMessage("Could not send activation email: " + friendlyAuthError(error)); }
       finally { button.disabled = false; }
     });
 
@@ -614,7 +629,7 @@
       .catch((err) => {
         resetGoogleButton();
         if (err && err.message) {
-          showMessage(`${err.code || "auth"}: ${err.message.replace("Firebase: ", "")}`);
+          showMessage(friendlyAuthError(err));
         }
       });
 
@@ -676,12 +691,12 @@
             await signInWithRedirect(auth, provider);
             return;
           } catch (redirErr) {
-            showMessage(`${redirErr.code || "auth"}: ${redirErr.message.replace("Firebase: ", "")}`);
+            showMessage(friendlyAuthError(redirErr));
             resetGoogleButton();
             return;
           }
         }
-        showMessage(`${err.code || "auth"}: ${err.message.replace("Firebase: ", "")}`);
+        showMessage(friendlyAuthError(err));
         resetGoogleButton();
       }
     });
@@ -698,7 +713,7 @@
         await sendPasswordResetEmail(auth, email);
         showMessage("Password reset link sent! Check your email inbox or spam folder.", true);
       } catch (err) {
-        showMessage(err.message.replace("Firebase: ", ""));
+        showMessage(friendlyAuthError(err));
       }
     });
 
@@ -735,7 +750,7 @@
           submitBtn.textContent = isSignUp ? "Create Account" : "Sign In";
         }
       } catch (err) {
-        showMessage(err.message.replace("Firebase: ", ""));
+        showMessage(friendlyAuthError(err));
         submitBtn.disabled = false;
         submitBtn.textContent = isSignUp ? "Create Account" : "Sign In";
       }
