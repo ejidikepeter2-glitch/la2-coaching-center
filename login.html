@@ -428,7 +428,7 @@
 
   <script type="module">
     import { auth, db } from "./firebase-config.js";
-    import { doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+    import { doc, getDoc, setDoc, serverTimestamp, deleteField } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
     import {
       onAuthStateChanged,
       signInWithEmailAndPassword,
@@ -553,6 +553,8 @@
             profileVisible: existingProfile.profileVisible ?? true,
             showOnlineStatus: existingProfile.showOnlineStatus ?? false,
             allowFriendRequests: existingProfile.allowFriendRequests ?? true,
+            // Remove this legacy field if an older profile still has it; current rules reject it.
+            activationRequired: deleteField(),
             updatedAt: serverTimestamp()
           }, { merge: true });
         } catch (googleProfileError) {
