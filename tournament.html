@@ -43,7 +43,15 @@
   .qc-panel form{margin-top:12px}.qc-panel hr{border-color:var(--la2-line)!important}
   @media(max-width:760px){html[data-theme] body{padding:18px 12px 42px!important}.qc-wrap{gap:13px}.qc-grid{grid-template-columns:1fr}.qc-top{align-items:flex-start}.qc-back{white-space:nowrap}.qc-hero{padding:21px}.qc-row>.qc-btn,.qc-row>a.qc-btn{width:auto}}
   @media(max-width:420px){.qc-top{gap:8px}.qc-brand strong{font-size:14px}.qc-brand small{font-size:11px}.qc-back{font-size:12px;padding:8px 10px}.qc-actions .qc-btn{flex:1 1 100%}}
- </style>
+ 
+  .qc-member-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--la2-line)}
+  .qc-member-row:last-child{border-bottom:0}.qc-member-row b{color:var(--la2-accent);font-size:.78rem}
+  .qc-mini-danger{border:1px solid #d66b76;background:transparent;color:#c84d5b;border-radius:9px;padding:6px 10px;font-weight:750;white-space:nowrap}
+  .qc-card .qc-actions,.qc-card form{margin-top:12px}.qc-card .qc-btn{min-height:42px}
+  .qc-delete-team{margin-top:12px}
+  .qc-invite-response{min-width:110px}
+  @media(max-width:560px){.qc-member-row{align-items:flex-start}.qc-member-row>span{min-width:0;overflow-wrap:anywhere}.qc-actions{display:grid;grid-template-columns:1fr 1fr}.qc-actions .qc-btn{width:100%}}
+</style>
 </head>
 <body>
 <div class="qc-wrap">
@@ -79,7 +87,7 @@
       <button class="qc-btn" type="submit">Create tournament</button>
     </form>
     <hr style="border:0;border-top:1px solid var(--qc-line);margin:20px 0">
-    <h2>Teams awaiting approval</h2><div id="qcPendingTeams" class="qc-list"><div class="qc-note">No pending teams.</div></div>
+    <h2>Teams awaiting approval</h2><div id="qcPendingTeams" class="qc-list"><div class="qc-note">No pending teams.</div></div><hr style="border:0;border-top:1px solid var(--qc-line);margin:20px 0"><h2>All tournament teams</h2><p class="qc-muted">Admins can remove any team. Match records are retained for audit history.</p><div id="qcAllTeams" class="qc-list"><div class="qc-note">Loading teams…</div></div>
   </section>
 </div>
 <script type="module">
@@ -98,12 +106,14 @@
     return result;
   }
   function teamCard(team){
-    const members=(team.memberNames||[]).map((name,i)=>esc(name)+(team.memberUids?.[i]===team.captainUid?" (Captain)":"")).join("<br>");
-    const inviteControls=team.status==="forming"&&team.captainUid===currentUser.uid&&team.memberCount<4
-      ? '<form class="qc-invite-form" data-team="'+esc(team.id)+'"><label>Invite by registered LA2 username or email</label><input class="qc-input" name="invitee" required placeholder="student username or email"><button class="qc-btn" type="submit">Send invitation</button></form>':"";
-    const submit=team.status==="forming"&&team.captainUid===currentUser.uid&&team.memberCount===4
+    const owner=team.captainUid===currentUser.uid, editable=owner&&["forming","pending_approval"].includes(team.status);
+    const members=(team.memberNames||[]).map((name,i)=>'<div class="qc-member-row"><span>'+esc(name)+(team.memberUids?.[i]===team.captainUid?' <b>· Owner</b>':'')+'</span>'+(editable&&team.memberUids?.[i]!==team.captainUid?'<button type="button" class="qc-mini-danger qc-remove-member" data-team="'+esc(team.id)+'" data-member="'+esc(team.memberUids?.[i]||"")+'">Remove</button>':'')+'</div>').join("");
+    const inviteControls=team.status==="forming"&&owner&&team.memberCount<4
+      ? '<form class="qc-invite-form" data-team="'+esc(team.id)+'"><label>Invite by registered LA2 username or email</label><input class="qc-input" name="invitee" required placeholder="Student username or email"><button class="qc-btn" type="submit">Send invitation</button></form>':"";
+    const submit=team.status==="forming"&&owner&&team.memberCount===4
       ? '<button class="qc-btn qc-submit-team" data-team="'+esc(team.id)+'">Submit team for approval</button>':"";
-    return '<article class="qc-card"><div class="qc-row"><h3>'+esc(team.teamName)+'</h3><span class="qc-tag">'+esc((team.status||"forming").replaceAll("_"," "))+'</span></div><p class="qc-muted">'+esc(team.tournamentTitle||"Tournament")+'</p><div class="qc-members">'+members+'</div><p class="qc-muted">'+Number(team.memberCount||0)+'/4 players</p>'+inviteControls+submit+'</article>';
+    const del=(owner&&["forming","pending_approval","rejected"].includes(team.status))?'<button type="button" class="qc-btn danger qc-delete-team" data-team="'+esc(team.id)+'">Delete my team</button>':"";
+    return '<article class="qc-card"><div class="qc-row"><h3>'+esc(team.teamName)+'</h3><span class="qc-tag">'+esc((team.status||"forming").replaceAll("_"," "))+'</span></div><p class="qc-muted">'+esc(team.tournamentTitle||"Tournament")+'</p><div class="qc-members">'+members+'</div><p class="qc-muted">'+Number(team.memberCount||0)+'/4 players</p>'+inviteControls+submit+del+'</article>';
   }
   async function refresh(){
     try{
@@ -121,6 +131,7 @@
       const isAdmin=Array.isArray(currentData.pendingTeams);
       $("qcAdmin").classList.toggle("qc-hidden",!isAdmin);
       $("qcPendingTeams").innerHTML=currentData.pendingTeams?.length?currentData.pendingTeams.map(team=>'<article class="qc-card"><h3>'+esc(team.teamName)+'</h3><p class="qc-muted">'+esc(team.tournamentTitle)+' · '+(team.memberNames||[]).map(esc).join(", ")+'</p><div class="qc-actions"><button class="qc-btn qc-approve" data-team="'+esc(team.id)+'" data-decision="approve">Approve</button><button class="qc-btn danger qc-approve" data-team="'+esc(team.id)+'" data-decision="reject">Reject</button></div></article>').join(""):'<div class="qc-note">No pending teams.</div>';
+      $("qcAllTeams").innerHTML=(currentData.adminTeams||[]).map(team=>'<article class="qc-card"><div class="qc-row"><h3>'+esc(team.teamName)+'</h3><span class="qc-tag">'+esc((team.status||"").replaceAll("_"," "))+'</span></div><p class="qc-muted">'+esc(team.tournamentTitle||"Tournament")+' · '+(team.memberNames||[]).map(esc).join(", ")+'</p><button type="button" class="qc-btn danger qc-delete-team" data-team="'+esc(team.id)+'">Delete team</button></article>').join("")||'<div class="qc-note">No teams found.</div>';
       status("Tournament information updated.");
     }catch(error){status(error.message,true);}
   }
@@ -137,6 +148,8 @@
       if(b.matches(".qc-invite-response")){b.disabled=true;await api("respond-invite",{inviteId:b.dataset.id,decision:b.dataset.decision});await refresh();}
       if(b.matches(".qc-submit-team")){b.disabled=true;await api("submit-team",{teamId:b.dataset.team});await refresh();}
       if(b.matches(".qc-approve")){b.disabled=true;await api("approve-team",{teamId:b.dataset.team,decision:b.dataset.decision});await refresh();}
+      if(b.matches(".qc-remove-member")){if(!confirm("Remove this student from your team?"))return;b.disabled=true;await api("remove-member",{teamId:b.dataset.team,memberUid:b.dataset.member});await refresh();}
+      if(b.matches(".qc-delete-team")){if(!confirm("Delete this team? This cannot be undone. Existing match history will be retained."))return;b.disabled=true;await api("delete-team",{teamId:b.dataset.team});status("Team deleted.");await refresh();}
     }catch(error){status(error.message,true);b.disabled=false;}
   });
   $("qcRefresh").addEventListener("click",refresh);
