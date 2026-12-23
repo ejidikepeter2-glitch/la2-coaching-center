@@ -2,7 +2,7 @@ import { initializeApp, cert, getApps } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { getMessaging } from "firebase-admin/messaging";
-import { assertAccountAllowed } from "./_account-access.js";
+import { assertAccountAllowed } from "../api/_account-access.js";
 
 function getAdmin() {
   if (getApps().length) return getApps()[0];
