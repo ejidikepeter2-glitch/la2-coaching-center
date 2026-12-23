@@ -196,7 +196,8 @@
       background: var(--border);
     }
 
-    .page-switch{color:var(--muted);font-size:.84rem;text-align:center;padding:8px 0}.page-switch a{color:var(--blue-glow);font-weight:800;text-decoration:none}.page-switch a:hover{text-decoration:underline}\n    .tabs {
+    .page-switch{color:var(--muted);font-size:.84rem;text-align:center;padding:8px 0}.page-switch a{color:var(--blue-glow);font-weight:800;text-decoration:none}.page-switch a:hover{text-decoration:underline}
+    .tabs {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 6px;
@@ -383,11 +384,8 @@
 
     <div class="divider">or continue with email</div>
 
-    <div class="tabs">
-      <button type="button" class="tab active" id="loginTab">Sign In</button>
-      <button type="button" class="tab" id="signupTab">Create Account</button>
-    </div>
-
+    <div class="tabs" hidden aria-hidden="true"><button type="button" class="tab" id="loginTab">Sign In</button><button type="button" class="tab" id="signupTab">Create Account</button></div>
+    <div class="page-switch">Already have an account? <a href="./login.html">Sign in</a></div>
     <div class="msg" id="feedbackBox"></div><button type="button" id="resendVerificationBtn" class="secondary-btn" hidden style="margin:10px 0">Resend activation email</button>
 
     <form id="authForm">
@@ -471,6 +469,7 @@
 
     let isSignUp = false;
     let isRedirecting = false;
+    let signupInProgress = false;
 
     const params = new URLSearchParams(window.location.search);
     const rawNext = params.get("next") || sessionStorage.getItem("la2_auth_next") || "index.html";
@@ -554,8 +553,8 @@
             try { await sendEmailVerification(user); sessionStorage.setItem("la2_verify_sent_at", String(Date.now())); }
             catch (verificationError) { console.warn("Activation email send failed:", verificationError); }
           }
-          showMessage("Your LA2 account is not activated yet. Open the verification link sent to " + user.email + ", then return and sign in again.");
-          document.getElementById("resendVerificationBtn").hidden = false;
+          sessionStorage.setItem("la2_activation_email", user.email || "");
+          window.location.replace("./activation.html");
           return false;
         }
       }
@@ -634,6 +633,7 @@
       });
 
     onAuthStateChanged(auth, async (user) => {
+      if (signupInProgress) return;
       if (user) {
         await goToApp(user).catch(error=>showMessage(error.message));
       }
@@ -658,8 +658,7 @@
       submitBtn.textContent = signup ? "Create Account" : "Sign In";
     }
 
-    loginTab.addEventListener("click", () => setMode(false));
-    signupTab.addEventListener("click", () => setMode(true));
+    setMode(true);
 
     togglePwBtn.addEventListener("click", () => {
       const hidden = passwordInput.type === "password";
@@ -713,6 +712,7 @@
         await sendPasswordResetEmail(auth, email);
         showMessage("Password reset link sent! Check your email inbox or spam folder.", true);
       } catch (err) {
+        signupInProgress = false;
         showMessage(friendlyAuthError(err));
       }
     });
@@ -735,11 +735,14 @@
           if (password !== confirmPassword) throw new Error("Your passwords do not match.");
           if (!acceptTermsInput.checked) throw new Error("Please confirm the student account agreement before continuing.");
           sessionStorage.setItem("la2_signup_activation_pending", "1");
+          signupInProgress = true;
           const cred = await createUserWithEmailAndPassword(auth, email, password);
           await updateProfile(cred.user, { displayName: name });
           const profileData = {uid:cred.user.uid,displayName:name,role:"student",activationRequired:true,school:schoolNameInput.value.trim(),classLevel:classLevelInput.value.trim(),subjects:subjectInterestsInput.value.split(",").map(x=>x.trim()).filter(Boolean).slice(0,12),profileVisible:true,showOnlineStatus:false,allowFriendRequests:true,photoURL:"",updatedAt:serverTimestamp()};
           try { await setDoc(doc(db,"publicProfiles",cred.user.uid),profileData); } catch(profileError) { console.warn("Student details can be completed later in My Profile:",profileError.message); }
-          await sendEmailVerification(cred.user); sessionStorage.setItem("la2_verify_sent_at", String(Date.now()));\n          sessionStorage.setItem("la2_activation_email", email);\n          signupInProgress = false;
+          await sendEmailVerification(cred.user); sessionStorage.setItem("la2_verify_sent_at", String(Date.now()));
+          sessionStorage.setItem("la2_activation_email", email);
+          signupInProgress = false;\n          sessionStorage.setItem("la2_activation_email", email);\n          signupInProgress = false;
         } else {
           await signInWithEmailAndPassword(auth, email, password);
         }
