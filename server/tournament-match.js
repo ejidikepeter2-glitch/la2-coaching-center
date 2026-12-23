@@ -14,6 +14,7 @@ function getAdmin() {
 }
 function fail(status, message) { const e = new Error(message); e.statusCode = status; throw e; }
 function safeId(value) { const s = clean(value, 128); return /^[A-Za-z0-9_-]{1,128}$/.test(s) ? s : ""; }
+function safeQuestionImage(q) { const raw=String(q?.diagramUrl||q?.imageUrl||q?.questionImageUrl||q?.imageURL||"").trim(); return /^https:\/\/(firebasestorage\.googleapis\.com|res\.cloudinary\.com)\//i.test(raw) ? raw.slice(0,2000) : ""; }
 function shuffled(items) {
   const out = [...items];
   for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
@@ -129,10 +130,10 @@ async function getMatchQuestionSet(db, tournament, match) {
       const answerIndex=Number.isInteger(answer.answerIndex)?answer.answerIndex:
         ["A","B","C","D","E"].filter(k=>q.options?.[k]).indexOf(clean(answer.correctOption,2).toUpperCase());
       if(answerIndex<0||answerIndex>=options.length)continue;
-      const diagram=String(q.diagramUrl||"");
+      const diagram=safeQuestionImage(q);
       eligible.push({
         public:{questionId:doc.id,questionText:String(q.questionText),options,
-          diagramUrl:(diagram.startsWith("https://firebasestorage.googleapis.com/")||diagram.startsWith("https://res.cloudinary.com/"))?diagram.slice(0,2000):"",
+          diagramUrl:diagram,
           subject:clean(q.subject,50),topic:clean(q.topic,100)},
         answer:{answerIndex,explanation:clean(answer.explanation,2000)}
       });
@@ -238,7 +239,7 @@ export default async function handler(req, res) {
         for(let i=0;i<chunk.length;i++){
           const doc=chunk[i],q=doc.data(),key=snapshots[i*2],approved=snapshots[i*2+1];
           rows.push({id:doc.id,subject:clean(q.subject,50),exam:clean(q.exam,20),year:clean(q.year,20),
-            questionText:clean(q.questionText,500),hasAnswerKey:key.exists,approved:approved.exists&&approved.data()?.approved===true});
+            questionText:clean(q.questionText,500),diagramUrl:safeQuestionImage(q),hasAnswerKey:key.exists,approved:approved.exists&&approved.data()?.approved===true});
         }
       }
       return res.status(200).json({questions:rows});
