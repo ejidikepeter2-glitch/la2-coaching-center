@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1b32">
+<title>AI CBT Question Inbox · LA2 Coaching Center</title>
+<link rel="stylesheet" href="./style.css">
+<style>
+:root{color-scheme:dark}body{margin:0;background:#08182c;color:#eef6ff;font-family:Inter,system-ui,sans-serif}.wrap{max-width:1100px;margin:auto;padding:22px 14px 60px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px}.top a,.btn{border:1px solid #315173;background:#102b4a;color:#eaf5ff;border-radius:12px;padding:10px 14px;text-decoration:none;font-weight:700;cursor:pointer}.hero,.panel,.batch,.question{background:#10243e;border:1px solid #284666;border-radius:18px;padding:16px;margin:12px 0}.hero h1{margin:0 0 8px;font-size:clamp(1.5rem,4vw,2.1rem)}.muted{color:#a9bfd4;line-height:1.55}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field{display:flex;flex-direction:column;gap:6px}.field label{font-size:.88rem;color:#c5d8e9;font-weight:650}.field input,.field select,.field textarea{width:100%;box-sizing:border-box;border:1px solid #345472;border-radius:11px;background:#07172b;color:#f4f8ff;padding:11px;font:inherit}.field textarea{min-height:125px;resize:vertical}.wide{grid-column:1/-1}.btn.primary{background:linear-gradient(110deg,#176be7,#16a8df);border:0}.btn.good{background:#14553d;border-color:#27845d}.btn.bad{background:#55232b;border-color:#8a3a48}.btn:disabled{opacity:.5;cursor:wait}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.status{min-height:22px;color:#b9d6ed;margin-top:10px}.batch-head{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}.question{background:#0b1c31;padding:14px}.question h3{margin:0 0 8px}.meta{font-size:.8rem;color:#9fb8cf;margin:5px 0 12px}.pill{display:inline-block;border:1px solid #41617f;border-radius:99px;padding:3px 8px;font-size:.72rem;margin:2px}.pill.pending{color:#ffd58c}.pill.approved{color:#8ee0b7}.pill.published{color:#a9d1ff}.pill.rejected{color:#ff9aa5}.qgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.qgrid .wide{grid-column:1/-1}.qgrid input,.qgrid textarea,.qgrid select{width:100%;box-sizing:border-box;background:#07172b;border:1px solid #345472;border-radius:9px;padding:9px;color:#fff;font:inherit}.qgrid textarea{min-height:75px}.check{display:flex;align-items:center;gap:8px}.empty{padding:18px;text-align:center;color:#a9bfd4}.small{font-size:.8rem}@media(max-width:650px){.grid,.qgrid{grid-template-columns:1fr}.wide,.qgrid .wide{grid-column:auto}.wrap{padding:14px 10px 40px}.hero,.panel,.batch{padding:13px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+ <header class="top"><a href="./admin.html">← Back to Admin Dashboard</a><a href="./inbox.html">Open LA2 AI Tutor / Inbox</a></header>
+ <section class="hero">
+  <h1>✦ AI CBT Question Inbox</h1>
+  <p class="muted">Prepare questions with LA2 AI Tutor or @AI, review every question here, then approve and publish them to the existing CBT question bank. Nothing is published automatically. Your existing manual Add Question form and exam controls remain available.</p>
+ </section>
+ <section class="panel">
+  <h2>Prepare a question batch</h2>
+  <p class="muted">Use Generate to create new questions, or Submit existing material to organise questions you already have. You can also use <b>@CBT</b> in LA2 AI Tutor or @AI in a chat to send instructions here.</p>
+  <div class="grid">
+   <div class="field"><label for="mode">Method</label><select id="mode"><option value="generate">Generate new questions with AI</option><option value="submit">Submit existing questions and answers</option></select></div>
+   <div class="field"><label for="examCode">Target exam code</label><input id="examCode" maxlength="40" value="MOCK2027" placeholder="e.g. MOCK2027"></div>
+   <div class="field"><label for="subject">Default subject (optional)</label><input id="subject" maxlength="80" placeholder="e.g. Biology"></div>
+   <div class="field"><label for="topic">Default topic (optional)</label><input id="topic" maxlength="120" placeholder="e.g. Genetics"></div>
+   <div class="field wide"><label for="instruction">AI instruction / existing question material</label><textarea id="instruction" maxlength="24000" placeholder="Example: Generate 30 JAMB Biology questions on Genetics, Ecology and Evolution. Four options A–D, correct answers and short explanations.&#10;&#10;Or paste your existing questions, options and answer keys here."></textarea></div>
+  </div>
+  <div class="actions"><button class="btn primary" id="prepareBtn">✦ Prepare questions for review</button><button class="btn" id="clearBtn">Clear</button></div>
+  <div class="status" id="prepareStatus" role="status"></div>
+  <p class="muted small">Up to 50 questions per batch. Large collections can be sent in multiple batches. Existing questions are never replaced by this tool.</p>
+ </section>
+ <section class="panel">
+  <div class="batch-head"><div><h2 style="margin:0">Review inbox</h2><p class="muted" style="margin:5px 0 0">Edit drafts, approve valid answers, reject unsuitable questions, then publish approved questions.</p></div><button class="btn" id="refreshBtn">↻ Refresh</button></div>
+  <div id="batches"><div class="empty">Loading question submissions…</div></div>
+ </section>
+</main>
+<script type="module">
+import {auth,db} from "./firebase-config.js";
+import {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import {doc,getDoc} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+const $=id=>document.getElementById(id);
+const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let allowed=false,loading=false;
+async function api(payload){
+ const user=auth.currentUser;if(!user)throw new Error("Please sign in again.");
+ const response=await fetch("/api/cbt-ai-questions",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+await user.getIdToken()},body:JSON.stringify(payload)});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(data.error||"The CBT question request failed.");
+ return data;
+}
+function statusPill(value){const s=String(value||"pending_review");return '<span class="pill '+esc(s)+'">'+esc(s.replace(/_/g," "))+'</span>';}
+function questionCard(batch,item){
+ const editable=item.status==="pending_review";
+ const options=item.options||{};
+ return '<article class="question" data-batch="'+esc(batch.id)+'" data-item="'+esc(item.id)+'"><div class="batch-head"><div><h3>Question draft</h3><div class="meta">'+esc(item.subject||"General")+' · '+esc(item.topic||"No topic")+' · '+esc(item.difficulty||"medium")+'</div></div>'+statusPill(item.status)+'</div>'+
+ '<div class="qgrid"><div class="field wide"><label>Question</label><textarea data-field="questionText" '+(editable?"":"readonly")+ '>'+esc(item.questionText)+'</textarea></div>'+
+ ["A","B","C","D"].map(k=>'<div class="field"><label>Option '+k+'</label><input data-option="'+k+'" value="'+esc(options[k]||"")+'" '+(editable?"":"readonly")+'></div>').join("")+
+ '<div class="field"><label>Correct answer</label><select data-field="correctOption" '+(editable?"":"disabled")+'><option value="">Choose answer</option>'+["A","B","C","D"].map(k=>'<option value="'+k+'" '+(item.correctOption===k?"selected":"")+'>Option '+k+'</option>').join("")+'</select></div>'+
+ '<div class="field"><label>Difficulty</label><select data-field="difficulty" '+(editable?"":"disabled")+'>'+["easy","medium","hard"].map(k=>'<option value="'+k+'" '+(item.difficulty===k?"selected":"")+'>'+k+'</option>').join("")+'</select></div>'+
+ '<div class="field"><label>Subject</label><input data-field="subject" value="'+esc(item.subject||"General")+'" '+(editable?"":"readonly")+'></div>'+
+ '<div class="field"><label>Topic</label><input data-field="topic" value="'+esc(item.topic||"")+'" '+(editable?"":"readonly")+'></div>'+
+ '<div class="field wide"><label>Answer explanation</label><textarea data-field="explanation" '+(editable?"":"readonly")+'>'+esc(item.explanation||"")+'</textarea></div></div>'+
+ (editable?'<div class="actions"><button class="btn save-draft">Save edits</button><button class="btn good approve-draft">Approve</button><button class="btn bad reject-draft">Reject</button></div>':"")+
+ (item.status==="approved"?'<div class="actions"><label class="check"><input type="checkbox" class="publish-check" checked> Include in publication</label></div>':"")+
+ (item.status==="published"?'<p class="meta">Published to '+esc(item.publishedExamCode||batch.examCode)+' · question ID '+esc(item.publishedQuestionId||"")+'</p>':"")+
+ '</article>';
+}
+function render(data){
+ const root=$("batches"),batches=data.batches||[];
+ if(!batches.length){root.innerHTML='<div class="empty">No AI question submissions yet. Use the form above or send @CBT instructions from LA2 AI Tutor.</div>';return;}
+ root.innerHTML=batches.map(batch=>{
+  const items=batch.items||[],approved=items.filter(x=>x.status==="approved");
+  return '<section class="batch"><div class="batch-head"><div><h3 style="margin:0">'+esc(batch.mode==="generate"?"AI-generated questions":"Submitted question material")+'</h3><div class="meta">Batch '+esc(batch.id)+' · Exam '+esc(batch.examCode)+' · '+items.length+' question(s)</div></div>'+statusPill(batch.status)+'</div>'+
+  '<p class="muted small">Submitted by '+esc(batch.submittedByEmail||"LA2 Admin")+'</p>'+
+  items.map(item=>questionCard(batch,item)).join("")+
+  (approved.length?'<div class="actions"><button class="btn primary publish-batch" data-batch="'+esc(batch.id)+'">Publish '+approved.length+' approved question(s) to '+esc(batch.examCode)+'</button></div>':"")+
+  '</section>';
+ }).join("");
+}
+async function refresh(){
+ if(!allowed)return;$("batches").innerHTML='<div class="empty">Refreshing review inbox…</div>';
+ try{render(await api({action:"list"}));}catch(error){$("batches").innerHTML='<div class="empty">Could not load question inbox: '+esc(error.message)+'</div>';}
+}
+$("prepareBtn").addEventListener("click",async()=>{
+ const instruction=$("instruction").value.trim(),examCode=$("examCode").value.trim(),mode=$("mode").value;
+ if(instruction.length<12){$("prepareStatus").textContent="Enter a detailed request or paste your existing questions and answers.";return;}
+ if(!examCode){$("prepareStatus").textContent="Enter the target exam code.";return;}
+ const button=$("prepareBtn");button.disabled=true;button.textContent="AI is preparing the batch…";$("prepareStatus").textContent="Preparing questions. Please keep this page open.";
+ try{const result=await api({action:"prepare",mode,instruction,examCode,subject:$("subject").value.trim(),topic:$("topic").value.trim()});$("prepareStatus").textContent=result.message+" Duplicates skipped: "+result.duplicates+"; invalid: "+result.invalid+"."; $("instruction").value="";await refresh();}
+ catch(error){$("prepareStatus").textContent="Could not prepare questions: "+error.message;}
+ finally{button.disabled=false;button.textContent="✦ Prepare questions for review";}
+});
+$("clearBtn").addEventListener("click",()=>{$("instruction").value="";$("prepareStatus").textContent="";});
+$("refreshBtn").addEventListener("click",refresh);
+$("batches").addEventListener("click",async event=>{
+ const card=event.target.closest(".question"),publish=event.target.closest(".publish-batch");
+ try{
+  if(publish){
+   const batchId=publish.dataset.batch,ids=[...$("batches").querySelectorAll('.question[data-batch="'+batchId+'"]')].filter(el=>el.querySelector(".publish-check")?.checked).map(el=>el.dataset.item);
+   if(!ids.length){alert("Select at least one approved question.");return;}
+   if(!confirm("Publish "+ids.length+" approved question(s) into the official CBT bank? This will not start the exam."))return;
+   publish.disabled=true;const out=await api({action:"publish",batchId,itemIds:ids,examCode:$("examCode").value.trim()||undefined});alert(out.message);await refresh();return;
+  }
+  if(!card)return;
+  const batchId=card.dataset.batch,itemId=card.dataset.item;
+  if(event.target.closest(".save-draft")){
+   const question={};card.querySelectorAll("[data-field]").forEach(el=>question[el.dataset.field]=el.value);
+   question.options={};card.querySelectorAll("[data-option]").forEach(el=>question.options[el.dataset.option]=el.value);
+   const out=await api({action:"update",batchId,itemId,question});alert(out.message);await refresh();
+  }else if(event.target.closest(".approve-draft")){
+   const out=await api({action:"approve",batchId,itemId});alert(out.message);await refresh();
+  }else if(event.target.closest(".reject-draft")){
+   if(!confirm("Reject this question? It will not enter the official CBT bank."))return;
+   const out=await api({action:"reject",batchId,itemId,reason:"Rejected by administrator"});alert(out.message);await refresh();
+  }
+ }catch(error){alert(error.message);}
+});
+onAuthStateChanged(auth,async user=>{
+ if(!user){location.replace("./login.html?next=cbt-ai-questions.html");return;}
+ try{
+  const snap=await getDoc(doc(db,"users",user.uid)),role=String(snap.data()?.role||"student").toLowerCase();
+  allowed=String(user.email||"").toLowerCase()==="peterejidike53@gmail.com"||role==="admin";
+  if(!allowed){location.replace("./index.html");return;}
+  await refresh();
+ }catch(error){$("batches").innerHTML='<div class="empty">Admin access verification failed. Please sign in again.</div>';}
+});
+</script>
+</body>
+</html>
