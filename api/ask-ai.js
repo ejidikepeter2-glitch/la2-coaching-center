@@ -206,7 +206,7 @@ async function handleCbtQuestionRequest(req, res, decoded, db) {
   const actor = { db, uid: decoded.uid, email: clean(decoded.email, 200), role: isOwner ? 'super_admin' : 'admin' };
   const { uid, email } = actor;
   const body = req.body || {};
-  const action = clean(body.action, 30);
+  const action = clean(body.cbtAction, 30);
   try {
     if (action === "prepare") {
       const mode = body.mode === "submit" ? "submit" : "generate";
