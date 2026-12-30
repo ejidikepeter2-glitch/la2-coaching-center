@@ -81,7 +81,7 @@ function render(data){
 }
 async function refresh(){
  if(!allowed)return;$("batches").innerHTML='<div class="empty">Refreshing review inbox…</div>';
- try{render(await api({action:"list"}));}catch(error){$("batches").innerHTML='<div class="empty">Could not load question inbox: '+esc(error.message)+'</div>';}
+ try{const data=await api({action:"list"});if(data.activeExamCode)$("examCode").value=data.activeExamCode;render(data);}catch(error){$("batches").innerHTML='<div class="empty">Could not load question inbox: '+esc(error.message)+'</div>';}
 }
 $("prepareBtn").addEventListener("click",async()=>{
  const instruction=$("instruction").value.trim(),examCode=$("examCode").value.trim(),mode=$("mode").value;
