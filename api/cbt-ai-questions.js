@@ -130,7 +130,8 @@ export default async function handler(req, res) {
     if (action === "prepare") {
       const mode = body.mode === "submit" ? "submit" : "generate";
       const instruction = clean(body.instruction, 24000);
-      const examCode = safeExamCode(body.examCode);
+      const activeState = await db.collection("leaderboard_state").doc("current").get();
+      const examCode = safeExamCode(body.examCode) || safeExamCode(activeState.data()?.activeExamCode);
       if (!instruction || instruction.length < 12) fail(400, "Describe the questions or provide the question material first.");
       if (!examCode) fail(400, "Enter a valid target exam code (2–40 letters or numbers).");
       const questions = await generateStructuredQuestions({ instruction, mode, defaults: { subject: clean(body.subject, 80), topic: clean(body.topic, 120) } });
