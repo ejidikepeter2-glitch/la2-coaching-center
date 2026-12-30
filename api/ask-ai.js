@@ -253,6 +253,33 @@ async function handleCbtQuestionRequest(req, res, decoded, db) {
   const body = req.body || {};
   const action = clean(body.cbtAction, 30);
   try {
+    if (action === "push_response") {
+      const instruction = clean(body.responseText, 24000);
+      if (!instruction || instruction.length < 12) fail(400, "The AI response does not contain enough question material.");
+      const activeState = await db.collection("leaderboard_state").doc("current").get();
+      const examCode = safeExamCode(activeState.data()?.activeExamCode);
+      if (!examCode) fail(400, "Set an active exam code before pushing questions to CBT review.");
+      const questions = await generateStructuredQuestions({ instruction, mode: "submit", defaults: {} });
+      const batchId = "cbt_" + randomUUID().replace(/-/g, "");
+      const batchRef = db.collection("cbtQuestionBatches").doc(batchId);
+      const batch = db.batch();
+      batch.set(batchRef, { mode: "submit", instruction: instruction.slice(0, 4000), examCode, submittedBy: uid, submittedByEmail: email, submittedByRole: role, source: "ai-response-push", status: "pending_review", questionCount: questions.length, createdAt: FieldValue.serverTimestamp() });
+      let accepted = 0, duplicates = 0, invalid = 0;
+      const seen = new Set();
+      for (const question of questions) {
+        const error = validateQuestion(question);
+        if (error) { invalid++; continue; }
+        const hash = questionHash(question.questionText);
+        if (seen.has(hash)) { duplicates++; continue; }
+        seen.add(hash);
+        const itemRef = batchRef.collection("items").doc();
+        batch.set(itemRef, { ...question, questionHash: hash, status: "pending_review", createdBy: uid, createdAt: FieldValue.serverTimestamp() });
+        accepted++;
+      }
+      if (!accepted) fail(422, "No valid questions were found in this AI response. Select a response containing a complete question and answer options.");
+      await batch.commit();
+      return res.status(200).json({ success: true, batchId, accepted, duplicates, invalid, message: accepted + " question(s) sent to the private CBT review inbox. Nothing has been published." });
+    }
     if (action === "prepare") {
       const mode = body.mode === "submit" ? "submit" : "generate";
       const instruction = clean(body.instruction, 24000);
