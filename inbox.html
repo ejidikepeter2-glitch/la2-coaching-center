@@ -981,7 +981,7 @@ async function askAI(question,image=null){
    const instruction=prompt.replace(/^@CBT\s*/i,"").replace(/^CBT\s*:\s*/i,"").trim();
    if(instruction.length<12)throw new Error("Add a question-generation instruction or paste the existing question material after @CBT.");
    const mode=/\b(submit|import|organise|organize|format existing|existing questions|add these questions|here are my questions|paste these questions)\b/i.test(instruction)?"submit":"generate";
-   const response=await fetch("/api/cbt-ai-questions",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+await me.getIdToken()},body:JSON.stringify({action:"prepare",mode,instruction})});
+   const response=await fetch("/api/ask-ai",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+await me.getIdToken()},body:JSON.stringify({ action: "cbt_question_manager", cbtAction: "prepare",mode,instruction})});
    const result=await response.json().catch(()=>({}));
    if(!response.ok)throw new Error(result.error||"Could not send the question batch to the CBT review inbox.");
    const answer="✅ "+result.message+"\n\nBatch ID: "+result.batchId+"\nOpen Admin Dashboard → AI CBT Questions to review, edit, approve and publish. The exam has NOT been started.";
