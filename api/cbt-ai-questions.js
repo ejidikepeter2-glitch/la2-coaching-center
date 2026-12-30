@@ -167,7 +167,8 @@ export default async function handler(req, res) {
         const itemsSnap = await docSnap.ref.collection("items").orderBy("createdAt", "asc").limit(100).get();
         batches.push({ id: docSnap.id, ...data, items: itemsSnap.docs.map(item => ({ id: item.id, ...item.data() })) });
       }
-      return res.status(200).json({ success: true, batches });
+      const activeState = await db.collection("leaderboard_state").doc("current").get();
+      return res.status(200).json({ success: true, activeExamCode: safeExamCode(activeState.data()?.activeExamCode), batches });
     }
     const batchId = clean(body.batchId, 100);
     const itemId = clean(body.itemId, 100);
