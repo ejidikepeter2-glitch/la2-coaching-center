@@ -245,10 +245,10 @@ async function generateStructuredQuestions({ instruction, mode, defaults }) {
 
 async function handleCbtQuestionRequest(req, res, decoded, db) {
   const userSnap = await db.collection('users').doc(decoded.uid).get();
-  const role = clean(userSnap.data()?.role || 'student', 40).toLowerCase();
+  const profileRole = clean(userSnap.data()?.role || 'student', 40).toLowerCase();
   const isOwner = clean(decoded.email, 200).toLowerCase() === OWNER_EMAIL;
-  if (!isOwner && role !== 'admin') return res.status(403).json({ error: 'Only the LA2 Super Admin or an Admin can manage CBT question submissions.' });
-  const actor = { db, uid: decoded.uid, email: clean(decoded.email, 200), role: isOwner ? 'super_admin' : 'admin' };
+  if (!isOwner && profileRole !== 'admin') return res.status(403).json({ error: 'Only the LA2 Super Admin or an Admin can manage CBT question submissions.' });
+  const actor = { db, uid: decoded.uid, email: clean(decoded.email, 200), role: isOwner ? 'super_admin' : profileRole };
   const { uid, email, role } = actor;
   const body = req.body || {};
   const action = clean(body.cbtAction, 30);
