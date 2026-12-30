@@ -259,7 +259,20 @@ async function handleCbtQuestionRequest(req, res, decoded, db) {
       const activeState = await db.collection("leaderboard_state").doc("current").get();
       const examCode = safeExamCode(activeState.data()?.activeExamCode);
       if (!examCode) fail(400, "Set an active exam code before pushing questions to CBT review.");
-      const questions = await generateStructuredQuestions({ instruction, mode: "submit", defaults: {} });
+      // Private AI Tutor quizzes already contain a validated LA2_QUIZ JSON payload.
+      // Import that payload directly instead of asking Gemini to re-parse the rendered
+      // quiz text (which can return an empty candidate or lose the answer key).
+      const tutorQuiz = extractQuizReply(instruction);
+      const quizSubject = clean(tutorQuiz?.title || "", 80) || "General";
+      const quizDefaults = { subject: quizSubject, topic: clean(tutorQuiz?.description || "", 120) };
+      const questions = tutorQuiz
+        ? tutorQuiz.questions.map(raw => normaliseQuestionRecord({
+            questionText: raw.question,
+            options: raw.options,
+            answerIndex: raw.answerIndex,
+            explanation: raw.explanation || ""
+          }, quizDefaults))
+        : await generateStructuredQuestions({ instruction, mode: "submit", defaults: {} });
       const batchId = "cbt_" + randomUUID().replace(/-/g, "");
       const batchRef = db.collection("cbtQuestionBatches").doc(batchId);
       const batch = db.batch();
