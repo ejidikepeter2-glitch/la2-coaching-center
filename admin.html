@@ -663,27 +663,57 @@
   const diagramFileInput = document.getElementById("diagramFile");
   const diagramUrlInput = document.getElementById("diagramUrl");
 
-  async function moderationRequest(payload) {
+  async function adminApiRequest(path, payload, fallbackMessage) {
     const user = auth.currentUser;
-    if (!user) throw new Error("Please sign in again.");
+    if (!user) throw new Error("Your LA2 session has expired. Sign in again.");
     const token = await user.getIdToken();
-    const response = await fetch("/api/account-moderation", {
-      method:"POST", headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
-      body:JSON.stringify(payload)
-    });
-    const result = await response.json().catch(()=>({}));
-    if (!response.ok) throw new Error(result.error || "The moderation request failed.");
-    return result;
+    let lastNetworkError = null;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 20000);
+      try {
+        const response = await fetch(new URL(path, window.location.origin).toString(), {
+          method: "POST",
+          mode: "same-origin",
+          credentials: "same-origin",
+          cache: "no-store",
+          headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token, "Accept": "application/json" },
+          body: JSON.stringify(payload),
+          signal: controller.signal
+        });
+        const raw = await response.text();
+        let result = {};
+        try { result = raw ? JSON.parse(raw) : {}; }
+        catch (_) { result = { error: raw.slice(0, 240) || "The server returned an unreadable response." }; }
+        if (!response.ok) {
+          const detail = result.error || result.message || (response.status + " " + response.statusText);
+          throw new Error(detail + " (HTTP " + response.status + ")");
+        }
+        return result;
+      } catch (error) {
+        if (error?.name === "AbortError") throw new Error("The LA2 server took too long to respond. Check your connection and tap Refresh to try again.");
+        if (error instanceof TypeError || /failed to fetch|networkerror/i.test(String(error?.message || ""))) {
+          lastNetworkError = error;
+          if (attempt < 2) {
+            await new Promise(resolve => setTimeout(resolve, 700 * (attempt + 1)));
+            continue;
+          }
+          throw new Error("Could not reach " + path + " after 3 attempts. Check that LA2 is online, then refresh. If other LA2 pages load but this keeps failing, the deployed API function needs a server-side check.");
+        }
+        throw error;
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
+    throw new Error(lastNetworkError?.message || fallbackMessage || "The LA2 request failed.");
+  }
+
+  async function moderationRequest(payload) {
+    return adminApiRequest("/api/account-moderation", payload, "The moderation request failed.");
   }
 
   async function roleManagementRequest(payload) {
-    const user=auth.currentUser;
-    if(!user) throw new Error("Please sign in again.");
-    const token=await user.getIdToken();
-    const response=await fetch("/api/manage-roles",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify(payload)});
-    const result=await response.json().catch(()=>({}));
-    if(!response.ok) throw new Error(result.error||"Role management failed.");
-    return result;
+    return adminApiRequest("/api/manage-roles", payload, "Role management failed.");
   }
   async function loadStaffRoles() {
     const list=document.getElementById("staffRoleList");
