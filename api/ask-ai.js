@@ -569,7 +569,7 @@ export default async function handler(req, res) {
     }
     if (!cleanMessage && !imagePart) return res.status(400).json({ error: "Enter a question or attach an image." });
     const db = getFirestore(app);
-    if (background && !requestedThreadId) {
+    if (background && !requestedThreadId && !req.body?.threadId) {
       const safeId = aiRequestId.replace(/[^A-Za-z0-9_-]/g, "");
       if (safeId.length < 8) return res.status(400).json({ error: "Invalid AI request identifier. Please send your question again." });
       const aiRoot = db.collection("aiTutorChats").doc(decoded.uid);
