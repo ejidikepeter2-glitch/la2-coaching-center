@@ -26,17 +26,34 @@ export default async function handler(req,res) {
     const actor=await auth.verifyIdToken(token);
     if(clean(actor.email).toLowerCase()!==OWNER_EMAIL) return res.status(403).json({error:"Only the Super Admin can assign staff roles and class responsibilities."});
     const body=req.body||{},action=clean(body.action);
-    if(action==="list" || action==="class-data"){
-      const [authUsers,classesSnap,assignmentsSnap]=await Promise.all([
-        auth.listUsers(1000),db.collection("classes").limit(500).get(),
+    if(action==="list"){
+      // Fetch Auth users once, then batch-read their Firestore profiles instead of
+      // issuing one network round-trip per account (the previous N+1 bottleneck).
+      const authUsers=await auth.listUsers(1000);
+      const userRefs=authUsers.users.map(u=>db.collection("users").doc(u.uid));
+      const profileSnaps=userRefs.length?await db.getAll(...userRefs):[];
+      const users=authUsers.users.map((u,index)=>{
+        const snap=profileSnaps[index],data=snap?.exists?snap.data():{};
+        return {uid:u.uid,email:u.email||"",displayName:clean(data.displayName||data.name||u.displayName||u.email),role:clean(data.role||"student"),disabled:!!u.disabled};
+      });
+      users.sort((a,b)=>a.displayName.localeCompare(b.displayName));
+      return res.status(200).json({users,nextPageToken:authUsers.pageToken||null});
+    }
+    if(action==="class-data"){
+      // Class assignment UI only needs class-staff profiles, not every Auth user.
+      const [staffSnap,classesSnap,assignmentsSnap]=await Promise.all([
+        db.collection("users").where("role","in",["class_rep","class_assistant_rep"]).limit(500).get(),
+        db.collection("classes").limit(500).get(),
         db.collection("classStaffAssignments").limit(1000).get()
       ]);
-      const users=await Promise.all(authUsers.users.map(async u=>{
-        const snap=await db.collection("users").doc(u.uid).get();
-        const data=snap.exists?snap.data():{};
-        return {uid:u.uid,email:u.email||"",displayName:clean(data.displayName||data.name||u.displayName||u.email),role:clean(data.role||"student"),disabled:!!u.disabled};
+      const staffDocs=staffSnap.docs;
+      const authRecords=await Promise.all(staffDocs.map(async d=>{
+        try{return await auth.getUser(d.id);}catch(_){return null;}
       }));
-      users.sort((a,b)=>a.displayName.localeCompare(b.displayName));
+      const users=staffDocs.map((d,index)=>{
+        const data=d.data(),u=authRecords[index];
+        return {uid:d.id,email:clean(data.email||u?.email),displayName:clean(data.displayName||data.name||u?.displayName||data.email||d.id),role:clean(data.role),disabled:!!u?.disabled};
+      }).filter(u=>CLASS_STAFF_ROLES.has(u.role)).sort((a,b)=>a.displayName.localeCompare(b.displayName));
       const classes=classesSnap.docs.map(d=>({id:d.id,title:clean(d.data().title||d.data().name||d.data().subject||"Untitled class"),subject:clean(d.data().subject)}));
       classes.sort((a,b)=>a.title.localeCompare(b.title));
       const assignments=assignmentsSnap.docs.map(d=>({id:d.id,...d.data()}));
