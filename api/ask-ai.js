@@ -333,29 +333,12 @@ async function handleCbtQuestionRequest(req, res, decoded, db) {
       return res.status(200).json({ success: true, activeExamCode: safeExamCode(activeState.data()?.activeExamCode), batches });
     }
     const batchId = clean(body.batchId, 100);
-    const itemId = clean(body.itemId, 100);
-    if (!batchId || !itemId) fail(400, "A valid batch and question ID are required.");
-    const itemRef = db.collection("cbtQuestionBatches").doc(batchId).collection("items").doc(itemId);
-    const itemSnap = await itemRef.get();
-    if (!itemSnap.exists) fail(404, "Question draft not found.");
-    const current = itemSnap.data();
-    if (action === "update") {
-      const next = normaliseQuestionRecord(body.question || {}, current);
-      const error = validateQuestion(next);
-      if (error) fail(400, error);
-      await itemRef.update({ ...next, questionHash: questionHash(next.questionText), editedBy: uid, editedAt: FieldValue.serverTimestamp() });
-      return res.status(200).json({ success: true, message: "Question draft updated." });
-    }
-    if (action === "approve") {
-      const error = validateQuestion(current);
-      if (error) fail(400, error);
-      if (!/^[A-D]$/.test(current.correctOption || "")) fail(400, "Choose the correct answer before approving this question.");
-      await itemRef.update({ status: "approved", approvedBy: uid, approvedAt: FieldValue.serverTimestamp() });
-      return res.status(200).json({ success: true, message: "Question approved and waiting for publication." });
-    }
-    if (action === "reject") {
-      await itemRef.update({ status: "rejected", rejectedBy: uid, rejectedAt: FieldValue.serverTimestamp(), rejectionReason: clean(body.reason, 500) });
-      return res.status(200).json({ success: true, message: "Question rejected. It was not added to the CBT bank." });
+    if (!batchId) fail(400, "A valid batch ID is required.");
+    // Publishing is a batch operation and uses itemIds rather than itemId.
+    if (action !== "publish") {
+      const itemId = clean(body.itemId, 100);
+      if (!itemId) fail(400, "A valid question ID is required.");
+      body.itemId = itemId;
     }
     if (action === "publish") {
       const selected = Array.isArray(body.itemIds) ? body.itemIds.map(x => clean(x, 100)).filter(Boolean).slice(0, 100) : [];
@@ -406,6 +389,28 @@ async function handleCbtQuestionRequest(req, res, decoded, db) {
       }
       await parentRef.update({ publishedCount: FieldValue.increment(published), lastPublishedAt: FieldValue.serverTimestamp(), status: "partially_published" });
       return res.status(200).json({ success: true, published, examCode, message: published + " approved question(s) published to " + examCode + ". The existing exam start controls remain unchanged." });
+    }
+    const itemRef = db.collection("cbtQuestionBatches").doc(batchId).collection("items").doc(itemId);
+    const itemSnap = await itemRef.get();
+    if (!itemSnap.exists) fail(404, "Question draft not found.");
+    const current = itemSnap.data();
+    if (action === "update") {
+      const next = normaliseQuestionRecord(body.question || {}, current);
+      const error = validateQuestion(next);
+      if (error) fail(400, error);
+      await itemRef.update({ ...next, questionHash: questionHash(next.questionText), editedBy: uid, editedAt: FieldValue.serverTimestamp() });
+      return res.status(200).json({ success: true, message: "Question draft updated." });
+    }
+    if (action === "approve") {
+      const error = validateQuestion(current);
+      if (error) fail(400, error);
+      if (!/^[A-D]$/.test(current.correctOption || "")) fail(400, "Choose the correct answer before approving this question.");
+      await itemRef.update({ status: "approved", approvedBy: uid, approvedAt: FieldValue.serverTimestamp() });
+      return res.status(200).json({ success: true, message: "Question approved and waiting for publication." });
+    }
+    if (action === "reject") {
+      await itemRef.update({ status: "rejected", rejectedBy: uid, rejectedAt: FieldValue.serverTimestamp(), rejectionReason: clean(body.reason, 500) });
+      return res.status(200).json({ success: true, message: "Question rejected. It was not added to the CBT bank." });
     }
     fail(400, "Unknown CBT question action.");
   } catch (error) { console.error('LA2 AI CBT question manager error:', error); return res.status(error.statusCode || 500).json({ error: clean(error.message || 'CBT question request failed.', 700) }); }
