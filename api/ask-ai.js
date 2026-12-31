@@ -424,7 +424,18 @@ export default async function handler(req, res) {
       const root = getFirestore(app).collection("aiTutorChats").doc(decoded.uid);
       const threadId = String(req.query?.threadId || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 80);
       if (!threadId) {
-        const snapshot = await root.collection("threads").orderBy("updatedAt", "desc").limit(100).get();
+        let snapshot = await root.collection("threads").orderBy("updatedAt", "desc").limit(100).get();
+        if (snapshot.empty) {
+          const legacy = await root.collection("messages").orderBy("createdAt", "asc").limit(100).get();
+          if (!legacy.empty) {
+            const legacyRef = root.collection("threads").doc("default01");
+            const batch = getFirestore(app).batch();
+            batch.set(legacyRef,{title:"Previous AI Tutor conversation",preview:"Migrated chat history",archived:false,createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});
+            legacy.docs.forEach(item=>batch.set(legacyRef.collection("messages").doc(item.id),item.data()));
+            await batch.commit();
+            snapshot = await root.collection("threads").orderBy("updatedAt", "desc").limit(100).get();
+          }
+        }
         return res.status(200).json({ threads: snapshot.docs.map(item => ({ id:item.id, ...item.data(), updatedAt:item.data().updatedAt?.toDate?.().toISOString?.() || null })) });
       }
       const threadSnap = await root.collection("threads").doc(threadId).get();
@@ -442,7 +453,7 @@ export default async function handler(req, res) {
       const root = getFirestore(app).collection("aiTutorChats").doc(decoded.uid);
       if (req.body?.deleteThread === true) {
         if (!/^[A-Za-z0-9_-]{8,80}$/.test(threadId)) return res.status(400).json({error:"A valid AI chat ID is required."});
-        await root.collection("threads").doc(threadId).delete();
+        await getFirestore(app).recursiveDelete(root.collection("threads").doc(threadId));
         return res.status(200).json({deleted:true,threadId});
       }
       if (!/^[A-Za-z0-9_-]{8,120}$/.test(messageId) || !/^[A-Za-z0-9_-]{8,80}$/.test(threadId)) return res.status(400).json({ error: "A valid AI message and chat ID are required." });
