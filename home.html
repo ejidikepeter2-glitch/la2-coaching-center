@@ -1471,7 +1471,7 @@
     const mermaidWrap = document.getElementById("questionMermaidWrap");
     mermaidWrap.replaceChildren();
     mermaidWrap.classList.add("hidden");
-    const questionDiagramSource = String(q.diagramMermaid || q.diagramCode || (typeof q.diagram === "string" ? q.diagram : "") || "").trim();
+    const questionDiagramSource = String(q.diagramMermaid || q.diagramCode || (typeof q.diagram === "string" ? q.diagram : q.diagram?.source || q.diagram?.mermaid || "") || "").trim();
     if (questionDiagramSource) renderCBTMermaid(questionDiagramSource, mermaidWrap);
 
     const diagWrap = document.getElementById("diagramWrapper");
