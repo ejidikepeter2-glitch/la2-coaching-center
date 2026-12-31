@@ -23,8 +23,8 @@ export default async function handler(req, res) {
     await assertAccountAllowed(db, decoded.uid);
     const account = await db.collection("users").doc(decoded.uid).get();
     const role = String(account.data()?.role || "").toLowerCase();
-    const isTutor = role === "tutor" || role === "admin" || String(decoded.email || "").trim().toLowerCase() === "peterejidike53@gmail.com";
-    if (!isTutor) return res.status(403).json({ error: "Only LA2 tutors and admins can delete library resources." });
+    const isAdmin = role === "admin" || String(decoded.email || "").trim().toLowerCase() === "peterejidike53@gmail.com";
+    if (!isAdmin) return res.status(403).json({ error: "Only LA2 Admins can delete library resources." });
 
     const bookId = String(req.body?.bookId || "").trim();
     if (!bookId || bookId.length > 180 || bookId.includes("/")) {

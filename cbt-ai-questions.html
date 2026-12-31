@@ -1,13 +1,47 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-require-role="admin">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b1b32">
 <title>AI CBT Question Inbox · LA2 Coaching Center</title>
+<script type="module" src="./auth-guard.js"></script>
 <link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./theme.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
 <style>
-:root{color-scheme:dark}body{margin:0;background:#08182c;color:#eef6ff;font-family:Inter,system-ui,sans-serif}.wrap{max-width:1100px;margin:auto;padding:22px 14px 60px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px}.top a,.btn{border:1px solid #315173;background:#102b4a;color:#eaf5ff;border-radius:12px;padding:10px 14px;text-decoration:none;font-weight:700;cursor:pointer}.hero,.panel,.batch,.question{background:#10243e;border:1px solid #284666;border-radius:18px;padding:16px;margin:12px 0}.hero h1{margin:0 0 8px;font-size:clamp(1.5rem,4vw,2.1rem)}.muted{color:#a9bfd4;line-height:1.55}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field{display:flex;flex-direction:column;gap:6px}.field label{font-size:.88rem;color:#c5d8e9;font-weight:650}.field input,.field select,.field textarea{width:100%;box-sizing:border-box;border:1px solid #345472;border-radius:11px;background:#07172b;color:#f4f8ff;padding:11px;font:inherit}.field textarea{min-height:125px;resize:vertical}.wide{grid-column:1/-1}.btn.primary{background:linear-gradient(110deg,#176be7,#16a8df);border:0}.btn.good{background:#14553d;border-color:#27845d}.btn.bad{background:#55232b;border-color:#8a3a48}.btn:disabled{opacity:.5;cursor:wait}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.status{min-height:22px;color:#b9d6ed;margin-top:10px}.batch-head{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}.question{background:#0b1c31;padding:14px}.question h3{margin:0 0 8px}.meta{font-size:.8rem;color:#9fb8cf;margin:5px 0 12px}.pill{display:inline-block;border:1px solid #41617f;border-radius:99px;padding:3px 8px;font-size:.72rem;margin:2px}.pill.pending{color:#ffd58c}.pill.approved{color:#8ee0b7}.pill.published{color:#a9d1ff}.pill.rejected{color:#ff9aa5}.qgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.qgrid .wide{grid-column:1/-1}.qgrid input,.qgrid textarea,.qgrid select{width:100%;box-sizing:border-box;background:#07172b;border:1px solid #345472;border-radius:9px;padding:9px;color:#fff;font:inherit}.qgrid textarea{min-height:75px}.check{display:flex;align-items:center;gap:8px}.empty{padding:18px;text-align:center;color:#a9bfd4}.small{font-size:.8rem}@media(max-width:650px){.grid,.qgrid{grid-template-columns:1fr}.wide,.qgrid .wide{grid-column:auto}.wrap{padding:14px 10px 40px}.hero,.panel,.batch{padding:13px}}
+:root{font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+body{margin:0;min-height:100vh;padding-top:76px;background:var(--la2-bg,#f3f6f4);color:var(--la2-text,#17231e)}
+.wrap{width:min(1120px,100%);box-sizing:border-box;margin:0 auto;padding:24px 16px 64px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.top a,.btn{border:1px solid var(--la2-line,#d9e3dc);background:var(--la2-panel-soft,#edf3ef);color:var(--la2-text,#17231e);border-radius:12px;padding:10px 14px;text-decoration:none;font:inherit;font-weight:700;cursor:pointer}
+.hero,.panel,.batch,.question{background:var(--la2-panel,#fff);color:var(--la2-text,#17231e);border:1px solid var(--la2-line,#d9e3dc);border-radius:18px;padding:18px;margin:12px 0;box-shadow:0 8px 28px #10251a0a}
+.hero h1{margin:0 0 8px;font-size:clamp(1.5rem,4vw,2.1rem);color:var(--la2-text)}
+h2,h3{color:var(--la2-text)}.muted,.meta,.empty{color:var(--la2-muted,#68766e);line-height:1.55}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field label{font-size:.88rem;color:var(--la2-muted);font-weight:700}
+.field input,.field select,.field textarea,.qgrid input,.qgrid textarea,.qgrid select{width:100%;box-sizing:border-box;border:1px solid var(--la2-line);border-radius:11px;background:var(--la2-panel-soft);color:var(--la2-text);padding:11px;font:inherit}
+.field textarea{min-height:125px;resize:vertical}.wide{grid-column:1/-1}
+.btn.primary{background:var(--la2-accent,#187b58);color:#fff;border-color:transparent}.btn.good{background:#16734c;color:#fff;border-color:#16734c}.btn.bad{background:#a73543;color:#fff;border-color:#a73543}
+.btn:disabled{opacity:.55;cursor:wait}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.status{min-height:22px;color:var(--la2-muted);margin-top:10px}.batch-head{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.subject-list{display:flex;flex-direction:column;gap:18px}.subject-group{border:1px solid var(--la2-line);border-radius:18px;padding:14px;background:var(--la2-panel)}.subject-heading{position:sticky;top:0;z-index:2;padding:10px 12px;margin:-2px -2px 10px;border-radius:12px;background:var(--la2-panel-soft);border:1px solid var(--la2-line)}.subject-heading h2{margin:0}.subject-heading p{margin:4px 0 0}.publish-panel{margin-top:18px}.publish-row{padding:12px 0;border-bottom:1px solid var(--la2-line)}.publish-row:last-child{border-bottom:0}
+.question{background:var(--la2-panel-soft);padding:14px}.question h3{margin:0 0 8px}.meta{font-size:.8rem;margin:5px 0 12px}
+.pill{display:inline-block;border:1px solid var(--la2-line);border-radius:99px;padding:3px 8px;font-size:.72rem;margin:2px}.pill.pending{color:#b87912}.pill.approved{color:#168052}.pill.published{color:#3277bd}.pill.rejected{color:#c23b4a}
+.qgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.qgrid .wide{grid-column:1/-1}.qgrid textarea{min-height:75px}.check{display:flex;align-items:center;gap:8px}
+.empty{padding:18px;text-align:center}.small{font-size:.8rem}
+.pagination{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;padding:14px 0}.pagination .page-info{color:var(--la2-muted);font-size:.88rem;font-weight:700}.pagination .btn[aria-current="page"]{background:var(--la2-accent,#187b58);color:#fff;border-color:transparent}.pagination .btn:disabled{opacity:.4;cursor:not-allowed}
+.rich-preview{padding:12px 14px;border:1px solid var(--la2-line);border-radius:12px;background:var(--la2-panel);color:var(--la2-text);line-height:1.65;overflow-wrap:anywhere;overflow-x:auto}
+.rich-preview:empty{display:none}.rich-preview pre{padding:12px;border-radius:10px;overflow:auto;background:var(--la2-panel-soft);border:1px solid var(--la2-line)}.rich-preview code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+.rich-preview table{border-collapse:collapse;display:block;max-width:100%;overflow-x:auto}.rich-preview th,.rich-preview td{border:1px solid var(--la2-line);padding:7px 10px;text-align:left}.rich-preview blockquote{border-left:3px solid var(--la2-accent);margin:8px 0;padding:4px 12px;color:var(--la2-muted)}
+.rich-preview .mermaid{overflow-x:auto;text-align:center}.rich-preview .katex-display{overflow-x:auto;overflow-y:hidden;padding:4px 0}
+@media(max-width:650px){.grid,.qgrid{grid-template-columns:1fr}.wide,.qgrid .wide{grid-column:auto}.wrap{padding:14px 10px 40px}.hero,.panel,.batch{padding:13px}.top a{flex:1;text-align:center}}
 </style>
 </head>
 <body>
@@ -42,42 +76,97 @@ import {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.0/fir
 import {doc,getDoc} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 const $=id=>document.getElementById(id);
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let allowed=false,loading=false;
+let allowed=false,loading=false,reviewBatches=[],currentBatchPage=1;
+const BATCHES_PER_PAGE=5;
 async function api(payload){
- const user=auth.currentUser;if(!user)throw new Error("Please sign in again.");
- const response=await fetch("/api/ask-ai",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+await user.getIdToken()},body:JSON.stringify({...payload,action:"cbt_question_manager",cbtAction:payload.action})});
- const data=await response.json().catch(()=>({}));
- if(!response.ok)throw new Error(data.error||"The CBT question request failed.");
+ const user=auth.currentUser;if(!user)throw new Error("Your LA2 session has expired. Sign in again, then refresh this page.");
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),25000);
+ let response;
+ try{
+  response=await fetch("/api/ask-ai",{method:"POST",mode:"same-origin",credentials:"same-origin",cache:"no-store",signal:controller.signal,headers:{"Accept":"application/json","Content-Type":"application/json","Authorization":"Bearer "+await user.getIdToken()},body:JSON.stringify({...payload,action:"cbt_question_manager",cbtAction:payload.action})});
+ }catch(error){
+  if(error?.name==="AbortError")throw new Error("The CBT server took too long to respond. Check your connection and tap Refresh.");
+  throw new Error("Could not reach the LA2 CBT server. Check your internet connection, then tap Refresh. ("+(error?.message||"Network request failed")+")");
+ }finally{clearTimeout(timeout);}
+ const raw=await response.text();
+ let data={};try{data=raw?JSON.parse(raw):{};}catch(_){}
+ if(!response.ok){
+  const detail=data.error||data.message||(raw?raw.replace(/<[^>]*>/g," ").replace(/\\s+/g," ").trim().slice(0,220):"");
+  throw new Error("CBT server returned HTTP "+response.status+(detail?": "+detail:"")+".");
+ }
+ if(!data||typeof data!=="object"||Array.isArray(data))throw new Error("The CBT server returned an invalid response. Refresh and try again.");
  return data;
 }
 function statusPill(value){const s=String(value||"pending_review");return '<span class="pill '+esc(s)+'">'+esc(s.replace(/_/g," "))+'</span>';}
-function questionCard(batch,item){
+function questionCard(batch,item,sequence){
  const editable=item.status==="pending_review";
  const options=item.options||{};
- return '<article class="question" data-batch="'+esc(batch.id)+'" data-item="'+esc(item.id)+'"><div class="batch-head"><div><h3>Question draft</h3><div class="meta">'+esc(item.subject||"General")+' · '+esc(item.topic||"No topic")+' · '+esc(item.difficulty||"medium")+'</div></div>'+statusPill(item.status)+'</div>'+
- '<div class="qgrid"><div class="field wide"><label>Question</label><textarea data-field="questionText" '+(editable?"":"readonly")+ '>'+esc(item.questionText)+'</textarea></div>'+
- ["A","B","C","D"].map(k=>'<div class="field"><label>Option '+k+'</label><input data-option="'+k+'" value="'+esc(options[k]||"")+'" '+(editable?"":"readonly")+'></div>').join("")+
+ return '<article class="question" data-batch="'+esc(batch.id)+'" data-item="'+esc(item.id)+'"><div class="batch-head"><div><h3>'+esc(item.subject||"General")+' · Question '+sequence+'</h3><div class="meta">'+esc(item.topic||"No topic")+' · '+esc(item.difficulty||"medium")+' · Batch '+esc(batch.id)+'</div></div>'+statusPill(item.status)+'</div>'+
+ '<div class="qgrid"><div class="field wide"><label>Question</label><textarea data-field="questionText" '+(editable?"":"readonly")+'>'+esc(item.questionText)+'</textarea><div class="rich-preview" data-rich-preview>'+esc(item.questionText)+'</div></div>'+
+ ["A","B","C","D"].map(k=>'<div class="field"><label>Option '+k+'</label><input data-option="'+k+'" value="'+esc(options[k]||"")+'" '+(editable?"":"readonly")+'><div class="rich-preview" data-rich-preview>'+esc(options[k]||"")+'</div></div>').join("")+
  '<div class="field"><label>Correct answer</label><select data-field="correctOption" '+(editable?"":"disabled")+'><option value="">Choose answer</option>'+["A","B","C","D"].map(k=>'<option value="'+k+'" '+(item.correctOption===k?"selected":"")+'>Option '+k+'</option>').join("")+'</select></div>'+
  '<div class="field"><label>Difficulty</label><select data-field="difficulty" '+(editable?"":"disabled")+'>'+["easy","medium","hard"].map(k=>'<option value="'+k+'" '+(item.difficulty===k?"selected":"")+'>'+k+'</option>').join("")+'</select></div>'+
  '<div class="field"><label>Subject</label><input data-field="subject" value="'+esc(item.subject||"General")+'" '+(editable?"":"readonly")+'></div>'+
  '<div class="field"><label>Topic</label><input data-field="topic" value="'+esc(item.topic||"")+'" '+(editable?"":"readonly")+'></div>'+
- '<div class="field wide"><label>Answer explanation</label><textarea data-field="explanation" '+(editable?"":"readonly")+'>'+esc(item.explanation||"")+'</textarea></div></div>'+
+ '<div class="field wide"><label>Answer explanation</label><textarea data-field="explanation" '+(editable?"":"readonly")+'>'+esc(item.explanation||"")+'</textarea><div class="rich-preview" data-rich-preview>'+esc(item.explanation||"")+'</div></div></div>'+
  (editable?'<div class="actions"><button class="btn save-draft">Save edits</button><button class="btn good approve-draft">Approve</button><button class="btn bad reject-draft">Reject</button></div>':"")+
  (item.status==="approved"?'<div class="actions"><label class="check"><input type="checkbox" class="publish-check" checked> Include in publication</label></div>':"")+
  (item.status==="published"?'<p class="meta">Published to '+esc(item.publishedExamCode||batch.examCode)+' · question ID '+esc(item.publishedQuestionId||"")+'</p>':"")+
  '</article>';
 }
+function renderRichPreviews(root){
+ const previews=[...(root||document).querySelectorAll("[data-rich-preview]")];
+ previews.forEach((node,index)=>{
+  const source=node.textContent||"";
+  if(!source.trim()){node.innerHTML="";return;}
+  let prepared=source;
+  const fence=String.fromCharCode(96).repeat(3);
+  if(/^\s*(?:flowchart|graph|xychart-beta|sequenceDiagram|classDiagram)\b/i.test(prepared)&&!prepared.trimStart().startsWith(fence))prepared=fence+"mermaid\n"+prepared+"\n"+fence;
+  const hasMathDelimiters=/\\\(|\\\[|\$\$?/.test(prepared);
+  if(/\\(?:frac|dfrac|sqrt|sum|int|theta|alpha|beta|gamma|pi|times|neq|leq|geq|pm|approx|infty|sin|cos|tan)\b/.test(prepared)&&!hasMathDelimiters)prepared="\\("+prepared+"\\)";
+  const rendered=window.marked?.parse?window.marked.parse(prepared,{gfm:true,breaks:true}):esc(prepared).replace(/\n/g,"<br>");
+  node.innerHTML=window.DOMPurify?.sanitize?window.DOMPurify.sanitize(rendered):esc(prepared).replace(/\n/g,"<br>");
+  node.querySelectorAll("pre > code.language-mermaid,pre > code.lang-mermaid").forEach(code=>{
+   const diagram=document.createElement("div");diagram.className="mermaid";diagram.textContent=code.textContent||"";code.parentElement.replaceWith(diagram);
+  });
+  if(window.renderMathInElement)try{window.renderMathInElement(node,{delimiters:[{left:"$$",right:"$$",display:true},{left:"\\[",right:"\\]",display:true},{left:"\\(",right:"\\)",display:false},{left:"$",right:"$",display:false}],throwOnError:false,ignoredTags:["script","noscript","style","textarea","pre","code"]});}catch(error){console.warn("CBT preview math render:",error);}
+ });
+ if(window.mermaid&&previews.some(node=>node.querySelector(".mermaid"))){
+  try{window.mermaid.initialize({startOnLoad:false,securityLevel:"strict",theme:document.documentElement.dataset.theme==="dark"?"dark":"default"});window.mermaid.run({nodes:previews.flatMap(node=>[...node.querySelectorAll(".mermaid")])});}catch(error){console.warn("CBT preview diagram render:",error);}
+ }
+}
 function render(data){
- const root=$("batches"),batches=data.batches||[];
- if(!batches.length){root.innerHTML='<div class="empty">No AI question submissions yet. Use the form above or send @CBT instructions from LA2 AI Tutor.</div>';return;}
- root.innerHTML=batches.map(batch=>{
-  const items=batch.items||[],approved=items.filter(x=>x.status==="approved");
-  return '<section class="batch"><div class="batch-head"><div><h3 style="margin:0">'+esc(batch.mode==="generate"?"AI-generated questions":"Submitted question material")+'</h3><div class="meta">Batch '+esc(batch.id)+' · Exam '+esc(batch.examCode)+' · '+items.length+' question(s)</div></div>'+statusPill(batch.status)+'</div>'+
-  '<p class="muted small">Submitted by '+esc(batch.submittedByEmail||"LA2 Admin")+'</p>'+
-  items.map(item=>questionCard(batch,item)).join("")+
-  (approved.length?'<div class="actions"><button class="btn primary publish-batch" data-batch="'+esc(batch.id)+'">Publish '+approved.length+' approved question(s) to '+esc(batch.examCode)+'</button></div>':"")+
-  '</section>';
+ const root=$("batches");
+ if(Array.isArray(data.batches)){reviewBatches=data.batches;}
+ const totalPages=Math.max(1,Math.ceil(reviewBatches.length/BATCHES_PER_PAGE));
+ currentBatchPage=Math.min(Math.max(1,currentBatchPage),totalPages);
+ const batches=reviewBatches.slice((currentBatchPage-1)*BATCHES_PER_PAGE,currentBatchPage*BATCHES_PER_PAGE);
+ if(!reviewBatches.length){root.innerHTML='<div class="empty">No AI question submissions yet. Use the form above or send @CBT instructions from LA2 AI Tutor.</div>';return;}
+ const pagination='<nav class="pagination" aria-label="Question batch pages"><button class="btn batch-page" data-page="'+(currentBatchPage-1)+'" '+(currentBatchPage===1?'disabled':'')+'>← Previous</button><span class="page-info">Page '+currentBatchPage+' of '+totalPages+' · '+reviewBatches.length+' batches</span><button class="btn batch-page" data-page="'+(currentBatchPage+1)+'" '+(currentBatchPage===totalPages?'disabled':'')+'>Next →</button></nav>';
+ // Preserve the order in which subjects first appear, then keep each subject's
+ // questions in their original batch/question sequence. This prevents mixed subjects.
+ const subjects=new Map();
+ const batchById=new Map(batches.map(batch=>[batch.id,batch]));
+ const publishByBatch=[];
+ batches.forEach(batch=>{
+  const items=batch.items||[];
+  items.forEach((item,index)=>{
+   const name=String(item.subject||"General").trim()||"General";
+   const key=name.toLocaleLowerCase();
+   if(!subjects.has(key))subjects.set(key,{name,questions:[]});
+   subjects.get(key).questions.push({batch,item,sourceIndex:index});
+  });
+  const approved=items.filter(item=>item.status==="approved");
+  if(approved.length)publishByBatch.push({batch,count:approved.length});
+ });
+ const subjectHtml=[...subjects.values()].map(group=>{
+  return '<section class="subject-group"><div class="subject-heading"><div><h2>'+esc(group.name)+'</h2><p class="muted small">'+group.questions.length+' question(s), kept together in sequence</p></div></div>'+
+   group.questions.map((entry,index)=>questionCard(entry.batch,entry.item,index+1)).join("")+'</section>';
  }).join("");
+ const publishHtml=publishByBatch.length?'<section class="panel publish-panel"><h2>Approved questions ready to publish</h2><p class="muted small">Publishing remains grouped by original batch. Select approved questions on the subject lists above, then publish the selected batch here.</p>'+
+  publishByBatch.map(({batch,count})=>'<div class="batch-head publish-row"><div><b>'+esc(batch.examCode||"CBT exam")+'</b><div class="meta">Batch '+esc(batch.id)+' · '+count+' approved question(s)</div></div><button class="btn primary publish-batch" data-batch="'+esc(batch.id)+'">Publish selected from this batch</button></div>').join("")+'</section>':"";
+ root.innerHTML=pagination+'<div class="subject-list">'+subjectHtml+'</div>'+publishHtml+pagination;
+ renderRichPreviews(root);
 }
 async function refresh(){
  if(!allowed)return;$("batches").innerHTML='<div class="empty">Refreshing review inbox…</div>';
@@ -95,6 +184,8 @@ $("prepareBtn").addEventListener("click",async()=>{
 $("clearBtn").addEventListener("click",()=>{$("instruction").value="";$("prepareStatus").textContent="";});
 $("refreshBtn").addEventListener("click",refresh);
 $("batches").addEventListener("click",async event=>{
+ const pageButton=event.target.closest(".batch-page");
+ if(pageButton&&!pageButton.disabled){currentBatchPage=Number(pageButton.dataset.page)||1;render({batches:reviewBatches});return;}
  const card=event.target.closest(".question"),publish=event.target.closest(".publish-batch");
  try{
   if(publish){
@@ -121,11 +212,12 @@ onAuthStateChanged(auth,async user=>{
  if(!user){location.replace("./login.html?next=cbt-ai-questions.html");return;}
  try{
   const snap=await getDoc(doc(db,"users",user.uid)),role=String(snap.data()?.role||"student").toLowerCase();
-  allowed=String(user.email||"").toLowerCase()==="peterejidike53@gmail.com"||role==="admin";
+  allowed=String(user.email||"").toLowerCase()==="peterejidike53@gmail.com"||role==="admin"||role==="super_admin";
   if(!allowed){location.replace("./index.html");return;}
   await refresh();
  }catch(error){$("batches").innerHTML='<div class="empty">Admin access verification failed. Please sign in again.</div>';}
 });
 </script>
+<script defer src="./theme.js"></script>
 </body>
 </html>

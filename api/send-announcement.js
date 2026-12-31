@@ -24,7 +24,7 @@ export default async function handler(req, res) {
     const userSnap = await db.collection("users").doc(decoded.uid).get();
     const isOwner = String(decoded.email || "").toLowerCase() === "peterejidike53@gmail.com";
     const role = String(userSnap.data()?.role || "").toLowerCase();
-    if (!isOwner && !["tutor","admin"].includes(role)) return res.status(403).json({ error: "Only LA2 tutors can publish announcements." });
+    if (!isOwner && role !== "admin") return res.status(403).json({ error: "Only LA2 Admins can publish announcements." });
 
     const { title, body, category = "Announcement", link = "/announcements.html" } = req.body || {};
     const cleanTitle = String(title || "").trim().slice(0, 100);
