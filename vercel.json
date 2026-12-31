@@ -3,9 +3,6 @@
   "functions": {
     "api/ask-ai.js": {
       "maxDuration": 60
-    },
-    "api/cbt-question-manager.js": {
-      "maxDuration": 60
     }
   },
   "rewrites": [
