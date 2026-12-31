@@ -201,7 +201,7 @@ function validateQuestion(q) {
 async function generateStructuredQuestions({ instruction, mode, defaults }) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) fail(500, "GEMINI_API_KEY is missing from Vercel Environment Variables.");
-  const countMatch = instruction.match(/\b(\d{1,3})\s*(?:questions?|qns?|qs)\b/i)
+  const countMatch = instruction.match(/\b(\d{1,3})\s*[- ]?\s*(?:questions?|qns?|qs)\b/i)
     || instruction.match(/\b(?:quiz|test|exam)\s*(?:of|with|containing|having)\s*(\d{1,3})\b/i)
     || instruction.match(/\b(?:give|generate|create|make|set)\s+me\s+(\d{1,3})\b/i);
   const requestedCount = countMatch ? Number(countMatch[1]) : (mode === "generate" ? 10 : 0);
