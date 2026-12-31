@@ -706,7 +706,28 @@ async function aiTutorRequest(method,body={},threadId=""){
  const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"AI Tutor chat request failed (HTTP "+response.status+").");return data;
 }
 function renderAIThreads(){const host=$("aiThreadList");if(!host)return;const q=($("aiThreadSearch")?.value||"").trim().toLowerCase();const visible=aiThreads.filter(t=>Boolean(t.archived)===showArchivedAI&&(!q||String(t.title||"").toLowerCase().includes(q)||String(t.preview||"").toLowerCase().includes(q)));host.innerHTML=visible.map(t=>'<div class="ai-thread-item '+(t.id===aiActiveThreadId?'active':'')+'" data-ai-thread="'+safe(t.id)+'"><span>✦</span><span class="ai-thread-title">'+safe(t.title||"New study chat")+'</span><button type="button" data-ai-thread-action="menu" aria-label="Chat options">⋮</button></div>').join("")||'<div class="empty" style="padding:12px">Start a new private AI study chat.</div>';}
-async function loadAIThreads(){if(!me)return;try{const payload=await aiTutorRequest("GET");aiThreads=Array.isArray(payload.threads)?payload.threads:[];if(!aiThreads.length){const made=await aiTutorRequest("POST",{action:"ai_thread",threadAction:"create"});if(made.thread)aiThreads=[made.thread];}if(!aiThreads.some(t=>t.id===aiActiveThreadId))aiActiveThreadId=aiThreads.find(t=>!t.archived)?.id||"default01";renderAIThreads();await syncAIHistory();}catch(error){$("aiThreadList").innerHTML='<div class="empty">Could not load AI chats: '+safe(error.message)+'</div>';console.warn("AI chat list unavailable",error);}}
+let aiThreadsLoadPromise=null;
+async function loadAIThreads(){
+ if(!me)return;
+ if(aiThreadsLoadPromise)return aiThreadsLoadPromise;
+ aiThreadsLoadPromise=(async()=>{
+  try{
+   const payload=await aiTutorRequest("GET");
+   aiThreads=Array.isArray(payload.threads)?payload.threads:[];
+   if(!aiThreads.length){
+    const made=await aiTutorRequest("POST",{action:"ai_thread",threadAction:"create"});
+    if(made.thread)aiThreads=[made.thread];
+   }
+   if(!aiThreads.some(t=>t.id===aiActiveThreadId))aiActiveThreadId=aiThreads.find(t=>!t.archived)?.id||aiThreads[0]?.id||"default01";
+   renderAIThreads();
+   await syncAIHistory();
+  }catch(error){
+   $("status").textContent="Could not load saved AI Tutor chats: "+error.message;
+   console.warn("AI chat list unavailable",error);
+  }
+ })().finally(()=>{aiThreadsLoadPromise=null;});
+ return aiThreadsLoadPromise;
+}
 async function syncAIHistory(){if(!me)return;try{const payload=await aiTutorRequest("GET",{},aiActiveThreadId);aiHistory=(Array.isArray(payload.messages)?payload.messages:[]).map(item=>({...item,id:item.id||item.requestId||"",time:item.createdAt?new Date(item.createdAt).toLocaleTimeString():""})).slice(-100);try{localStorage.setItem(aiStorageKey+":"+aiActiveThreadId,JSON.stringify(aiHistory));}catch(e){}renderAIThreads();if(active==="__ai__"){activeMessages=aiHistory.slice();renderAIHistory();}}catch(error){console.warn("Could not sync saved LA2 AI Tutor history:",error);}}
 async function openAIThread(threadId=aiActiveThreadId){aiActiveThreadId=threadId||aiActiveThreadId;active="__ai__";$("attachChatMedia").hidden=true;$("attachAIImage").hidden=false;$("layout").classList.add("show-chat");$("voiceCall").disabled=true;$("videoCall").disabled=true;$("recordVoice").disabled=true;$("chatName").textContent=aiThreads.find(t=>t.id===aiActiveThreadId)?.title||"LA2 AI Tutor";$("chatAvatar").textContent="✦";$("chatStatus").textContent="Your personal study assistant · private to your account";$("messageInput").disabled=false;$("sendBtn").disabled=false;$("recordVoice").disabled=false;renderThreads();renderAIThreads();if(unsubMessages){unsubMessages();unsubMessages=null;}aiHistory=[];activeMessages=[];renderAIHistory();await syncAIHistory();$("messageInput").placeholder="Type your question, or attach a photo…";$("status").textContent="Private AI study conversation.";}
 function toggleArchivedAI(){showArchivedAI=!showArchivedAI;$("toggleArchivedAI").textContent=showArchivedAI?"Back to chats":"Archived";renderAIThreads();}
@@ -1338,7 +1359,7 @@ onAuthStateChanged(auth,async user=>{
  }
  me=user;try{const roleSnap=await getDoc(doc(db,"users",user.uid));la2InboxRole=String(roleSnap.exists()?roleSnap.data().role||"student":"student").toLowerCase();}catch(error){la2InboxRole="student";console.warn("Could not load inbox role",error);}loadCallRingtone();refreshTournamentInbox();aiStorageKey="la2-ai-inbox-"+user.uid;
  try{aiHistory=JSON.parse(localStorage.getItem(aiStorageKey)||"[]");if(!Array.isArray(aiHistory))aiHistory=[];}catch(e){aiHistory=[];}
- syncAIHistory();
+ loadAIThreads();
  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&me){loadAIThreads();renderThreads();}});
  window.addEventListener("focus",()=>{if(me){loadAIThreads();refreshTournamentInbox();}});
  $("menuName").textContent=user.displayName||"LA2 Student";$("menuEmail").textContent=user.email||"Signed in to LA2";paintProfileAvatar($("menuAvatar"),user.photoURL,user.displayName||user.email||"LA");getDoc(doc(db,"publicProfiles",user.uid)).then(s=>{if(s.exists()){const p=s.data();paintProfileAvatar($("menuAvatar"),p.photoURL||user.photoURL,p.displayName||user.displayName||"LA");}}).catch(()=>{});
