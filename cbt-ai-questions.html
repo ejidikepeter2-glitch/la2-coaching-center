@@ -31,6 +31,7 @@ h2,h3{color:var(--la2-text)}.muted,.meta,.empty{color:var(--la2-muted,#68766e);l
 .btn.primary{background:var(--la2-accent,#187b58);color:#fff;border-color:transparent}.btn.good{background:#16734c;color:#fff;border-color:#16734c}.btn.bad{background:#a73543;color:#fff;border-color:#a73543}
 .btn:disabled{opacity:.55;cursor:wait}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .status{min-height:22px;color:var(--la2-muted);margin-top:10px}.batch-head{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.subject-list{display:flex;flex-direction:column;gap:18px}.subject-group{border:1px solid var(--la2-line);border-radius:18px;padding:14px;background:var(--la2-panel)}.subject-heading{position:sticky;top:0;z-index:2;padding:10px 12px;margin:-2px -2px 10px;border-radius:12px;background:var(--la2-panel-soft);border:1px solid var(--la2-line)}.subject-heading h2{margin:0}.subject-heading p{margin:4px 0 0}.publish-panel{margin-top:18px}.publish-row{padding:12px 0;border-bottom:1px solid var(--la2-line)}.publish-row:last-child{border-bottom:0}
 .question{background:var(--la2-panel-soft);padding:14px}.question h3{margin:0 0 8px}.meta{font-size:.8rem;margin:5px 0 12px}
 .pill{display:inline-block;border:1px solid var(--la2-line);border-radius:99px;padding:3px 8px;font-size:.72rem;margin:2px}.pill.pending{color:#b87912}.pill.approved{color:#168052}.pill.published{color:#3277bd}.pill.rejected{color:#c23b4a}
 .qgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.qgrid .wide{grid-column:1/-1}.qgrid textarea{min-height:75px}.check{display:flex;align-items:center;gap:8px}
@@ -83,10 +84,10 @@ async function api(payload){
  return data;
 }
 function statusPill(value){const s=String(value||"pending_review");return '<span class="pill '+esc(s)+'">'+esc(s.replace(/_/g," "))+'</span>';}
-function questionCard(batch,item){
+function questionCard(batch,item,sequence){
  const editable=item.status==="pending_review";
  const options=item.options||{};
- return '<article class="question" data-batch="'+esc(batch.id)+'" data-item="'+esc(item.id)+'"><div class="batch-head"><div><h3>Question draft</h3><div class="meta">'+esc(item.subject||"General")+' · '+esc(item.topic||"No topic")+' · '+esc(item.difficulty||"medium")+'</div></div>'+statusPill(item.status)+'</div>'+
+ return '<article class="question" data-batch="'+esc(batch.id)+'" data-item="'+esc(item.id)+'"><div class="batch-head"><div><h3>'+esc(item.subject||"General")+' · Question '+sequence+'</h3><div class="meta">'+esc(item.topic||"No topic")+' · '+esc(item.difficulty||"medium")+' · Batch '+esc(batch.id)+'</div></div>'+statusPill(item.status)+'</div>'+
  '<div class="qgrid"><div class="field wide"><label>Question</label><textarea data-field="questionText" '+(editable?"":"readonly")+'>'+esc(item.questionText)+'</textarea><div class="rich-preview" data-rich-preview>'+esc(item.questionText)+'</div></div>'+
  ["A","B","C","D"].map(k=>'<div class="field"><label>Option '+k+'</label><input data-option="'+k+'" value="'+esc(options[k]||"")+'" '+(editable?"":"readonly")+'><div class="rich-preview" data-rich-preview>'+esc(options[k]||"")+'</div></div>').join("")+
  '<div class="field"><label>Correct answer</label><select data-field="correctOption" '+(editable?"":"disabled")+'><option value="">Choose answer</option>'+["A","B","C","D"].map(k=>'<option value="'+k+'" '+(item.correctOption===k?"selected":"")+'>Option '+k+'</option>').join("")+'</select></div>'+
@@ -123,14 +124,29 @@ function renderRichPreviews(root){
 function render(data){
  const root=$("batches"),batches=data.batches||[];
  if(!batches.length){root.innerHTML='<div class="empty">No AI question submissions yet. Use the form above or send @CBT instructions from LA2 AI Tutor.</div>';return;}
- root.innerHTML=batches.map(batch=>{
-  const items=batch.items||[],approved=items.filter(x=>x.status==="approved");
-  return '<section class="batch"><div class="batch-head"><div><h3 style="margin:0">'+esc(batch.mode==="generate"?"AI-generated questions":"Submitted question material")+'</h3><div class="meta">Batch '+esc(batch.id)+' · Exam '+esc(batch.examCode)+' · '+items.length+' question(s)</div></div>'+statusPill(batch.status)+'</div>'+
-  '<p class="muted small">Submitted by '+esc(batch.submittedByEmail||"LA2 Admin")+'</p>'+
-  items.map(item=>questionCard(batch,item)).join("")+
-  (approved.length?'<div class="actions"><button class="btn primary publish-batch" data-batch="'+esc(batch.id)+'">Publish '+approved.length+' approved question(s) to '+esc(batch.examCode)+'</button></div>':"")+
-  '</section>';
+ // Preserve the order in which subjects first appear, then keep each subject's
+ // questions in their original batch/question sequence. This prevents mixed subjects.
+ const subjects=new Map();
+ const batchById=new Map(batches.map(batch=>[batch.id,batch]));
+ const publishByBatch=[];
+ batches.forEach(batch=>{
+  const items=batch.items||[];
+  items.forEach((item,index)=>{
+   const name=String(item.subject||"General").trim()||"General";
+   const key=name.toLocaleLowerCase();
+   if(!subjects.has(key))subjects.set(key,{name,questions:[]});
+   subjects.get(key).questions.push({batch,item,sourceIndex:index});
+  });
+  const approved=items.filter(item=>item.status==="approved");
+  if(approved.length)publishByBatch.push({batch,count:approved.length});
+ });
+ const subjectHtml=[...subjects.values()].map(group=>{
+  return '<section class="subject-group"><div class="subject-heading"><div><h2>'+esc(group.name)+'</h2><p class="muted small">'+group.questions.length+' question(s), kept together in sequence</p></div></div>'+
+   group.questions.map((entry,index)=>questionCard(entry.batch,entry.item,index+1)).join("")+'</section>';
  }).join("");
+ const publishHtml=publishByBatch.length?'<section class="panel publish-panel"><h2>Approved questions ready to publish</h2><p class="muted small">Publishing remains grouped by original batch. Select approved questions on the subject lists above, then publish the selected batch here.</p>'+
+  publishByBatch.map(({batch,count})=>'<div class="batch-head publish-row"><div><b>'+esc(batch.examCode||"CBT exam")+'</b><div class="meta">Batch '+esc(batch.id)+' · '+count+' approved question(s)</div></div><button class="btn primary publish-batch" data-batch="'+esc(batch.id)+'">Publish selected from this batch</button></div>').join("")+'</section>':"";
+ root.innerHTML='<div class="subject-list">'+subjectHtml+'</div>'+publishHtml;
  renderRichPreviews(root);
 }
 async function refresh(){
