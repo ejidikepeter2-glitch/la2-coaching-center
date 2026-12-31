@@ -388,13 +388,13 @@
       <div class="admin-stat"><span>Exam availability</span><strong id="adminExamStat">—</strong><small>Current exam status</small></div>
     </div>
     <section id="roleManagementPanel" class="glass hidden" style="margin-bottom:18px">
-      <div class="section-head">Staff roles & permissions</div>
+      <div class="flex-between"><div class="section-head">Staff roles & permissions</div><button type="button" class="btn ghost sm" id="refreshStaffRolesBtn">↻ Refresh staff roles</button></div>
       <p class="muted">Super Admin only. Assign or remove Admin, Moderator, Class Rep and Class Assistant Rep roles. The Super Admin account is protected and cannot be reassigned.</p>
       <div class="grid-2" style="margin:12px 0">
         <div><label for="staffRoleSearch">Find a member</label><input id="staffRoleSearch" type="search" placeholder="Search name or email"></div>
         <div><label for="staffRoleFilter">Filter by role</label><select id="staffRoleFilter"><option value="all">All roles</option><option value="student">Students</option><option value="admin">Admins</option><option value="moderator">Moderators</option><option value="class_rep">Class Reps</option><option value="class_assistant_rep">Class Assistant Reps</option></select></div>
       </div>
-      <div id="staffRoleList"><p class="muted">Loading member roles…</p></div>
+      <div id="staffRoleList" aria-live="polite"><p class="muted">Loading member roles…</p></div>
       <div class="glass-inner" style="padding:14px;margin-top:16px">
         <div class="section-head">Assign Class Reps to specific classes</div>
         <p class="muted">A Class Rep can host only classes assigned here. An Assistant Rep receives scoped class-notice permission. Changing a member back to Student removes their class assignments.</p>
@@ -742,6 +742,8 @@
       loadClassAssignmentData();
     } catch(error){list.textContent="Could not load staff roles: "+error.message;}
   }
+
+  document.getElementById("refreshStaffRolesBtn")?.addEventListener("click", async () => { const button=document.getElementById("refreshStaffRolesBtn"); button.disabled=true; button.textContent="Refreshing…"; await loadStaffRoles(); button.disabled=false; button.textContent="↻ Refresh staff roles"; });
 
   async function loadClassAssignmentData() {
     const userSelect=document.getElementById("classStaffUser"),classSelect=document.getElementById("classStaffClass"),list=document.getElementById("classStaffAssignmentsList");
