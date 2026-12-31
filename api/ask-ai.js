@@ -335,11 +335,8 @@ async function handleCbtQuestionRequest(req, res, decoded, db) {
     const batchId = clean(body.batchId, 100);
     if (!batchId) fail(400, "A valid batch ID is required.");
     // Publishing is a batch operation and uses itemIds rather than itemId.
-    if (action !== "publish") {
-      const itemId = clean(body.itemId, 100);
-      if (!itemId) fail(400, "A valid question ID is required.");
-      body.itemId = itemId;
-    }
+    const itemId = clean(body.itemId, 100);
+    if (action !== "publish" && !itemId) fail(400, "A valid question ID is required.");
     if (action === "publish") {
       const selected = Array.isArray(body.itemIds) ? body.itemIds.map(x => clean(x, 100)).filter(Boolean).slice(0, 100) : [];
       if (!selected.length) fail(400, "Select at least one approved question to publish.");
