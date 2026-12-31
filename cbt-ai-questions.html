@@ -103,10 +103,13 @@ function renderRichPreviews(root){
  previews.forEach((node,index)=>{
   const source=node.textContent||"";
   if(!source.trim()){node.innerHTML="";return;}
-  let rendered=source;
-  if(window.marked?.parse)rendered=window.marked.parse(source,{gfm:true,breaks:true});
-  else rendered=esc(source).replace(/\\n/g,"<br>");
-  node.innerHTML=window.DOMPurify?.sanitize?window.DOMPurify.sanitize(rendered):esc(source).replace(/\\n/g,"<br>");
+  let prepared=source;
+  const fence=String.fromCharCode(96).repeat(3);
+  if(/^\s*(?:flowchart|graph|xychart-beta|sequenceDiagram|classDiagram)\b/i.test(prepared)&&!prepared.trimStart().startsWith(fence))prepared=fence+"mermaid\n"+prepared+"\n"+fence;
+  const hasMathDelimiters=/\\\(|\\\[|\$\$?/.test(prepared);
+  if(/\\(?:frac|dfrac|sqrt|sum|int|theta|alpha|beta|gamma|pi|times|neq|leq|geq|pm|approx|infty|sin|cos|tan)\b/.test(prepared)&&!hasMathDelimiters)prepared="\\("+prepared+"\\)";
+  const rendered=window.marked?.parse?window.marked.parse(prepared,{gfm:true,breaks:true}):esc(prepared).replace(/\n/g,"<br>");
+  node.innerHTML=window.DOMPurify?.sanitize?window.DOMPurify.sanitize(rendered):esc(prepared).replace(/\n/g,"<br>");
   node.querySelectorAll("pre > code.language-mermaid,pre > code.lang-mermaid").forEach(code=>{
    const diagram=document.createElement("div");diagram.className="mermaid";diagram.textContent=code.textContent||"";code.parentElement.replaceWith(diagram);
   });
