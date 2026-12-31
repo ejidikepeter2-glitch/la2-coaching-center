@@ -110,7 +110,7 @@ function renderRichPreviews(root){
   node.querySelectorAll("pre > code.language-mermaid,pre > code.lang-mermaid").forEach(code=>{
    const diagram=document.createElement("div");diagram.className="mermaid";diagram.textContent=code.textContent||"";code.parentElement.replaceWith(diagram);
   });
-  if(window.renderMathInElement)try{window.renderMathInElement(node,{delimiters:[{left:"$",right:"$",display:true},{left:"\\[",right:"\\]",display:true},{left:"\\(",right:"\\)",display:false},{left:"$",right:"$",display:false}],throwOnError:false,ignoredTags:["script","noscript","style","textarea","pre","code"]});}catch(error){console.warn("CBT preview math render:",error);}
+  if(window.renderMathInElement)try{window.renderMathInElement(node,{delimiters:[{left:"$",right:"$",display:true},{left:"\[",right:"\]",display:true},{left:"\(",right:"\)",display:false},{left:"$",right:"$",display:false}],throwOnError:false,ignoredTags:["script","noscript","style","textarea","pre","code"]});}catch(error){console.warn("CBT preview math render:",error);}
  });
  if(window.mermaid&&previews.some(node=>node.querySelector(".mermaid"))){
   try{window.mermaid.initialize({startOnLoad:false,securityLevel:"strict",theme:document.documentElement.dataset.theme==="dark"?"dark":"default"});window.mermaid.run({nodes:previews.flatMap(node=>[...node.querySelectorAll(".mermaid")])});}catch(error){console.warn("CBT preview diagram render:",error);}
