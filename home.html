@@ -1417,8 +1417,8 @@
       text = "";
     }
     // Older question imports sometimes contain bare LaTeX without delimiters.
-    if (!/[\\$]/.test(text) && /\\(?:frac|sqrt|sum|int|times|theta|alpha|beta|pi|cdot|leq|geq|left|right)\b/.test(text)) {
-      text = "\\\\[" + text.trim() + "\\\\]";
+    if (!/(?:\\\[|\\\(|\$)/.test(text) && /\\(?:frac|sqrt|sum|int|times|theta|alpha|beta|pi|cdot|leq|geq|left|right)\b/.test(text)) {
+      text = "\\[" + text.trim() + "\\]";
     }
     element.textContent = text.trim();
     renderMath(element);
