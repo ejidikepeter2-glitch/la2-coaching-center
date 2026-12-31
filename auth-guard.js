@@ -4,6 +4,8 @@
 
 const requiredRole = (document.documentElement.dataset.requireRole || "").trim().toLowerCase();
 const pageRequiresTutor = requiredRole === "tutor" || requiredRole === "admin";
+const pageRequiresModerator = requiredRole === "moderator";
+const pageRequiresClassStaff = requiredRole === "class_staff" || requiredRole === "class_rep" || requiredRole === "class_assistant_rep";
 
 // Tutor-only controls stay hidden until the verified role is known.
 const roleGuardStyle = document.createElement("style");
@@ -324,7 +326,7 @@ async function startLA2PageGuard() {
         }
       } catch (deviceError) { console.warn("LA2 device registration skipped:",deviceError?.message||deviceError); }
 
-      if (pageRequiresTutor && !isTutorRole(role)) {
+      if ((pageRequiresTutor && !isTutorRole(role)) || (pageRequiresModerator && !isModeratorRole(role)) || (pageRequiresClassStaff && !isClassStaffRole(role)) || (requiredRole === "class_rep" && !["class_rep","admin","super_admin"].includes(role)) || (requiredRole === "class_assistant_rep" && !["class_assistant_rep","class_rep","admin","super_admin"].includes(role))) {
         window.location.replace("index.html");
         return;
       }
@@ -371,14 +373,14 @@ async function startLA2PageGuard() {
       }
     }, (error) => {
       console.error("LA2 authentication state listener failed:", error);
-      if (pageRequiresTutor) {
+      if (pageRequiresTutor || pageRequiresModerator || pageRequiresClassStaff) {
         window.location.replace("login.html");
       }
     });
   } catch (error) {
     console.error("LA2 page authentication could not initialise:", error);
     applyRoleVisibility("student");
-    if (pageRequiresTutor) {
+    if (pageRequiresTutor || pageRequiresModerator || pageRequiresClassStaff) {
       document.documentElement.style.visibility = "visible";
       window.location.replace("login.html");
     }
