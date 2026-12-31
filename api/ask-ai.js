@@ -440,7 +440,7 @@ export default async function handler(req, res) {
     const background = req.body?.background === true;
     const requestedThreadId = typeof req.body?.threadId === "string" ? req.body.threadId : "";
     const aiRequestId = typeof req.body?.aiRequestId === "string" ? req.body.aiRequestId.slice(0, 100) : "";
-    const quizRequested = /\b(?:quiz|test|exam|practice questions)\b/i.test(cleanMessage);
+    const quizRequested = /\b(?:quiz|test|exam|practice questions?|multiple-choice questions?|\d{1,3}\s*(?:questions?|qns?|qs))\b/i.test(cleanMessage);
     // Apply the same hard limit to private AI Tutor and @AI because both use
     // this authenticated endpoint. Reject over-limit requests before calling Gemini.
     const requestedQuizCount = (() => {
@@ -628,6 +628,9 @@ xychart-beta
     }
     const reply = data?.candidates?.[0]?.content?.parts?.map(part => part.text || "").join("").trim() || "";
     if (!reply) return res.status(502).json({ error: "No reply returned from AI." });
+    if (requestedQuizCount !== null && requestedQuizCount > 0 && !/LA2_QUIZ\s*:/i.test(reply)) {
+      return res.status(502).json({ error: "LA2 AI did not return the requested " + requestedQuizCount + "-question quiz in a complete format. No partial quiz was saved. Please retry the request." });
+    }
     let clientReply = reply;
     let imageUrl = "";
     let imageError = "";
@@ -642,6 +645,9 @@ xychart-beta
     }
     if (/LA2_QUIZ\s*:/i.test(reply)) {
       const quiz = extractQuizReply(reply);
+      if (requestedQuizCount !== null && requestedQuizCount > 0 && quiz.questions.length !== requestedQuizCount) {
+        return res.status(502).json({ error: "LA2 AI returned " + quiz.questions.length + " of the " + requestedQuizCount + " requested questions. No partial quiz was saved. Please retry or request a smaller batch." });
+      }
       const threadId = typeof req.body?.threadId === "string" ? req.body.threadId : "";
       let participantUids = [decoded.uid], mode = "private";
       if (threadId) {
