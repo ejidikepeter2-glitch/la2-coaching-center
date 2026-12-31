@@ -622,6 +622,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css" />
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/contrib/auto-render.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
   <script>
     function renderMath(root) {
       if (!root || typeof renderMathInElement !== "function") return;
@@ -638,6 +639,13 @@
     }
   </script>
   <link rel="stylesheet" href="./theme.css">
+  <style>
+    #questionMermaidWrap{margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:14px;overflow-x:auto;background:var(--glass-strong)}
+    #questionMermaidWrap .mermaid{min-width:0;overflow-x:auto;text-align:center}
+    #questionMermaidWrap svg{max-width:100%;height:auto}
+    .q-text,.opt-card span:last-child{overflow-wrap:anywhere}
+    .katex-display{max-width:100%;overflow-x:auto;overflow-y:hidden;padding:4px 0}
+  </style>
 </head>
 <body>
 <div class="wrap">
@@ -746,6 +754,7 @@
 
       <div id="questionBody" class="q-text"></div>
 
+      <div id="questionMermaidWrap" class="hidden" aria-label="Question diagram"></div>
       <div id="diagramWrapper" class="diagram-box hidden">
         <img id="questionDiagram" class="q-diagram" alt="Question Diagram" title="Tap to zoom diagram" />
         <span class="zoom-hint">
@@ -1395,6 +1404,60 @@
     renderQuestion();
   }
 
+  function renderCBTQuestionText(element, value) {
+    const original = String(value ?? "");
+    const mermaidBlocks = [];
+    let text = original.replace(/```mermaid\s*([\s\S]*?)```/gi, (_, source) => {
+      mermaidBlocks.push(String(source || "").trim());
+      return "";
+    });
+    // Also accept an un-fenced Mermaid diagram pasted as the whole question/option.
+    if (!mermaidBlocks.length && /^(?:flowchart|graph|sequenceDiagram|classDiagram|stateDiagram|erDiagram|xychart-beta)\b/i.test(text.trim())) {
+      mermaidBlocks.push(text.trim());
+      text = "";
+    }
+    // Older question imports sometimes contain bare LaTeX without delimiters.
+    if (!/[\\$]/.test(text) && /\\(?:frac|sqrt|sum|int|times|theta|alpha|beta|pi|cdot|leq|geq|left|right)\b/.test(text)) {
+      text = "\\\\[" + text.trim() + "\\\\]";
+    }
+    element.textContent = text.trim();
+    renderMath(element);
+    if (mermaidBlocks.length) {
+      const holder = document.createElement("div");
+      holder.className = "cbt-inline-diagrams";
+      mermaidBlocks.forEach(source => {
+        const diagram = document.createElement("div");
+        diagram.className = "mermaid";
+        diagram.textContent = source;
+        holder.appendChild(diagram);
+      });
+      element.appendChild(holder);
+      renderCBTMermaidNodes(holder);
+    }
+  }
+
+  function renderCBTMermaid(source, wrapper) {
+    wrapper.replaceChildren();
+    const diagram = document.createElement("div");
+    diagram.className = "mermaid";
+    diagram.textContent = source.replace(/^```(?:mermaid)?\s*/i, "").replace(/\s*```$/i, "").trim();
+    wrapper.appendChild(diagram);
+    wrapper.classList.remove("hidden");
+    renderCBTMermaidNodes(wrapper);
+  }
+
+  function renderCBTMermaidNodes(root) {
+    if (!window.mermaid || !root) return;
+    try {
+      window.mermaid.initialize({ startOnLoad: false, securityLevel: "strict", flowchart: { htmlLabels: false }, suppressErrorRendering: true });
+      window.mermaid.run({ nodes: Array.from(root.querySelectorAll(".mermaid")) }).catch(error => {
+        console.warn("LA2 CBT diagram could not be rendered:", error?.message || error);
+      });
+    } catch (error) {
+      console.warn("LA2 CBT diagram renderer is unavailable:", error?.message || error);
+    }
+  }
+
   function renderQuestion() {
     const q = subjectQuestions[currentIndex];
     if (!q) return;
@@ -1402,8 +1465,14 @@
     document.getElementById("qCounterLabel").textContent =
       `Question ${currentIndex + 1} of ${subjectQuestions.length}`;
     document.getElementById("currentSubjectName").textContent = activeSubject;
-    document.getElementById("questionBody").textContent = q.questionText;
-    renderMath(document.getElementById("questionBody"));
+    const questionBody = document.getElementById("questionBody");
+    renderCBTQuestionText(questionBody, q.questionText || "");
+
+    const mermaidWrap = document.getElementById("questionMermaidWrap");
+    mermaidWrap.replaceChildren();
+    mermaidWrap.classList.add("hidden");
+    const questionDiagramSource = String(q.diagramMermaid || q.diagramCode || (typeof q.diagram === "string" ? q.diagram : "") || "").trim();
+    if (questionDiagramSource) renderCBTMermaid(questionDiagramSource, mermaidWrap);
 
     const diagWrap = document.getElementById("diagramWrapper");
     const diagImg = document.getElementById("questionDiagram");
@@ -1421,13 +1490,19 @@
 
     const chosen = userAnswers[q.id] || "";
     const optsEl = document.getElementById("optionsContainer");
-    optsEl.innerHTML = ["A", "B", "C", "D"].map((letter) => `
-      <div class="opt-card ${chosen === letter ? "selected" : ""}" data-opt="${letter}">
-        <span class="opt-letter">${letter}</span>
-        <span>${q.options?.[letter] || ""}</span>
-      </div>
-    `).join("");
-    renderMath(optsEl);
+    optsEl.replaceChildren();
+    ["A", "B", "C", "D"].forEach((letter) => {
+      const card = document.createElement("div");
+      card.className = "opt-card" + (chosen === letter ? " selected" : "");
+      card.dataset.opt = letter;
+      const label = document.createElement("span");
+      label.className = "opt-letter";
+      label.textContent = letter;
+      const content = document.createElement("span");
+      renderCBTQuestionText(content, q.options?.[letter] || "");
+      card.append(label, content);
+      optsEl.appendChild(card);
+    });
 
     optsEl.querySelectorAll(".opt-card").forEach((card) => {
       card.addEventListener("click", () => {
